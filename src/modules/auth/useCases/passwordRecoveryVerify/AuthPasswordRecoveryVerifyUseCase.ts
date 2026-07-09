@@ -61,10 +61,7 @@ export class AuthPasswordRecoveryVerifyUseCase extends UseCase<AuthPasswordRecov
 			await passwordRecoveryTokenRepository.verifyAndGetUserId(token)
 
 		if (!userId) {
-			job.logger.warn(
-				{ token: token.substring(0, 10) },
-				'Invalid or expired token'
-			)
+			job.logger.warn({ tokenLength: token.length }, 'Invalid or expired token')
 			throw new BadRequestError('Invalid or expired recovery token', [
 				{
 					field: 'token',

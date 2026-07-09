@@ -65,7 +65,7 @@ export class AuthPasswordResetUseCase extends UseCase<AuthPasswordResetJobInterf
 
 		if (!userId) {
 			job.logger.warn(
-				{ token: token.substring(0, 10) },
+				{ tokenLength: token.length },
 				'Invalid or expired recovery token'
 			)
 			throw new BadRequestError('Invalid or expired recovery token', [
@@ -98,6 +98,44 @@ export class AuthPasswordResetUseCase extends UseCase<AuthPasswordResetJobInterf
 			])
 		}
 
+		const userAuthDetails = await userRepository.findUserAuthDetailsByEmail(
+			user.email
+		)
+
+		if (!userAuthDetails || userAuthDetails.deletedAt) {
+			throw new BadRequestError('User account is not active', [
+				{
+					field: 'token',
+					message: 'The user account associated with this token is not active.',
+					type: 'inactiveUser'
+				}
+			])
+		}
+
+		const isPasswordReuse = await this.container.libs.argon2.verify(
+			userAuthDetails.passwordHash,
+			password
+		)
+
+		if (isPasswordReuse) {
+			job.logger.warn(
+				{ userId },
+				'Password reset rejected because password was reused'
+			)
+
+			throw new BadRequestError(
+				'New password must be different from your current password',
+				[
+					{
+						field: 'password',
+						message:
+							'New password must be different from your current password.',
+						type: 'passwordReuse'
+					}
+				]
+			)
+		}
+
 		// Hash new password
 		const passwordHash = await this.container.libs.argon2.hash(password)
 
@@ -106,7 +144,6 @@ export class AuthPasswordResetUseCase extends UseCase<AuthPasswordResetJobInterf
 
 		job.logger.info({ userId }, 'Password updated successfully')
 
-		// Delete recovery token (one-time use)
 		// Delete recovery token (enforces one-time use)
 		await passwordRecoveryTokenRepository.deleteToken(token)
 

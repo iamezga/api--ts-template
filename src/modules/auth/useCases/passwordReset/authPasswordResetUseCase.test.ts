@@ -1,5 +1,5 @@
-import { vi } from 'vitest'
 import { Logger } from 'pino'
+import { vi } from 'vitest'
 import { BadRequestError } from '../../../../errors'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
 import { AuthPasswordResetJobInterface } from './AuthPasswordResetJobInterface'
@@ -8,6 +8,7 @@ import { AuthPasswordResetUseCase } from './AuthPasswordResetUseCase'
 describe('AuthPasswordResetUseCase', () => {
 	const userRepo = {
 		findById: vi.fn(),
+		findUserAuthDetailsByEmail: vi.fn(),
 		update: vi.fn()
 	}
 
@@ -22,6 +23,7 @@ describe('AuthPasswordResetUseCase', () => {
 	}
 
 	const argon2 = {
+		verify: vi.fn(),
 		hash: vi.fn()
 	}
 
@@ -110,6 +112,13 @@ describe('AuthPasswordResetUseCase', () => {
 			'user-123'
 		)
 		userRepo.findById.mockResolvedValueOnce(mockUser)
+		userRepo.findUserAuthDetailsByEmail.mockResolvedValueOnce({
+			id: 'user-123',
+			email: 'user@example.com',
+			passwordHash: 'current-password-hash',
+			deletedAt: null
+		})
+		argon2.verify.mockResolvedValueOnce(false)
 		argon2.hash.mockResolvedValueOnce('hashed-password')
 		userRepo.update.mockResolvedValueOnce(mockUser)
 		passwordRecoveryTokenRepo.deleteToken.mockResolvedValueOnce(1)
@@ -131,6 +140,10 @@ describe('AuthPasswordResetUseCase', () => {
 		expect(userRepo.findById).toHaveBeenCalledWith('user-123')
 
 		// Verify password hashing
+		expect(argon2.verify).toHaveBeenCalledWith(
+			'current-password-hash',
+			newPassword
+		)
 		expect(argon2.hash).toHaveBeenCalledWith(newPassword)
 
 		// Verify password update
@@ -270,6 +283,13 @@ describe('AuthPasswordResetUseCase', () => {
 			'user-123'
 		)
 		userRepo.findById.mockResolvedValueOnce(mockUser)
+		userRepo.findUserAuthDetailsByEmail.mockResolvedValueOnce({
+			id: 'user-123',
+			email: 'user@example.com',
+			passwordHash: 'current-password-hash',
+			deletedAt: null
+		})
+		argon2.verify.mockResolvedValueOnce(false)
 		argon2.hash.mockResolvedValueOnce('hashed-password')
 		userRepo.update.mockResolvedValueOnce(mockUser)
 		passwordRecoveryTokenRepo.deleteToken.mockResolvedValueOnce(1)
@@ -304,6 +324,13 @@ describe('AuthPasswordResetUseCase', () => {
 			'user-123'
 		)
 		userRepo.findById.mockResolvedValueOnce(mockUser)
+		userRepo.findUserAuthDetailsByEmail.mockResolvedValueOnce({
+			id: 'user-123',
+			email: 'user@example.com',
+			passwordHash: 'current-password-hash',
+			deletedAt: null
+		})
+		argon2.verify.mockResolvedValueOnce(false)
 		argon2.hash.mockResolvedValueOnce('hashed-password')
 		userRepo.update.mockResolvedValueOnce(mockUser)
 		passwordRecoveryTokenRepo.deleteToken.mockResolvedValueOnce(1)
@@ -347,6 +374,13 @@ describe('AuthPasswordResetUseCase', () => {
 			'user-123'
 		)
 		userRepo.findById.mockResolvedValueOnce(mockUser)
+		userRepo.findUserAuthDetailsByEmail.mockResolvedValueOnce({
+			id: 'user-123',
+			email: 'user@example.com',
+			passwordHash: 'current-password-hash',
+			deletedAt: null
+		})
+		argon2.verify.mockResolvedValueOnce(false)
 		argon2.hash.mockResolvedValueOnce('hashed-password')
 		userRepo.update.mockResolvedValueOnce(mockUser)
 		passwordRecoveryTokenRepo.deleteToken.mockResolvedValueOnce(1)
@@ -363,5 +397,37 @@ describe('AuthPasswordResetUseCase', () => {
 		expect(passwordRecoveryTokenRepo.deleteToken).toHaveBeenCalledWith(
 			validToken
 		)
+	})
+
+	it('should reject password reuse', async () => {
+		const container = makeContainer()
+		const useCase = new AuthPasswordResetUseCase(container)
+
+		const mockUser = {
+			id: 'user-123',
+			email: 'user@example.com',
+			name: 'John Doe',
+			status: 'active',
+			deletedAt: null
+		}
+
+		passwordRecoveryTokenRepo.verifyAndGetUserId.mockResolvedValueOnce(
+			'user-123'
+		)
+		userRepo.findById.mockResolvedValueOnce(mockUser)
+		userRepo.findUserAuthDetailsByEmail.mockResolvedValueOnce({
+			id: 'user-123',
+			email: 'user@example.com',
+			passwordHash: 'current-password-hash',
+			deletedAt: null
+		})
+		argon2.verify.mockResolvedValueOnce(true)
+
+		const job = makeJob({ token: validToken, password: newPassword })
+
+		await expect(useCase.run(job)).rejects.toThrow(BadRequestError)
+		expect(argon2.hash).not.toHaveBeenCalled()
+		expect(userRepo.update).not.toHaveBeenCalled()
+		expect(passwordRecoveryTokenRepo.deleteToken).not.toHaveBeenCalled()
 	})
 })

@@ -106,7 +106,7 @@ describe('AuthPasswordRecoveryVerifyUseCase', () => {
 
 		// Should log warning
 		expect(logger.warn).toHaveBeenCalledWith(
-			expect.objectContaining({ token: validToken.substring(0, 10) }),
+			expect.objectContaining({ tokenLength: validToken.length }),
 			'Invalid or expired token'
 		)
 	})
