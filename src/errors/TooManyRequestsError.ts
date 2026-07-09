@@ -1,3 +1,4 @@
+import { AppError } from './AppError'
 import { HttpStatusCode } from './httpStatusCode'
 
 /**
@@ -23,21 +24,13 @@ import { HttpStatusCode } from './httpStatusCode'
  * }
  * ```
  */
-export class TooManyRequestsError extends Error {
-	public readonly statusCode: number
-	public readonly isOperational: boolean
-
+export class TooManyRequestsError extends AppError {
 	/**
 	 * Creates a new TooManyRequestsError instance.
 	 *
 	 * @param {string} message - Description of the rate limit violation
 	 */
 	constructor(message: string) {
-		super(message)
-		this.name = this.constructor.name
-		this.statusCode = HttpStatusCode.TOO_MANY_REQUESTS
-		this.isOperational = true
-		Error.captureStackTrace(this, this.constructor)
-		Object.setPrototypeOf(this, TooManyRequestsError.prototype)
+		super(message, HttpStatusCode.TOO_MANY_REQUESTS)
 	}
 }

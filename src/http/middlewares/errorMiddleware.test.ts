@@ -3,6 +3,7 @@ import { NextFunction, Request, Response } from 'express'
 import { vi } from 'vitest'
 import { getContainer } from '../../core/dependencyContainer'
 import {
+	AppError,
 	BadRequestError,
 	ForbiddenError,
 	HttpStatusCode,
@@ -120,6 +121,25 @@ describe('errorMiddleware', () => {
 		)
 		expect(mockJob.markFailed).toHaveBeenCalledWith('mock-error-id', error)
 		expect(mockJobLogger.warn).toHaveBeenCalled()
+	})
+
+	it('should handle base AppError with 4xx status as operational error', async () => {
+		const error = new AppError('Membership not found', HttpStatusCode.NOT_FOUND)
+
+		await errorMiddleware(error, mockRequest, mockRes, mockNext)
+
+		expect(mockRes.status).toHaveBeenCalledWith(HttpStatusCode.NOT_FOUND)
+		expect(mockRes.json).toHaveBeenCalledWith(
+			expect.objectContaining({
+				status: 'error',
+				code: HttpStatusCode.NOT_FOUND,
+				name: 'AppError',
+				message: 'Membership not found',
+				errorId: 'mock-error-id'
+			})
+		)
+		expect(mockJobLogger.warn).toHaveBeenCalled()
+		expect(Sentry.withScope).not.toHaveBeenCalled()
 	})
 
 	it('should handle generic Error with 500 in development and Sentry', async () => {

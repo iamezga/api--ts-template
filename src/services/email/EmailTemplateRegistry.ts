@@ -2,6 +2,7 @@
  * In-memory implementation of EmailTemplateRegistry.
  * Responsible for storing, validating, and rendering templates.
  */
+import { BadRequestError, NotFoundError } from '@/errors'
 import {
 	EmailTemplate,
 	EmailTemplateRegistry,
@@ -12,9 +13,9 @@ export class InMemoryEmailTemplateRegistry implements EmailTemplateRegistry {
 	private readonly templates = new Map<string, EmailTemplate>()
 
 	get(id: string): EmailTemplate {
-		const tmpl = this.templates.get(id)
-		if (!tmpl) throw new Error(`Email template not found: ${id}`)
-		return tmpl
+		const template = this.templates.get(id)
+		if (!template) throw new NotFoundError(`Email template not found: ${id}`)
+		return template
 	}
 
 	register(template: EmailTemplate): void {
@@ -34,13 +35,13 @@ export class InMemoryEmailTemplateRegistry implements EmailTemplateRegistry {
 	}
 
 	validateData(templateId: string, data: Record<string, any>): void {
-		const tmpl = this.get(templateId)
-		const required = tmpl.requiredVariables || []
+		const template = this.get(templateId)
+		const required = template.requiredVariables || []
 		const missing = required.filter(
 			v => data[v] === undefined || data[v] === null
 		)
 		if (missing.length) {
-			throw new Error(
+			throw new BadRequestError(
 				`Missing required variables for template '${templateId}': ${missing.join(
 					', '
 				)}`
@@ -49,12 +50,14 @@ export class InMemoryEmailTemplateRegistry implements EmailTemplateRegistry {
 	}
 
 	render(templateId: string, data: Record<string, any>): RenderedEmailTemplate {
-		const tmpl = this.get(templateId)
+		const template = this.get(templateId)
 		this.validateData(templateId, data)
 
-		const subject = this.renderString(tmpl.subject, data)
-		const html = this.renderString(tmpl.html, data)
-		const textBase = tmpl.text ? tmpl.text : this.stripHtml(tmpl.html)
+		const subject = this.renderString(template.subject, data)
+		const html = this.renderString(template.html, data)
+		const textBase = template.text
+			? template.text
+			: this.stripHtml(template.html)
 		const text = this.renderString(textBase, data)
 
 		return {

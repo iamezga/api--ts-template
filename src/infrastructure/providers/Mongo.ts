@@ -1,3 +1,4 @@
+import { AppError, HttpStatusCode } from '@/errors'
 import { ProviderInterface } from '@/types/providers/ProviderInterface'
 import { Db, MongoClient } from 'mongodb'
 import { Logger } from 'pino'
@@ -56,12 +57,18 @@ export class Mongo implements ProviderInterface {
 	public async connect(): Promise<Db> {
 		if (!this.config.url) {
 			this.logger.error(`${this.displayName} URL is not configured.`)
-			throw new Error(`${this.displayName} URL is not configured.`)
+			throw new AppError(
+				`${this.displayName} URL is not configured.`,
+				HttpStatusCode.INTERNAL_SERVER_ERROR
+			)
 		}
 
 		if (!this.config.db) {
 			this.logger.error(`${this.displayName} database name is not configured.`)
-			throw new Error('MongoDB database name is not configured.')
+			throw new AppError(
+				'MongoDB database name is not configured.',
+				HttpStatusCode.INTERNAL_SERVER_ERROR
+			)
 		}
 
 		if (this.client && this.instance) {

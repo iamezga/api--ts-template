@@ -1,3 +1,4 @@
+import { AppError, HttpStatusCode } from '@/errors'
 import { DatabaseClientsMap } from '@/infrastructure/databaseManager'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { randomBytes } from 'node:crypto'
@@ -72,7 +73,10 @@ export class PasswordRecoveryTokenRepository implements PasswordRecoveryTokenRep
 			return token
 		}
 
-		throw new Error('Failed to create password recovery token')
+		throw new AppError(
+			'Failed to create password recovery token',
+			HttpStatusCode.INTERNAL_SERVER_ERROR
+		)
 	}
 
 	/**

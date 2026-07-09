@@ -1,3 +1,4 @@
+import { AppError, HttpStatusCode } from '@/errors'
 import { config } from '@/services/config'
 import logger from '@/services/logger'
 import { databaseManager, Provider } from './databaseManager'
@@ -17,10 +18,11 @@ export const infrastructureManager = {
 				{ err },
 				`Audit DB client (${auditProvider}) not initialized`
 			)
-			throw new Error(
+			throw new AppError(
 				`Audit DB client "${auditProvider}" failed to initialize: ${
 					(err as Error).message
-				}`
+				}`,
+				HttpStatusCode.INTERNAL_SERVER_ERROR
 			)
 		}
 

@@ -1,4 +1,5 @@
 import { getContainer } from '@/core/dependencyContainer'
+import { AppError, HttpStatusCode } from '@/errors'
 import { UseCaseKeys, useCases } from '@/modules'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { UseCaseInterface } from '@/types/useCase/UseCaseInterface'
@@ -28,7 +29,10 @@ export function useCaseFactory(
 ): UseCaseInterface {
 	const useCaseClass = useCases[useCaseName] as UseCaseClass | undefined
 	if (!useCaseClass) {
-		throw new Error(`Use case "${useCaseName}" not found.`)
+		throw new AppError(
+			`Use case "${useCaseName}" not found.`,
+			HttpStatusCode.INTERNAL_SERVER_ERROR
+		)
 	}
 
 	return new useCaseClass(container, options)

@@ -1,5 +1,6 @@
 import { getContainer } from '@/core/dependencyContainer'
 import { useCaseFactory } from '@/core/useCaseFactory'
+import { AppError, HttpStatusCode } from '@/errors'
 import { UseCaseKeys } from '@/modules' // Objeto que contiene las clases de los casos de uso
 import { NextFunction, Request, RequestHandler, Response } from 'express'
 
@@ -22,7 +23,10 @@ export const useCaseMiddleware = (useCaseName: UseCaseKeys): RequestHandler => {
 
 			if (!job) {
 				return next(
-					new Error('`jobMiddleware` must be run before `useCaseMiddleware`.')
+					new AppError(
+						'`jobMiddleware` must be run before `useCaseMiddleware`.',
+						HttpStatusCode.INTERNAL_SERVER_ERROR
+					)
 				)
 			}
 

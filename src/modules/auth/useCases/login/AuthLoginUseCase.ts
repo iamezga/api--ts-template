@@ -1,4 +1,4 @@
-import { BadRequestError } from '@/errors'
+import { AppError, BadRequestError, HttpStatusCode } from '@/errors'
 import { UseCase } from '@/lib/UseCase'
 import {
 	SessionContext,
@@ -124,7 +124,10 @@ export class AuthLoginUseCase extends UseCase<AuthLoginJobInterface> {
 			sessionTTL
 		)
 		if (!sessionId) {
-			throw new Error('Could not create user session in Redis.')
+			throw new AppError(
+				'Could not create user session in Redis.',
+				HttpStatusCode.INTERNAL_SERVER_ERROR
+			)
 		}
 		// Generate JWT
 		const jwtPayload: JwtUserPayload = {

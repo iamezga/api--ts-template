@@ -1,3 +1,4 @@
+import { AppError, HttpStatusCode } from '@/errors'
 import { ProviderInterface } from '@/types/providers/ProviderInterface'
 import { Logger } from 'pino'
 import { createClient, RedisClientType } from 'redis'
@@ -73,7 +74,10 @@ export class Redis implements ProviderInterface {
 					reconnectStrategy: (retries: number) => {
 						if (retries >= 5) {
 							//  Stop reconnect after 5 attempts
-							return new Error('Max reconnection attempts reached')
+							return new AppError(
+								'Max reconnection attempts reached',
+								HttpStatusCode.INTERNAL_SERVER_ERROR
+							)
 						}
 						return Math.min(retries * 100, 3000)
 					}

@@ -1,6 +1,7 @@
 import { config } from '@/services/config'
 import logger from '@/services/logger'
 
+import { AppError, HttpStatusCode } from '@/errors'
 import { PrismaClient } from '@/generated/prisma/client'
 import { Db } from 'mongodb'
 import { RedisClientType } from 'redis'
@@ -86,8 +87,9 @@ export const databaseManager: DatabaseManager = {
 					registry[k].instance = undefined
 				})
 			)
-			throw new Error(
-				`DatabaseManager: Failed to initialize providers: ${error.message}`
+			throw new AppError(
+				`DatabaseManager: Failed to initialize providers: ${error.message}`,
+				HttpStatusCode.INTERNAL_SERVER_ERROR
 			)
 		}
 	},
@@ -124,7 +126,10 @@ export const databaseManager: DatabaseManager = {
 	get<P extends Provider>(key: P): DatabaseClientsMap[P] {
 		const entry = registry[key]
 		if (!entry?.instance) {
-			throw new Error(`Provider "${key}" not initialized.`)
+			throw new AppError(
+				`Provider "${key}" not initialized.`,
+				HttpStatusCode.INTERNAL_SERVER_ERROR
+			)
 		}
 
 		return entry.instance
@@ -143,7 +148,10 @@ export const databaseManager: DatabaseManager = {
 			configured.map(key => {
 				const entry = registry[key]
 				if (!entry?.instance)
-					throw new Error(`Provider "${key}" not initialized.`)
+					throw new AppError(
+						`Provider "${key}" not initialized.`,
+						HttpStatusCode.INTERNAL_SERVER_ERROR
+					)
 				return [key, entry.instance]
 			})
 		) as DatabaseClientsMap

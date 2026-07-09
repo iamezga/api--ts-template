@@ -1,4 +1,5 @@
 import { RepositoryManager } from '@/core/repositoryManager'
+import { BadRequestError, NotFoundError } from '@/errors'
 import { Prisma } from '@/generated/prisma/client'
 import { DatabaseClientsMap } from '@/infrastructure/databaseManager'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
@@ -111,7 +112,9 @@ export class RoleRepository implements RoleRepositoryInterface {
 				.get('permission')
 				.findByKeys(permissionKeys)
 			if (permissions.length !== permissionKeys.length) {
-				throw new Error('One or more permission keys are invalid or not found.')
+				throw new BadRequestError(
+					'One or more permission keys are invalid or not found.'
+				)
 			}
 			createData.permissions = {
 				create: permissions.map(p => ({
@@ -158,7 +161,7 @@ export class RoleRepository implements RoleRepositoryInterface {
 				.get('permission')
 				.findByKeys(permissionKeysToAdd)
 			if (permissions.length !== permissionKeysToAdd.length) {
-				throw new Error(
+				throw new BadRequestError(
 					'One or more permission keys to add are invalid or not found.'
 				)
 			}
@@ -177,7 +180,7 @@ export class RoleRepository implements RoleRepositoryInterface {
 				.get('permission')
 				.findByKeys(permissionKeysToRemove)
 			if (permissions.length !== permissionKeysToRemove.length) {
-				throw new Error(
+				throw new BadRequestError(
 					'One or more permission keys to remove are invalid or not found.'
 				)
 			}
@@ -309,7 +312,7 @@ export class RoleRepository implements RoleRepositoryInterface {
 			// First, ensure the role exists in the given organization context
 			const role = await tx.role.findFirst({ where: whereClause })
 			if (!role) {
-				throw new Error(
+				throw new NotFoundError(
 					'Role not found or does not belong to the specified organization.'
 				)
 			}
@@ -354,7 +357,7 @@ export class RoleRepository implements RoleRepositoryInterface {
 		await this.db.$transaction(async tx => {
 			const role = await tx.role.findFirst({ where: whereClause })
 			if (!role) {
-				throw new Error(
+				throw new NotFoundError(
 					'Role not found or does not belong to the specified organization.'
 				)
 			}

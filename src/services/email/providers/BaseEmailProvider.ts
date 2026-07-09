@@ -3,7 +3,7 @@
  * Provides common helpers for validation, normalization and error handling.
  * Implementations (Log, Nodemailer, SendGrid, etc.) should extend this class.
  */
-import { EmailProviderError } from '@/errors'
+import { AppError, EmailProviderError, HttpStatusCode } from '@/errors'
 import { EmailProvider, EmailSendOptions } from '@/types/services'
 import { Logger } from 'pino'
 
@@ -60,7 +60,10 @@ export abstract class BaseEmailProvider implements EmailProvider {
 		error: unknown,
 		context?: Partial<EmailSendOptions>
 	): void {
-		const err = error instanceof Error ? error : new Error(String(error))
+		const err =
+			error instanceof Error
+				? error
+				: new AppError(String(error), HttpStatusCode.INTERNAL_SERVER_ERROR)
 		this.logger.error(
 			{ err, provider: this.name, context },
 			'Email provider error'

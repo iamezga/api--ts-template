@@ -1,5 +1,10 @@
 import { getContainer } from '@/core/dependencyContainer'
-import { BadRequestError, UnauthorizedError } from '@/errors'
+import {
+	AppError,
+	BadRequestError,
+	HttpStatusCode,
+	UnauthorizedError
+} from '@/errors'
 import { rules } from '@/modules'
 import { validator } from '@/services/validationService'
 import { NextFunction, Request, Response } from 'express'
@@ -13,8 +18,9 @@ export const validationMiddleware = (useCaseRuleName: keyof typeof rules) => {
 		try {
 			const { job } = res.locals
 			if (!job) {
-				throw new Error(
-					'ValidationMiddleware: `jobMiddleware` must be run before `validationMiddleware`.'
+				throw new AppError(
+					'ValidationMiddleware: `jobMiddleware` must be run before `validationMiddleware`.',
+					HttpStatusCode.INTERNAL_SERVER_ERROR
 				)
 			}
 
@@ -27,8 +33,9 @@ export const validationMiddleware = (useCaseRuleName: keyof typeof rules) => {
 			// Get rules by use case rule name
 			const useCaseRules = rules[useCaseRuleName]
 			if (!useCaseRules) {
-				throw new Error(
-					`ValidationMiddleware: Validation rules for use case "${useCaseRuleName}" not found.`
+				throw new AppError(
+					`ValidationMiddleware: Validation rules for use case "${useCaseRuleName}" not found.`,
+					HttpStatusCode.INTERNAL_SERVER_ERROR
 				)
 			}
 

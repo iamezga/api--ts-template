@@ -1,3 +1,4 @@
+export { AppError } from './AppError'
 export { BadRequestError } from './BadRequestError'
 export { EmailProviderError } from './EmailProviderError'
 export { ForbiddenError } from './ForbiddenError'

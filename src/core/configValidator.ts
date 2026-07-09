@@ -1,3 +1,4 @@
+import { AppError, HttpStatusCode } from '@/errors'
 import { config } from '@/services/config'
 
 /**
@@ -7,7 +8,7 @@ import { config } from '@/services/config'
  * This validation runs before infrastructure initialization
  * to catch configuration errors early (fail-fast).
  *
- * @throws {Error} If any configuration constraint is violated.
+ * @throws {AppError} If any configuration constraint is violated.
  */
 export function validateConfig() {
 	//| PROVIDERS
@@ -15,8 +16,9 @@ export function validateConfig() {
 	const dbProviders = config.get('database.providers')
 
 	if (!dbProviders.includes(auditProvider)) {
-		throw new Error(
-			`audit.provider="${auditProvider}" not in database.providers`
+		throw new AppError(
+			`audit.provider="${auditProvider}" not in database.providers`,
+			HttpStatusCode.INTERNAL_SERVER_ERROR
 		)
 	}
 
@@ -24,7 +26,10 @@ export function validateConfig() {
 	const jwtSecret = config.get('jwt.secret')
 	const jwtExpiresIn = config.get('jwt.expiresIn')
 	if (!jwtSecret || !jwtExpiresIn) {
-		throw new Error('jwt.secret and jwt.expiresIn must be configured')
+		throw new AppError(
+			'jwt.secret and jwt.expiresIn must be configured',
+			HttpStatusCode.INTERNAL_SERVER_ERROR
+		)
 	}
 	// Additional validations...
 }

@@ -1,3 +1,4 @@
+import { AppError } from './AppError'
 import { HttpStatusCode } from './httpStatusCode'
 
 /**
@@ -24,21 +25,13 @@ import { HttpStatusCode } from './httpStatusCode'
  * }
  * ```
  */
-export class NotFoundError extends Error {
-	public readonly statusCode: number
-	public readonly isOperational: boolean
-
+export class NotFoundError extends AppError {
 	/**
 	 * Creates a new NotFoundError instance.
 	 *
 	 * @param {string} message - Description of what resource was not found
 	 */
 	constructor(message: string) {
-		super(message)
-		this.name = this.constructor.name
-		this.statusCode = HttpStatusCode.NOT_FOUND
-		this.isOperational = true
-		Error.captureStackTrace(this, this.constructor)
-		Object.setPrototypeOf(this, NotFoundError.prototype)
+		super(message, HttpStatusCode.NOT_FOUND)
 	}
 }

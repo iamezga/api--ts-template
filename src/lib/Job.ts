@@ -1,3 +1,4 @@
+import { AppError, HttpStatusCode } from '@/errors'
 import { UserLoginDetails } from '@/modules/auth/entities/AuthDataTypes'
 import { AuthenticatedUser } from '@/modules/user/entities/User'
 import { JobInterface } from '@/types/job/JobInterface'
@@ -116,7 +117,11 @@ export class Job implements JobInterface {
 	 * @returns {AuthenticatedUser}
 	 */
 	getUser(): AuthenticatedUser {
-		if (!this.user) throw new Error('User data is missing in Job context')
+		if (!this.user)
+			throw new AppError(
+				'User data is missing in Job context',
+				HttpStatusCode.INTERNAL_SERVER_ERROR
+			)
 		return structuredClone(this.user)
 	}
 

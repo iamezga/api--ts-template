@@ -1,4 +1,4 @@
-import { TooManyRequestsError } from '@/errors'
+import { AppError, HttpStatusCode, TooManyRequestsError } from '@/errors'
 import { databaseManager } from '@/infrastructure/databaseManager'
 import logger from '@/services/logger'
 import { NextFunction, Request, Response } from 'express'
@@ -112,8 +112,9 @@ export const rateLimiterMiddleware = (
 		const { job } = res.locals
 
 		if (!job) {
-			throw new Error(
-				'RateLimiterMiddleware: `jobMiddleware` must be run before `rateLimiterMiddleware`.'
+			throw new AppError(
+				'RateLimiterMiddleware: `jobMiddleware` must be run before `rateLimiterMiddleware`.',
+				HttpStatusCode.INTERNAL_SERVER_ERROR
 			)
 		}
 

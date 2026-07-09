@@ -1,5 +1,5 @@
 import { getContainer } from '@/core/dependencyContainer'
-import { UnauthorizedError } from '@/errors'
+import { AppError, HttpStatusCode, UnauthorizedError } from '@/errors'
 import { DecodedUserToken } from '@/modules/auth/entities/AuthDataTypes'
 import { SessionRepositoryInterface } from '@/modules/session'
 import {
@@ -29,8 +29,9 @@ export const authMiddleware = async (
 		const { job } = res.locals
 
 		if (!req.requestData || !job) {
-			throw new Error(
-				'`requestDataMiddleware` and `jobMiddleware` must run before `authMiddleware`'
+			throw new AppError(
+				'`requestDataMiddleware` and `jobMiddleware` must run before `authMiddleware`',
+				HttpStatusCode.INTERNAL_SERVER_ERROR
 			)
 		}
 

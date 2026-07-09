@@ -1,4 +1,5 @@
 import { ValidationError } from 'fastest-validator'
+import { AppError } from './AppError'
 import { HttpStatusCode } from './httpStatusCode'
 
 /**
@@ -22,24 +23,8 @@ import { HttpStatusCode } from './httpStatusCode'
  * throw new BadRequestError('Validation failed', errors)
  * ```
  */
-export class BadRequestError extends Error {
-	public readonly statusCode: number
-	public readonly isOperational: boolean
-	public readonly errors?: ValidationError[]
-
-	/**
-	 * Creates a new BadRequestError instance.
-	 *
-	 * @param {string} message - Human-readable error message
-	 * @param {ValidationError[]} errors - Array of validation errors with details
-	 */
-	constructor(message: string, errors: ValidationError[]) {
-		super(message)
-		this.name = this.constructor.name
-		this.statusCode = HttpStatusCode.BAD_REQUEST
-		this.isOperational = true
-		this.errors = errors
-		Error.captureStackTrace(this, this.constructor)
-		Object.setPrototypeOf(this, BadRequestError.prototype)
+export class BadRequestError extends AppError {
+	constructor(message: string, errors?: ValidationError[]) {
+		super(message, HttpStatusCode.BAD_REQUEST, errors)
 	}
 }

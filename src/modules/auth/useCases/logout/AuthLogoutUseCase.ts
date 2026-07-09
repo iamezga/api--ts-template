@@ -1,3 +1,4 @@
+import { AppError, HttpStatusCode } from '@/errors'
 import { UseCase } from '@/lib/UseCase'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { JobInterface } from '@/types/job/JobInterface'
@@ -59,7 +60,10 @@ export class AuthLogoutUseCase extends UseCase<AuthLogoutJobInterface> {
 				{ userId: user.id },
 				'Logout attempted without sessionId'
 			)
-			throw new Error('Session information not found')
+			throw new AppError(
+				'Session information not found',
+				HttpStatusCode.INTERNAL_SERVER_ERROR
+			)
 		}
 
 		job.logger.info({ userId: user.id, sessionId }, 'Processing logout request')

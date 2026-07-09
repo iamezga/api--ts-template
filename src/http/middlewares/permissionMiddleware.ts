@@ -1,5 +1,5 @@
 import { getContainer } from '@/core/dependencyContainer'
-import { UnauthorizedError } from '@/errors'
+import { AppError, HttpStatusCode, UnauthorizedError } from '@/errors'
 import { useCases } from '@/modules'
 import { validator } from '@/services/validationService'
 import { NextFunction, Request, RequestHandler, Response } from 'express'
@@ -22,22 +22,25 @@ export const permissionMiddleware = (
 			const useCaseClass = useCases[useCaseName]
 
 			if (!job) {
-				throw new Error(
-					`Permission Middleware Error: Job object not found for use case ${useCaseName}`
+				throw new AppError(
+					`Permission Middleware Error: Job object not found for use case ${useCaseName}`,
+					HttpStatusCode.INTERNAL_SERVER_ERROR
 				)
 			}
 
 			if (!useCaseClass) {
-				throw new Error(
-					`Permission Middleware Error: Use Case "${useCaseName}" not found.`
+				throw new AppError(
+					`Permission Middleware Error: Use Case "${useCaseName}" not found.`,
+					HttpStatusCode.INTERNAL_SERVER_ERROR
 				)
 			}
 
 			// Verify that permissionMiddleware is not applied to a public use case
 			// (public use cases should not have the `permission` property)
 			if (!(useCaseClass as any).permission) {
-				throw new Error(
-					`Permission Middleware Error: Use Case "${useCaseName}" is public (has no permission property). Remove permissionMiddleware from this route, or add a permission property to the use case.`
+				throw new AppError(
+					`Permission Middleware Error: Use Case "${useCaseName}" is public (has no permission property). Remove permissionMiddleware from this route, or add a permission property to the use case.`,
+					HttpStatusCode.INTERNAL_SERVER_ERROR
 				)
 			}
 
@@ -46,10 +49,11 @@ export const permissionMiddleware = (
 			if (
 				typeof (useCaseClass as any).getPermissionValidationData !== 'function'
 			) {
-				throw new Error(
+				throw new AppError(
 					`Permission Middleware Error: Use Case "${useCaseName}" has permission="${
 						(useCaseClass as any).permission
-					}" but is missing getPermissionValidationData() method. This should have been caught at startup.`
+					}" but is missing getPermissionValidationData() method. This should have been caught at startup.`,
+					HttpStatusCode.INTERNAL_SERVER_ERROR
 				)
 			}
 

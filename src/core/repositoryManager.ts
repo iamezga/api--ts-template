@@ -1,3 +1,4 @@
+import { AppError, HttpStatusCode } from '@/errors'
 import {
 	DatabaseClientsMap,
 	databaseManager
@@ -62,7 +63,11 @@ export function createRepositoryManager(
 	return {
 		get<K extends keyof RepositoryMap>(name: K): RepositoryMap[K] {
 			const repo = repos[name]
-			if (!repo) throw new Error(`Repository "${String(name)}" not loaded`)
+			if (!repo)
+				throw new AppError(
+					`Repository "${String(name)}" not loaded`,
+					HttpStatusCode.INTERNAL_SERVER_ERROR
+				)
 			return repo as RepositoryMap[K]
 		},
 		create<K extends keyof RepositoryMap>(name: K): RepositoryMap[K] {
@@ -71,12 +76,18 @@ export function createRepositoryManager(
 			) as any
 
 			if (!RepoClass)
-				throw new Error(`Repository class "${String(name)}" not found`)
+				throw new AppError(
+					`Repository class "${String(name)}" not found`,
+					HttpStatusCode.INTERNAL_SERVER_ERROR
+				)
 
 			const providerKey = RepoClass.provider as keyof DatabaseClientsMap
 			const client = clients[providerKey]
 			if (!client)
-				throw new Error(`DB client for repository "${String(name)}" not found`)
+				throw new AppError(
+					`DB client for repository "${String(name)}" not found`,
+					HttpStatusCode.INTERNAL_SERVER_ERROR
+				)
 
 			// Pass both database client and dependency container to repository constructor
 			return new RepoClass(client, container)
@@ -121,9 +132,10 @@ export function getRepositoryManager(): RepositoryManager {
 	if (repositoryManagerInstance) return repositoryManagerInstance
 
 	if (!dependencyContainerInstance) {
-		throw new Error(
+		throw new AppError(
 			'Repository manager cannot be created: dependency container not initialized. ' +
-				'Call setDependencyContainerForRepositoryManager before accessing repositories.'
+				'Call setDependencyContainerForRepositoryManager before accessing repositories.',
+			HttpStatusCode.INTERNAL_SERVER_ERROR
 		)
 	}
 

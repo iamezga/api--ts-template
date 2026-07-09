@@ -1,4 +1,10 @@
-import { ForbiddenError, UnauthorizedError } from '@/errors'
+import {
+	AppError,
+	ForbiddenError,
+	HttpStatusCode,
+	NotFoundError,
+	UnauthorizedError
+} from '@/errors'
 import { UseCase } from '@/lib/UseCase'
 import { SessionContext } from '@/modules/session/entities/Session'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
@@ -89,7 +95,7 @@ export class MembershipSelectUseCase extends UseCase<MembershipSelectJobInterfac
 		const membership = await membershipRepository.findById(id)
 
 		if (!membership) {
-			throw new Error('Membership not found')
+			throw new NotFoundError('Membership not found')
 		}
 
 		const permissions = await membershipRepository.getPermissions(id)
@@ -126,7 +132,10 @@ export class MembershipSelectUseCase extends UseCase<MembershipSelectJobInterfac
 		)
 
 		if (!updated) {
-			throw new Error('Could not update session context in Redis.')
+			throw new AppError(
+				'Could not update session context in Redis.',
+				HttpStatusCode.INTERNAL_SERVER_ERROR
+			)
 		}
 
 		job.setUser({

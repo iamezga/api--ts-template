@@ -6,6 +6,7 @@ import { QUEUE_NAMES, QueueName } from '@/infrastructure/providers/Bullmq'
 import { Job as AppJob } from '@/lib/Job'
 import logger from '@/services/logger'
 import { Job, Worker } from 'bullmq'
+import { AppError } from './errors'
 import { config } from './services/config'
 import { JobMetaInterface } from './types/job/JobMetaInterface'
 import { AnyJobPayload } from './types/jobScript/JobPayload'
@@ -14,19 +15,21 @@ async function main() {
 	const queueNames = process.argv.slice(2) as QueueName[]
 
 	if (queueNames.length === 0) {
-		throw new Error(
+		throw new AppError(
 			`No queue names provided. Please provide one or more of: ${QUEUE_NAMES.join(
 				', '
-			)}`
+			)}`,
+			500
 		)
 	}
 
 	for (const name of queueNames) {
 		if (!QUEUE_NAMES.includes(name)) {
-			throw new Error(
+			throw new AppError(
 				`Invalid queue name: "${name}". Valid names are: ${QUEUE_NAMES.join(
 					', '
-				)}`
+				)}`,
+				500
 			)
 		}
 	}
@@ -138,7 +141,7 @@ async function main() {
 					}
 
 					default:
-						throw new Error(`Unknown job type: ${jobType}`)
+						throw new AppError(`Unknown job type: ${jobType}`, 500)
 				}
 			},
 			{

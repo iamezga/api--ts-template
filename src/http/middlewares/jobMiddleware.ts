@@ -1,3 +1,4 @@
+import { AppError, HttpStatusCode } from '@/errors'
 import { Job } from '@/lib/Job'
 import logger from '@/services/logger'
 import { NextFunction, Request, Response } from 'express'
@@ -16,7 +17,10 @@ export const jobMiddleware = (
 	// If it's missing, something went wrong in the middleware chain.
 	if (!req.requestData) {
 		return next(
-			new Error('`requestDataMiddleware` must be run before `jobMiddleware`.')
+			new AppError(
+				'`requestDataMiddleware` must be run before `jobMiddleware`.',
+				HttpStatusCode.INTERNAL_SERVER_ERROR
+			)
 		)
 	}
 

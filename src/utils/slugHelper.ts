@@ -1,3 +1,5 @@
+import { AppError, HttpStatusCode } from '@/errors'
+
 /**
  * Generates a URL-friendly slug from a given string.
  *
@@ -144,8 +146,9 @@ export async function ensureUniqueSlug(
 	while (await checkExists(slug)) {
 		attempt++
 		if (attempt > maxAttempts) {
-			throw new Error(
-				`Could not generate unique slug after ${maxAttempts} attempts`
+			throw new AppError(
+				`Could not generate unique slug after ${maxAttempts} attempts`,
+				HttpStatusCode.INTERNAL_SERVER_ERROR
 			)
 		}
 		slug = `${baseSlug}-${attempt}`

@@ -1,3 +1,4 @@
+import { BadRequestError } from '@/errors'
 import {
 	NormalizedPaginationInput,
 	PaginationInput,
@@ -126,15 +127,19 @@ export function buildPaginationMeta(
  */
 export function validatePaginationInput(input: PaginationInput): void {
 	if (input.page !== undefined && input.page < 1) {
-		throw new Error('Page must be >= 1')
+		throw new BadRequestError('Page must be >= 1')
 	}
 
 	if (input.limit !== undefined) {
 		if (input.limit < PAGINATION_DEFAULTS.MIN_LIMIT) {
-			throw new Error(`Limit must be >= ${PAGINATION_DEFAULTS.MIN_LIMIT}`)
+			throw new BadRequestError(
+				`Limit must be >= ${PAGINATION_DEFAULTS.MIN_LIMIT}`
+			)
 		}
 		if (input.limit > PAGINATION_DEFAULTS.MAX_LIMIT) {
-			throw new Error(`Limit must be <= ${PAGINATION_DEFAULTS.MAX_LIMIT}`)
+			throw new BadRequestError(
+				`Limit must be <= ${PAGINATION_DEFAULTS.MAX_LIMIT}`
+			)
 		}
 	}
 
@@ -143,6 +148,6 @@ export function validatePaginationInput(input: PaginationInput): void {
 		input.sortOrder !== 'asc' &&
 		input.sortOrder !== 'desc'
 	) {
-		throw new Error('Sort order must be "asc" or "desc"')
+		throw new BadRequestError('Sort order must be "asc" or "desc"')
 	}
 }

@@ -1,3 +1,4 @@
+import { AppError, HttpStatusCode, NotFoundError } from '@/errors'
 import {
 	MembershipCreateInput,
 	MembershipUpdateInput
@@ -24,7 +25,10 @@ export class MembershipRepository implements MembershipRepositoryInterface {
 	}
 
 	findAll(_organizationId?: string): Promise<Membership[]> {
-		throw new Error('Method not implemented.')
+		throw new AppError(
+			'Method not implemented.',
+			HttpStatusCode.INTERNAL_SERVER_ERROR
+		)
 	}
 
 	async create(data: MembershipCreateInput): Promise<Membership> {
@@ -36,11 +40,17 @@ export class MembershipRepository implements MembershipRepositoryInterface {
 	}
 
 	update(_id: string, _data: MembershipUpdateInput): Promise<Membership> {
-		throw new Error('Method not implemented.')
+		throw new AppError(
+			'Method not implemented.',
+			HttpStatusCode.INTERNAL_SERVER_ERROR
+		)
 	}
 
 	delete(_id: string): Promise<boolean> {
-		throw new Error('Method not implemented.')
+		throw new AppError(
+			'Method not implemented.',
+			HttpStatusCode.INTERNAL_SERVER_ERROR
+		)
 	}
 
 	/**
@@ -156,7 +166,7 @@ export class MembershipRepository implements MembershipRepositoryInterface {
 			}
 		})
 		if (!member) {
-			throw new Error('Membership not found or inactive')
+			throw new NotFoundError('Membership not found or inactive')
 		}
 
 		const rolePermissions = member.role.permissions.reduce(

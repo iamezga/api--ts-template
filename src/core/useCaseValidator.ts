@@ -1,3 +1,4 @@
+import { AppError, HttpStatusCode } from '@/errors'
 import { useCases } from '@/modules'
 
 /**
@@ -33,8 +34,9 @@ export function validateUseCases(): void {
 	})
 
 	if (errors.length > 0) {
-		throw new Error(
-			`Use case validation failed:\n${errors.map(e => `  - ${e}`).join('\n')}`
+		throw new AppError(
+			`Use case validation failed:\n${errors.map(e => `  - ${e}`).join('\n')}`,
+			HttpStatusCode.INTERNAL_SERVER_ERROR
 		)
 	}
 }

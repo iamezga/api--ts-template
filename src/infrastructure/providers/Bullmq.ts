@@ -1,3 +1,4 @@
+import { AppError, HttpStatusCode } from '@/errors'
 import { ProviderInterface } from '@/types/providers/ProviderInterface'
 import { Queue } from 'bullmq'
 
@@ -127,7 +128,10 @@ export class Bullmq implements ProviderInterface {
 	public getQueue<K extends QueueName>(name: K): Queue {
 		const queue = this.queues[name]
 		if (!queue) {
-			throw new Error(`Queue "${name}" not found or not initialized.`)
+			throw new AppError(
+				`Queue "${name}" not found or not initialized.`,
+				HttpStatusCode.INTERNAL_SERVER_ERROR
+			)
 		}
 		return queue
 	}

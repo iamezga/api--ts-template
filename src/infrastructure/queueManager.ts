@@ -1,3 +1,4 @@
+import { AppError, HttpStatusCode } from '@/errors'
 import { config } from '@/services/config'
 import logger from '@/services/logger'
 import { Queue } from 'bullmq'
@@ -27,7 +28,11 @@ export const queueManager: QueueManager = {
 	},
 	get<K extends QueueName>(name: K): QueueMap[K] {
 		const queue = initializedQueues[name]
-		if (!queue) throw new Error(`Queue "${name}" not found.`)
+		if (!queue)
+			throw new AppError(
+				`Queue "${name}" not found.`,
+				HttpStatusCode.INTERNAL_SERVER_ERROR
+			)
 		return queue as QueueMap[K]
 	},
 	getAll(): QueueMap {

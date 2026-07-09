@@ -1,3 +1,4 @@
+import { AppError, HttpStatusCode } from '@/errors'
 import { JobScriptKeys, jobScripts } from '@/jobScripts'
 import { JobScriptInterface } from '@/types/jobScript/JobScriptInterface'
 
@@ -9,6 +10,10 @@ import { JobScriptInterface } from '@/types/jobScript/JobScriptInterface'
  */
 export function jobScriptFactory(key: JobScriptKeys): JobScriptInterface {
 	const JobScript = jobScripts[key]
-	if (!JobScript) throw new Error(`Job Script with key "${key}" not found.`)
+	if (!JobScript)
+		throw new AppError(
+			`Job Script with key "${key}" not found.`,
+			HttpStatusCode.INTERNAL_SERVER_ERROR
+		)
 	return new JobScript()
 }

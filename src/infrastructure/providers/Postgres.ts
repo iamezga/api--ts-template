@@ -1,3 +1,4 @@
+import { AppError, HttpStatusCode } from '@/errors'
 import { PrismaClient } from '@/generated/prisma/client'
 import { LogEvent } from '@/generated/prisma/internal/prismaNamespace'
 import { ProviderInterface } from '@/types/providers/ProviderInterface'
@@ -35,7 +36,10 @@ export class Postgres implements ProviderInterface {
 	 * @param {string} config.url - PostgreSQL connection URL (e.g., postgresql://user:password@host:port/database)
 	 * @param {Logger} logger - Pino logger instance for database events
 	 */
-	constructor(private config: { url: string }, private logger: Logger) {}
+	constructor(
+		private config: { url: string },
+		private logger: Logger
+	) {}
 
 	/**
 	 * Connects Prisma client if not already connected.
@@ -50,7 +54,10 @@ export class Postgres implements ProviderInterface {
 
 		if (!this.config.url) {
 			this.logger.error(`${this.displayName} URL is not configured.`)
-			throw new Error(`${this.displayName} URL is not configured.`)
+			throw new AppError(
+				`${this.displayName} URL is not configured.`,
+				HttpStatusCode.INTERNAL_SERVER_ERROR
+			)
 		}
 
 		try {
