@@ -52,6 +52,35 @@ describe('MembershipSelectUseCase', () => {
 		auditService.record.mockResolvedValue(undefined)
 	})
 
+	it('should expose explicit permission and validation schema', async () => {
+		expect(MembershipSelectUseCase.permission).toBe('membership.select')
+
+		const result = await MembershipSelectUseCase.getPermissionValidationData(
+			{
+				getUser: () => ({
+					membership: {
+						permissions: {
+							'membership.select': { key: 'membership.select' }
+						}
+					}
+				})
+			} as any,
+			{} as any
+		)
+
+		expect(result).toEqual({
+			schema: {
+				permission: {
+					type: 'enum',
+					values: ['membership.select']
+				}
+			},
+			data: {
+				permission: 'membership.select'
+			}
+		})
+	})
+
 	it('should throw unauthorized when sessionId is missing', async () => {
 		const useCase = new MembershipSelectUseCase(makeContainer())
 		const job = makeJob(<any>{

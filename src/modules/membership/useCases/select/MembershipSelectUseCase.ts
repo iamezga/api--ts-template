@@ -23,23 +23,17 @@ interface MembershipSelectOutput {
 }
 
 export class MembershipSelectUseCase extends UseCase<MembershipSelectJobInterface> {
-	static readonly permission: string | undefined = undefined // Public use case
+	static readonly permission = 'membership.select'
 
 	constructor(container: DependencyContainer) {
 		super(container)
 	}
 
-	/**
-	 * TODO - Add permission validation with access control.
-	 */
 	static async getPermissionValidationData(
-		_job: JobInterface,
+		job: JobInterface,
 		_container: DependencyContainer
 	): Promise<UseCasePermissionValidationData> {
-		return {
-			data: {},
-			schema: {}
-		}
+		return this.buildPermissionSchema(this.permission, job)
 	}
 
 	async run(
