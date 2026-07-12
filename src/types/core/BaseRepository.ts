@@ -1,3 +1,6 @@
+import { RepositoryManager } from '@/core/repositoryManager'
+import { Logger } from 'pino'
+
 /**
  * Base Repository Interface
  *
@@ -35,6 +38,6 @@ export interface BaseRepository {
 	 * }
 	 * ```
 	 */
-	readonly logger: any // Pino logger
-	readonly repositoryManager: any // RepositoryManager for cross-repo access
+	readonly logger: Logger
+	readonly repositoryManager: RepositoryManager
 }

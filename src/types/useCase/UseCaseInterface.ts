@@ -3,7 +3,11 @@ import { JobInterface } from '@/types/job/JobInterface'
 import { UseCasePermissionValidationData } from './UseCasePermissionValidationData'
 import { UseCaseResponseInterface } from './UseCaseResponseInterface'
 
-export interface UseCaseInterface<J extends JobInterface = JobInterface> {
+export interface UseCaseInterface<
+	J extends JobInterface = JobInterface,
+	R extends UseCaseResponseInterface<unknown, unknown> =
+		UseCaseResponseInterface
+> {
 	readonly permission?: string
 	/**
 	 * The static permission method. This method translates the raw permission configuration
@@ -15,5 +19,5 @@ export interface UseCaseInterface<J extends JobInterface = JobInterface> {
 		job: JobInterface,
 		container: DependencyContainer
 	): Promise<UseCasePermissionValidationData>
-	run: (job: J) => Promise<UseCaseResponseInterface>
+	run: (job: J) => Promise<R>
 }

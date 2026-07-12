@@ -3,7 +3,7 @@
  */
 export interface ProviderInterface {
 	displayName: string
-	connect(): Promise<any>
+	connect(): Promise<unknown>
 	disconnect(): Promise<void>
 	__resetForTests(): void
 }

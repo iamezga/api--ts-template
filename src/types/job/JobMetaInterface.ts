@@ -1,5 +1,5 @@
 export interface JobMetaInterface {
-	[key: string]: any
+	[key: string]: unknown
 	timestamp: number
 	method: string
 	url: string

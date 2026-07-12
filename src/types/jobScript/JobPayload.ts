@@ -10,8 +10,8 @@ export interface UseCaseJobPayload {
 	useCaseName: UseCaseKeys
 	jobData: {
 		id: string
-		payload: Record<string, any>
-		meta: Record<string, any>
+		payload: Record<string, unknown>
+		meta: Record<string, unknown>
 		user?: AuthenticatedUser
 	}
 }
@@ -23,7 +23,7 @@ export interface JobScriptJobPayload {
 	id: string
 	jobType: 'jobScript'
 	scriptName: JobScriptKeys
-	jobData: Record<string, any>
+	jobData: Record<string, unknown>
 }
 
 /**
@@ -32,7 +32,7 @@ export interface JobScriptJobPayload {
 export interface SimpleTaskJobPayload {
 	id: string
 	jobType: 'simpleTask'
-	jobData: Record<string, any>
+	jobData: Record<string, unknown>
 }
 
 /**

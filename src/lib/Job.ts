@@ -26,12 +26,14 @@ interface JobOptions {
  * The class also makes sure to deep clone data to prevent anyone from accidentally changing it,
  * keeping the data's integrity safe throughout the process.
  */
-export class Job implements JobInterface {
+export class Job<
+	TData extends Record<string, unknown> = Record<string, unknown>
+> implements JobInterface<TData> {
 	private progress = 0
 
 	private id: string
 	private attempts: number
-	private data: Record<string, any> = {}
+	private data: Partial<TData> = {}
 	private recaptchaResponse?: string
 	private meta: JobMetaInterface
 	private user?: AuthenticatedUser
@@ -89,18 +91,18 @@ export class Job implements JobInterface {
 
 	/**
 	 * Merges new data into the job's payload.
-	 * @param {Record<string, any>} data - The data to add.
+	 * @param {Record<string, unknown>} data - The data to add.
 	 */
-	setData(data: Record<string, any>): void {
+	setData(data: Partial<TData>): void {
 		this.data = structuredClone({ ...this.data, ...data })
 	}
 
 	/**
 	 * Returns a deep clone of the job's input data.
-	 * @returns {Record<string, any>}
+	 * @returns {Record<string, unknown>}
 	 */
-	getData(): Record<string, any> {
-		return structuredClone(this.data)
+	getData(): TData {
+		return structuredClone(this.data) as TData
 	}
 
 	/**
@@ -137,9 +139,9 @@ export class Job implements JobInterface {
 		return {
 			id: this.user.id,
 			email: this.user.email,
-			name: (this.user as any).name,
-			surname: (this.user as any).surname,
-			memberships: (this.user as any).memberships,
+			name: this.user.name,
+			surname: this.user.surname,
+			memberships: this.user.memberships,
 			status: this.user.status,
 			config: this.user.config
 		}

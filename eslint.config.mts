@@ -55,7 +55,7 @@ export default [
 				{ argsIgnorePattern: '^_' }
 			],
 			'@typescript-eslint/no-require-imports': 'off',
-			'@typescript-eslint/no-explicit-any': 'off',
+			'@typescript-eslint/no-explicit-any': 'warn',
 			'@typescript-eslint/explicit-module-boundary-types': 'off',
 			'@typescript-eslint/no-inferrable-types': 'off'
 		}

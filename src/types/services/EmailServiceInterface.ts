@@ -102,7 +102,7 @@ export interface TemplateEmailOptions {
 	 * Data for template variable substitution
 	 * @example { firstName: 'John', confirmLink: 'https://...' }
 	 */
-	templateData?: Record<string, any>
+	templateData?: Record<string, unknown>
 
 	/**
 	 * Optional carbon copy recipients

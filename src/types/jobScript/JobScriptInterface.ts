@@ -1,7 +1,7 @@
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { Logger } from 'pino'
 
-export type JobScriptPayload = Record<string, any>
+export type JobScriptPayload = Record<string, unknown>
 
 export interface JobScriptContext {
 	container: DependencyContainer
@@ -16,5 +16,5 @@ export interface JobScriptContext {
  * executed by the worker.
  */
 export interface JobScriptInterface {
-	run(payload: JobScriptPayload, context: JobScriptContext): Promise<any>
+	run(payload: JobScriptPayload, context: JobScriptContext): Promise<unknown>
 }

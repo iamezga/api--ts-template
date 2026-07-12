@@ -6,12 +6,12 @@ import { UseCaseInterface } from '@/types/useCase/UseCaseInterface'
 
 type UseCaseClass = new (
 	container: DependencyContainer,
-	options?: Record<string, any>
+	options?: Record<string, unknown>
 ) => UseCaseInterface
 
 interface UseCaseFactoryOptions {
 	container?: DependencyContainer
-	options?: Record<string, any>
+	options?: Record<string, unknown>
 }
 
 /**

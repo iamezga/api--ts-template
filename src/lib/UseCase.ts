@@ -1,6 +1,7 @@
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { JobInterface } from '@/types/job/JobInterface'
 import { UseCaseInterface } from '@/types/useCase/UseCaseInterface'
+import { UseCasePermissionValidationData } from '@/types/useCase/UseCasePermissionValidationData'
 import { UseCaseResponseInterface } from '@/types/useCase/UseCaseResponseInterface'
 
 /**
@@ -19,8 +20,10 @@ import { UseCaseResponseInterface } from '@/types/useCase/UseCaseResponseInterfa
  * and dependencies was defined.
  */
 export abstract class UseCase<
-	J extends JobInterface = JobInterface
-> implements UseCaseInterface<J> {
+	J extends JobInterface = JobInterface,
+	R extends UseCaseResponseInterface<unknown, unknown> =
+		UseCaseResponseInterface<unknown, unknown>
+> implements UseCaseInterface<J, R> {
 	static readonly permission?: string
 	constructor(protected container: DependencyContainer) {}
 
@@ -30,19 +33,22 @@ export abstract class UseCase<
 	 * validator with the current user's active membership permissions.
 	 * @param {string} permissionKey - The permission key required by the use case (e.g. 'user.create').
 	 * @param {JobInterface} job - The current job containing the authenticated user context.
-	 * @returns {{ schema: Record<string, any>, data: Record<string, any> }}
+	 * @returns {UseCasePermissionValidationData}
 	 */
 	static buildPermissionSchema(
 		permissionKey: string,
 		job: JobInterface
-	): { schema: Record<string, any>; data: Record<string, any> } {
-		const schema: Record<string, any> = {
+	): UseCasePermissionValidationData<
+		Record<'permission', { type: 'enum'; values: string[] }>,
+		{ permission: string }
+	> {
+		const schema = {
 			permission: {
-				type: 'enum',
+				type: 'enum' as const,
 				values: Object.keys(job.getUser().membership?.permissions || {})
 			}
 		}
-		const data: Record<string, any> = { permission: permissionKey }
+		const data = { permission: permissionKey }
 		return { schema, data }
 	}
 
@@ -52,5 +58,5 @@ export abstract class UseCase<
 	 * @param job The Job object containing all the necessary data and context for the request.
 	 * @returns A promise that resolves to an object containing the use case's response data.
 	 */
-	public abstract run(job: J): Promise<UseCaseResponseInterface>
+	public abstract run(job: J): Promise<R>
 }

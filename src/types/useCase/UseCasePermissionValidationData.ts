@@ -3,8 +3,8 @@
  * It contains the validation schema and the data to be validated.
  */
 export interface UseCasePermissionValidationData<
-	TSchema = Record<string, any>,
-	TData = Record<string, any>
+	TSchema = Record<string, unknown>,
+	TData = Record<string, unknown>
 > {
 	/**
 	 * Fastest validator schema

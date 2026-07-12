@@ -1,6 +1,11 @@
 import { AppError, HttpStatusCode } from '@/errors'
 import { useCases } from '@/modules'
 
+interface UseCaseStaticContract {
+	permission?: string
+	getPermissionValidationData?: (...args: unknown[]) => unknown
+}
+
 /**
  * Validates that all use cases with a declared `permission` property
  * also implement the required `getPermissionValidationData` static method.
@@ -16,7 +21,8 @@ export function validateUseCases(): void {
 	const errors: string[] = []
 
 	Object.entries(useCases).forEach(([name, UseCaseClass]) => {
-		const permission = (UseCaseClass as any).permission
+		const candidate = UseCaseClass as unknown as UseCaseStaticContract
+		const permission = candidate.permission
 
 		// Skip public use cases (those without a permission property)
 		if (!permission) {
@@ -24,9 +30,7 @@ export function validateUseCases(): void {
 		}
 
 		// If a use case has a permission, it MUST implement getPermissionValidationData
-		if (
-			typeof (UseCaseClass as any).getPermissionValidationData !== 'function'
-		) {
+		if (typeof candidate.getPermissionValidationData !== 'function') {
 			errors.push(
 				`UseCase "${name}" declares permission="${permission}" but is missing the static method "getPermissionValidationData()"`
 			)

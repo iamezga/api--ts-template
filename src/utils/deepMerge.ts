@@ -8,23 +8,26 @@
  * - Non-object target/source values are converted to empty objects only at the root call.
  */
 export function deepMerge(
-	target: Record<string, any> = {},
-	source: Record<string, any> = {},
+	target: Record<string, unknown> = {},
+	source: Record<string, unknown> = {},
 	isRoot = true
-): Record<string, any> {
+): Record<string, unknown> {
+	const isRecord = (value: unknown): value is Record<string, unknown> =>
+		typeof value === 'object' && value !== null && !Array.isArray(value)
+
 	// Only at root, convert non-objects to empty objects
 	if (isRoot) {
-		if (typeof target !== 'object' || target === null) target = {}
-		if (typeof source !== 'object' || source === null) source = {}
+		if (!isRecord(target)) target = {}
+		if (!isRecord(source)) source = {}
 	}
 
-	const output: Record<string, any> = { ...target }
+	const output: Record<string, unknown> = { ...target }
 
 	for (const key of Object.keys(source)) {
 		const srcVal = source[key]
 		const tgtVal = target[key]
 
-		if (srcVal && typeof srcVal === 'object' && !Array.isArray(srcVal)) {
+		if (isRecord(srcVal)) {
 			// copy empty objects if target does not have the key
 			if (Object.keys(srcVal).length === 0) {
 				if (tgtVal === undefined) {
@@ -33,13 +36,7 @@ export function deepMerge(
 				continue
 			}
 
-			if (tgtVal && typeof tgtVal === 'object' && !Array.isArray(tgtVal)) {
-				output[key] = deepMerge(tgtVal, srcVal, false)
-			} else {
-				output[key] = structuredClone(srcVal)
-			}
-
-			if (tgtVal && typeof tgtVal === 'object' && !Array.isArray(tgtVal)) {
+			if (isRecord(tgtVal)) {
 				output[key] = deepMerge(tgtVal, srcVal, false)
 			} else {
 				output[key] = structuredClone(srcVal)

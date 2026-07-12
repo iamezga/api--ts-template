@@ -34,8 +34,8 @@ type DerivedRepositoryMap = {
 		? N extends string
 			? N
 			: never
-		: never]: RepositoriesType[Key] extends new (
-		...args: any[]
+		: never]: RepositoriesType[Key] extends abstract new (
+		...args: infer _Args
 	) => infer Instance
 		? Instance
 		: never

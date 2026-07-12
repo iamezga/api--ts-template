@@ -3,14 +3,16 @@ import { AuthenticatedUser } from '@/modules/user/entities/User'
 import { Logger } from 'pino'
 import { JobMetaInterface } from './JobMetaInterface'
 
-export interface JobInterface {
+export interface JobInterface<
+	TData extends Record<string, unknown> = Record<string, unknown>
+> {
 	// props
 	logger: Logger
 
 	// Methods
 	getId(): string
 	getMeta(): JobMetaInterface
-	getData(): Record<string, any>
+	getData(): TData
 	getUser(): AuthenticatedUser
 	getPublicUser(): UserLoginDetails | undefined
 
@@ -20,7 +22,7 @@ export interface JobInterface {
 
 	setMeta(meta: JobMetaInterface): void
 	updateMeta(meta: Partial<JobMetaInterface>): void
-	setData(data: Record<string, any>): void
+	setData(data: Partial<TData>): void
 	setUser(user: AuthenticatedUser): void
 	setAttempts(attempts: number): void
 	setRecaptchaResponse(recaptchaResponse: string): void

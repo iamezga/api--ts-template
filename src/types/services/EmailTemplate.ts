@@ -176,10 +176,10 @@ export interface EmailTemplateRegistry {
 	 * Validate that data has all required variables for a template
 	 * @throws Error if required variables missing
 	 */
-	validateData(templateId: string, data: Record<string, any>): void
+	validateData(templateId: string, data: Record<string, unknown>): void
 
 	/**
 	 * Render a template with provided data
 	 */
-	render(templateId: string, data: Record<string, any>): RenderedEmailTemplate
+	render(templateId: string, data: Record<string, unknown>): RenderedEmailTemplate
 }

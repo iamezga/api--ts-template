@@ -7,6 +7,15 @@ import { repositories, RepositoryMap } from '@/modules/repositories'
 import { config } from '@/services/config'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 
+type RepositoryClassContract = {
+	name: keyof RepositoryMap
+	provider: keyof DatabaseClientsMap
+	new (
+		client: DatabaseClientsMap[keyof DatabaseClientsMap],
+		container: DependencyContainer
+	): RepositoryMap[keyof RepositoryMap]
+}
+
 export interface RepositoryManager {
 	get<K extends keyof RepositoryMap>(name: K): RepositoryMap[K]
 	create<K extends keyof RepositoryMap>(name: K): RepositoryMap[K]
@@ -35,16 +44,16 @@ export function createRepositoryManager(
 		Record<keyof RepositoryMap, RepositoryMap[keyof RepositoryMap]>
 	> = {}
 
-	const auditProvider = config.get('audit.provider') as unknown as string
+	const auditProvider = config.get('audit.provider') as string
+	const repositoryClasses = Object.values(
+		repositories
+	) as unknown as RepositoryClassContract[]
 
-	Object.values(repositories).forEach(RepoClass => {
+	repositoryClasses.forEach(RepoClass => {
 		// If this is the logical 'audit' repository, only instantiate the implementation
 		// that matches the configured audit provider. This allows multiple implementation
 		// classes to exist while only one is activated.
-		if (
-			(RepoClass as any).name === 'audit' &&
-			(RepoClass as any).provider !== auditProvider
-		) {
+		if (RepoClass.name === 'audit' && RepoClass.provider !== auditProvider) {
 			return
 		}
 
@@ -54,7 +63,7 @@ export function createRepositoryManager(
 
 		const repoName = RepoClass.name as keyof RepositoryMap
 		// Pass both database client and dependency container to repository constructor
-		repos[repoName] = new (RepoClass as any)(
+		repos[repoName] = new RepoClass(
 			client,
 			container
 		) as RepositoryMap[typeof repoName]
@@ -71,9 +80,7 @@ export function createRepositoryManager(
 			return repo as RepositoryMap[K]
 		},
 		create<K extends keyof RepositoryMap>(name: K): RepositoryMap[K] {
-			const RepoClass = Object.values(repositories).find(
-				cls => cls.name === name
-			) as any
+			const RepoClass = repositoryClasses.find(cls => cls.name === name)
 
 			if (!RepoClass)
 				throw new AppError(
@@ -90,7 +97,7 @@ export function createRepositoryManager(
 				)
 
 			// Pass both database client and dependency container to repository constructor
-			return new RepoClass(client, container)
+			return new RepoClass(client, container) as unknown as RepositoryMap[K]
 		},
 		getAll(): RepositoryMap {
 			return repos as RepositoryMap

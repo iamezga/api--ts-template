@@ -83,7 +83,7 @@ export interface EmailSendOptions {
 	 * Variables are replaced in template using template engine syntax.
 	 * @example { firstName: 'John', resetLink: 'https://...' }
 	 */
-	templateData?: Record<string, any>
+	templateData?: Record<string, unknown>
 
 	/**
 	 * Plain HTML email content.
