@@ -1,8 +1,10 @@
-import { vi } from 'vitest'
 import { NextFunction, Request, Response } from 'express'
+import { vi } from 'vitest'
 import { getContainer } from '../../core/dependencyContainer'
 import { useCaseFactory } from '../../core/useCaseFactory'
+import { UseCaseKeys } from '../../modules'
 import { JobInterface } from '../../types/job/JobInterface'
+import { UseCaseInterface } from '../../types/useCase/UseCaseInterface'
 import { useCaseMiddleware } from './useCaseMiddleware'
 
 vi.mock('@/core/useCaseFactory')
@@ -14,7 +16,7 @@ describe('useCaseMiddleware', () => {
 	let next: NextFunction
 	let mockJob: JobInterface
 	let mockUseCaseRun: ReturnType<typeof vi.fn>
-	let mockUseCase: any
+	let mockUseCase: UseCaseInterface
 	let mockAuditRecord: ReturnType<typeof vi.fn>
 
 	beforeEach(() => {
@@ -26,7 +28,7 @@ describe('useCaseMiddleware', () => {
 			getMeta: vi.fn().mockReturnValue({ method: 'GET', url: '/v1/test' })
 		} as unknown as JobInterface
 		mockUseCaseRun = vi.fn().mockResolvedValue('result')
-		mockUseCase = { run: mockUseCaseRun }
+		mockUseCase = { run: mockUseCaseRun } as unknown as UseCaseInterface
 		mockAuditRecord = vi.fn().mockResolvedValue(undefined)
 
 		req = {}
@@ -43,7 +45,9 @@ describe('useCaseMiddleware', () => {
 	})
 
 	it('should execute the use case and store response in res.locals', async () => {
-		const middleware = useCaseMiddleware('TestUseCase' as any)
+		const middleware = useCaseMiddleware(
+			'TestUseCase' as unknown as UseCaseKeys
+		)
 		await middleware(req as Request, res as Response, next)
 
 		expect(useCaseFactory).toHaveBeenCalledWith('TestUseCase')
@@ -70,8 +74,10 @@ describe('useCaseMiddleware', () => {
 	})
 
 	it('should call next with error if no job is in res.locals', async () => {
-		const middleware = useCaseMiddleware('TestUseCase' as any)
-		res.locals!.job = undefined as any
+		const middleware = useCaseMiddleware(
+			'TestUseCase' as unknown as UseCaseKeys
+		)
+		res.locals!.job = undefined as unknown as JobInterface
 
 		await middleware(req as Request, res as Response, next)
 
@@ -85,7 +91,9 @@ describe('useCaseMiddleware', () => {
 
 	it('should call next with error if useCase.run throws', async () => {
 		mockUseCaseRun.mockRejectedValueOnce(new Error('run-fail'))
-		const middleware = useCaseMiddleware('TestUseCase' as any)
+		const middleware = useCaseMiddleware(
+			'TestUseCase' as unknown as UseCaseKeys
+		)
 
 		await middleware(req as Request, res as Response, next)
 

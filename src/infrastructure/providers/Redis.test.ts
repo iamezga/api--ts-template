@@ -20,7 +20,17 @@ vi.mock('@/services/logger', () => ({
 
 describe('Redis', () => {
 	let service: Redis
-	let mockClient: any
+	type MockClient = {
+		connect: Mock
+		quit: Mock
+		on: Mock
+		isReady: boolean
+	}
+	let mockClient: MockClient
+	type EventCall = [string, (...args: unknown[]) => unknown]
+
+	const getPrivateClient = (instance: Redis): unknown =>
+		(instance as unknown as { client: unknown }).client
 
 	beforeEach(() => {
 		vi.clearAllMocks()
@@ -68,10 +78,10 @@ describe('Redis', () => {
 		expect(mockClient.connect).toHaveBeenCalled()
 
 		const calls = mockClient.on.mock.calls
-		expect(calls.some((c: any) => c[0] === 'error')).toBe(true)
-		expect(calls.some((c: any) => c[0] === 'connect')).toBe(true)
-		expect(calls.some((c: any) => c[0] === 'reconnecting')).toBe(true)
-		expect(calls.some((c: any) => c[0] === 'end')).toBe(true)
+		expect((calls as EventCall[]).some(c => c[0] === 'error')).toBe(true)
+		expect((calls as EventCall[]).some(c => c[0] === 'connect')).toBe(true)
+		expect((calls as EventCall[]).some(c => c[0] === 'reconnecting')).toBe(true)
+		expect((calls as EventCall[]).some(c => c[0] === 'end')).toBe(true)
 
 		expect(mockLogger.info).toHaveBeenCalledWith(
 			'Redis connected successfully.'
@@ -80,19 +90,12 @@ describe('Redis', () => {
 
 	it('should log redis events correctly', async () => {
 		await service.connect()
+		const eventCalls = mockClient.on.mock.calls as EventCall[]
 
-		const errorHandler = mockClient.on.mock.calls.find(
-			(c: any) => c[0] === 'error'
-		)![1]
-		const connectHandler = mockClient.on.mock.calls.find(
-			(c: any) => c[0] === 'connect'
-		)![1]
-		const reconnectHandler = mockClient.on.mock.calls.find(
-			(c: any) => c[0] === 'reconnecting'
-		)![1]
-		const endHandler = mockClient.on.mock.calls.find(
-			(c: any) => c[0] === 'end'
-		)![1]
+		const errorHandler = eventCalls.find(c => c[0] === 'error')![1]
+		const connectHandler = eventCalls.find(c => c[0] === 'connect')![1]
+		const reconnectHandler = eventCalls.find(c => c[0] === 'reconnecting')![1]
+		const endHandler = eventCalls.find(c => c[0] === 'end')![1]
 
 		const err = new Error('redis-error')
 		errorHandler(err)
@@ -112,8 +115,10 @@ describe('Redis', () => {
 		mockClient.connect.mockRejectedValueOnce(new Error('fail'))
 		await expect(service.connect()).rejects.toThrow('fail')
 		expect(mockLogger.error).toHaveBeenCalledWith(
-			'Failed to connect Redis:',
-			expect.any(Error)
+			expect.objectContaining({
+				error: expect.any(Error)
+			}),
+			'Failed to connect Redis'
 		)
 	})
 
@@ -122,7 +127,7 @@ describe('Redis', () => {
 		await service.disconnect()
 
 		expect(mockClient.quit).toHaveBeenCalled()
-		expect((service as any).client).toBeNull()
+		expect(getPrivateClient(service)).toBeNull()
 		expect(mockLogger.info).toHaveBeenCalledWith('Redis disconnected.')
 
 		// Should do nothing if client is null
@@ -133,7 +138,7 @@ describe('Redis', () => {
 	it('should reset internal state for tests', async () => {
 		await service.connect()
 		service.__resetForTests()
-		expect((service as any).client).toBeNull()
+		expect(getPrivateClient(service)).toBeNull()
 	})
 
 	it('should apply reconnectStrategy correctly', async () => {

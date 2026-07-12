@@ -10,7 +10,8 @@ import { UserRepository } from '../repository/UserRepository'
 describe('UserRepository', () => {
 	it('should find user by id for a specific organization', async () => {
 		dbMock.member = {
-			findFirst: vi.fn()
+			findFirst: vi.fn(),
+			findMany: vi.fn()
 		}
 		const memberUser = {
 			id: '30',
@@ -29,6 +30,7 @@ describe('UserRepository', () => {
 	})
 	it('should find all users for a specific organization', async () => {
 		dbMock.member = {
+			findFirst: vi.fn(),
 			findMany: vi.fn()
 		}
 		const memberUser = {
@@ -49,7 +51,8 @@ describe('UserRepository', () => {
 
 	it('should find user by email for a specific organization', async () => {
 		dbMock.member = {
-			findFirst: vi.fn()
+			findFirst: vi.fn(),
+			findMany: vi.fn()
 		}
 		const memberUser = {
 			id: '20',
@@ -68,7 +71,18 @@ describe('UserRepository', () => {
 	})
 	// Tests de membresía eliminados: ahora corresponden a MembershipRepository
 	let repository: UserRepository
-	let dbMock: any
+	let dbMock: {
+		user: {
+			findUnique: ReturnType<typeof vi.fn>
+			findMany: ReturnType<typeof vi.fn>
+			create: ReturnType<typeof vi.fn>
+			update: ReturnType<typeof vi.fn>
+		}
+		member: {
+			findFirst: ReturnType<typeof vi.fn>
+			findMany: ReturnType<typeof vi.fn>
+		}
+	}
 	let repositoryManagerMock: Mocked<RepositoryManager>
 	let loggerMock: Mocked<Logger>
 
@@ -79,6 +93,10 @@ describe('UserRepository', () => {
 				findMany: vi.fn(),
 				create: vi.fn(),
 				update: vi.fn()
+			},
+			member: {
+				findFirst: vi.fn(),
+				findMany: vi.fn()
 			}
 		}
 
@@ -93,14 +111,17 @@ describe('UserRepository', () => {
 			error: vi.fn(),
 			warn: vi.fn(),
 			debug: vi.fn()
-		} as any
+		} as unknown as Mocked<Logger>
 		const containerMock = {
 			repositoryManager: repositoryManagerMock,
 			logger: loggerMock
 		} as unknown as DependencyContainer
 
 		// Use constructor injection instead of setContext
-		repository = new UserRepository(dbMock, containerMock)
+		repository = new UserRepository(
+			dbMock as unknown as ConstructorParameters<typeof UserRepository>[0],
+			containerMock
+		)
 	})
 
 	afterEach(() => {
@@ -120,7 +141,7 @@ describe('UserRepository', () => {
 			updatedAt: new Date(),
 			deletedAt: null,
 			passwordHash: 'hash'
-		} as any
+		} as unknown as PrismaUserModel
 
 		dbMock.user.findUnique.mockResolvedValue(prismaUser)
 
@@ -158,7 +179,7 @@ describe('UserRepository', () => {
 			updatedAt: new Date(),
 			deletedAt: null,
 			passwordHash: 'hash'
-		} as any
+		} as unknown as PrismaUserModel
 
 		dbMock.user.findUnique.mockResolvedValue(prismaUser)
 
@@ -308,7 +329,7 @@ describe('UserRepository', () => {
 				updatedAt: new Date(),
 				deletedAt: null,
 				passwordHash: 'hash'
-			} as any
+			} as unknown as PrismaUserModel
 		]
 
 		dbMock.user.findMany.mockResolvedValue(prismaUsers)

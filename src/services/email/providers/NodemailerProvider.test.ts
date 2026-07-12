@@ -8,21 +8,26 @@ import { NodemailerConfig, NodemailerProvider } from './NodemailerProvider'
 vi.mock('nodemailer')
 
 const createLogger = (): Logger => {
-	const logger: any = {
+	const logger = {
 		info: vi.fn(),
 		error: vi.fn(),
 		warn: vi.fn(),
 		child: vi.fn()
-	}
-	logger.child.mockReturnValue(logger)
-	return logger as Logger
+	} as unknown as Logger
+	;(logger.child as Mock).mockReturnValue(logger)
+	return logger
+}
+
+type MockTransporter = {
+	sendMail: Mock
+	verify: Mock
 }
 
 describe('NodemailerProvider', () => {
 	let provider: NodemailerProvider
 	let logger: Logger
 	let config: NodemailerConfig
-	let mockTransporter: any
+	let mockTransporter: MockTransporter
 
 	beforeEach(() => {
 		logger = createLogger()

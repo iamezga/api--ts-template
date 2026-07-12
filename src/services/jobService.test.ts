@@ -1,5 +1,9 @@
 import { Mocked, vi } from 'vitest'
+import { QueueName } from '../infrastructure/providers/Bullmq'
 import { QueueManager } from '../infrastructure/queueManager'
+import { JobScriptKeys } from '../jobScripts'
+import { UseCaseKeys } from '../modules'
+import { JobInterface } from '../types/job/JobInterface'
 import { JobService } from './jobService'
 
 // Mock the queue object that would be returned by the queueManager
@@ -24,9 +28,13 @@ describe('JobService', () => {
 	})
 
 	it('should dispatch a job to the correct queue with the given payload and options', async () => {
-		const queueName = 'emails'
+		const queueName: QueueName = 'emails'
 		const jobName = 'UserSendWelcomeEmailUseCase'
-		const payload = { jobType: 'simpleTask', jobData: { some: 'data' } } as any
+		const payload = {
+			id: 'simple-1',
+			jobType: 'simpleTask' as const,
+			jobData: { some: 'data' }
+		}
 		const options = { delay: 1000 }
 
 		await jobService.dispatch(queueName, jobName, payload, options)
@@ -52,11 +60,16 @@ describe('JobService', () => {
 				getMeta: vi.fn().mockReturnValue({ source: 'api' }),
 				getUser: vi.fn().mockReturnValue({ id: 'u1', organizationId: 'org1' }),
 				getPublicUser: vi.fn().mockReturnValue(true)
-			} as any
+			} as unknown as JobInterface
 
-			await jobService.dispatchUseCase('emails', 'UserCreateUseCase', mockJob, {
-				priority: 1
-			})
+			await jobService.dispatchUseCase(
+				'emails',
+				'UserCreateUseCase' as unknown as UseCaseKeys,
+				mockJob,
+				{
+					priority: 1
+				}
+			)
 
 			expect(mockQueueManager.get).toHaveBeenCalledWith('emails')
 			expect(mockQueue.add).toHaveBeenCalledWith(
@@ -82,9 +95,13 @@ describe('JobService', () => {
 				getMeta: vi.fn().mockReturnValue({}),
 				getUser: vi.fn().mockReturnValue({ id: 'u2' }),
 				getPublicUser: vi.fn().mockReturnValue(false)
-			} as any
+			} as unknown as JobInterface
 
-			await jobService.dispatchUseCase('emails', 'SomeUseCase' as any, mockJob)
+			await jobService.dispatchUseCase(
+				'emails',
+				'SomeUseCase' as unknown as UseCaseKeys,
+				mockJob
+			)
 		})
 
 		it('should use default options when not provided', async () => {
@@ -93,9 +110,13 @@ describe('JobService', () => {
 				getData: vi.fn().mockReturnValue({}),
 				getMeta: vi.fn().mockReturnValue({}),
 				getPublicUser: vi.fn().mockReturnValue(false)
-			} as any
+			} as unknown as JobInterface
 
-			await jobService.dispatchUseCase('emails', 'TestUseCase' as any, mockJob)
+			await jobService.dispatchUseCase(
+				'emails',
+				'TestUseCase' as unknown as UseCaseKeys,
+				mockJob
+			)
 
 			expect(mockQueue.add).toHaveBeenCalledWith(
 				'TestUseCase',
@@ -110,7 +131,7 @@ describe('JobService', () => {
 			const mockJob = {
 				getId: vi.fn().mockReturnValue('task-001'),
 				getData: vi.fn().mockReturnValue({ taskData: 'value' })
-			} as any
+			} as unknown as JobInterface
 
 			await jobService.dispatchSimpleTask('emails', 'simpleTaskName', mockJob, {
 				delay: 5000
@@ -132,7 +153,7 @@ describe('JobService', () => {
 			const mockJob = {
 				getId: vi.fn().mockReturnValue('task-002'),
 				getData: vi.fn().mockReturnValue({ test: 'data' })
-			} as any
+			} as unknown as JobInterface
 
 			await jobService.dispatchSimpleTask('emails', 'emailTask', mockJob)
 
@@ -149,11 +170,11 @@ describe('JobService', () => {
 			const mockJob = {
 				getId: vi.fn().mockReturnValue('script-001'),
 				getData: vi.fn().mockReturnValue({ scriptParam: 'value' })
-			} as any
+			} as unknown as JobInterface
 
 			await jobService.dispatchJobScript(
 				'emails',
-				'CleanUpOldSessionsJob',
+				'CleanUpOldSessionsJob' as JobScriptKeys,
 				mockJob,
 				{ priority: 2 }
 			)
@@ -175,9 +196,13 @@ describe('JobService', () => {
 			const mockJob = {
 				getId: vi.fn().mockReturnValue('script-002'),
 				getData: vi.fn().mockReturnValue({})
-			} as any
+			} as unknown as JobInterface
 
-			await jobService.dispatchJobScript('emails', 'SomeScript' as any, mockJob)
+			await jobService.dispatchJobScript(
+				'emails',
+				'SomeScript' as unknown as JobScriptKeys,
+				mockJob
+			)
 
 			expect(mockQueue.add).toHaveBeenCalledWith(
 				'SomeScript',

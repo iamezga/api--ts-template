@@ -1,18 +1,18 @@
 import { Logger } from 'pino'
-import { vi } from 'vitest'
+import { Mock, vi } from 'vitest'
 import { EmailProvider, EmailTemplate } from '../../types/services'
 import { EmailService } from './EmailService'
 import { InMemoryEmailTemplateRegistry } from './EmailTemplateRegistry'
 
 const createLogger = (): Logger => {
-	const logger: any = {
+	const logger = {
 		info: vi.fn(),
 		error: vi.fn(),
 		warn: vi.fn(),
 		child: vi.fn()
-	}
-	logger.child.mockReturnValue(logger)
-	return logger as Logger
+	} as unknown as Logger
+	;(logger.child as Mock).mockReturnValue(logger)
+	return logger
 }
 
 describe('EmailService', () => {
@@ -136,7 +136,7 @@ describe('EmailService', () => {
 		await service.send({
 			to: 'user@test.com',
 			templateId: 'welcome',
-			templateData: { firstName: undefined as any }
+			templateData: { firstName: undefined }
 		})
 
 		expect(provider.send).not.toHaveBeenCalled()

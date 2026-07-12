@@ -1,8 +1,11 @@
 import { NextFunction, Request, Response } from 'express'
 import { JsonWebTokenError, TokenExpiredError } from 'jsonwebtoken'
+import { Logger } from 'pino'
 import { vi } from 'vitest'
 import { getContainer } from '../../core/dependencyContainer'
 import { UnauthorizedError } from '../../errors'
+import { RequestData } from '../../types/RequestData'
+import { JobInterface } from '../../types/job/JobInterface'
 import { authMiddleware } from './authMiddleware'
 
 vi.mock('@/core/dependencyContainer', () => ({
@@ -10,17 +13,74 @@ vi.mock('@/core/dependencyContainer', () => ({
 }))
 
 describe('authMiddleware', () => {
-	let req: Partial<Request & { requestData?: any }>
+	let req: Partial<Request>
 	let res: Partial<Response>
 	let next: ReturnType<typeof vi.fn>
-	let jobMock: any
-	let sessionRepo: any
-	let userRepo: any
-	let container: any
+	let jobMock: JobInterface
+	let sessionRepo: {
+		getSessionMetadata: ReturnType<typeof vi.fn>
+		getSessionContext: ReturnType<typeof vi.fn>
+		deleteSession: ReturnType<typeof vi.fn>
+		deleteAllUserSessions: ReturnType<typeof vi.fn>
+		updateLastActivity: ReturnType<typeof vi.fn>
+	}
+	let userRepo: {
+		findStatusById: ReturnType<typeof vi.fn>
+	}
+	let container: {
+		config: { get: ReturnType<typeof vi.fn> }
+		libs: { jwt: { verify: ReturnType<typeof vi.fn> } }
+		repositoryManager: { get: (name: string) => unknown }
+	}
 
 	beforeEach(() => {
-		req = { headers: {}, requestData: { token: 'valid.token' } }
-		jobMock = { setUser: vi.fn(), updateMeta: vi.fn() }
+		req = {
+			headers: {},
+			requestData: {
+				id: 'req-1',
+				token: 'valid.token',
+				attempts: 1,
+				meta: { timestamp: Date.now(), method: 'GET', url: '/v1/test' }
+			} as RequestData
+		}
+		jobMock = {
+			logger: {
+				info: vi.fn(),
+				error: vi.fn(),
+				warn: vi.fn(),
+				debug: vi.fn(),
+				trace: vi.fn(),
+				fatal: vi.fn(),
+				child: vi.fn()
+			} as unknown as Logger,
+			getId: vi.fn().mockReturnValue('job-1'),
+			getMeta: vi
+				.fn()
+				.mockReturnValue({
+					timestamp: Date.now(),
+					method: 'GET',
+					url: '/v1/test'
+				}),
+			getData: vi.fn().mockReturnValue({}),
+			getUser: vi.fn(),
+			getPublicUser: vi.fn(),
+			getAttempts: vi.fn().mockReturnValue(1),
+			getProgress: vi.fn().mockReturnValue(0),
+			getRecaptchaResponse: vi.fn().mockReturnValue(undefined),
+			setMeta: vi.fn(),
+			updateMeta: vi.fn(),
+			setData: vi.fn(),
+			setUser: vi.fn(),
+			setAttempts: vi.fn(),
+			setRecaptchaResponse: vi.fn(),
+			markFailed: vi.fn(),
+			markCompleted: vi.fn(),
+			updateProgress: vi.fn(),
+			onFail: vi.fn(),
+			onComplete: vi.fn(),
+			onProgress: vi.fn(),
+			onUpdateProgress: vi.fn()
+		}
 		res = { locals: { job: jobMock } }
 		next = vi.fn()
 
@@ -49,8 +109,8 @@ describe('authMiddleware', () => {
 	})
 
 	it('should call next with error when requestData or job is missing', async () => {
-		req.requestData = undefined
-		res.locals = {} as any
+		;(req as Request).requestData = undefined as unknown as RequestData
+		res.locals = {} as unknown as Response['locals']
 
 		await authMiddleware(req as Request, res as Response, next as NextFunction)
 
@@ -62,7 +122,12 @@ describe('authMiddleware', () => {
 	})
 
 	it('should call next with UnauthorizedError when token is missing', async () => {
-		req.requestData = { token: undefined }
+		req.requestData = {
+			id: 'req-2',
+			token: undefined,
+			attempts: 1,
+			meta: { timestamp: Date.now(), method: 'GET', url: '/v1/test' }
+		}
 		req.headers = {}
 
 		await authMiddleware(req as Request, res as Response, next as NextFunction)
@@ -79,7 +144,12 @@ describe('authMiddleware', () => {
 	})
 
 	it('should extract token from Authorization header when requestData.token is missing', async () => {
-		req.requestData = { token: 'header.token' }
+		req.requestData = {
+			id: 'req-3',
+			token: 'header.token',
+			attempts: 1,
+			meta: { timestamp: Date.now(), method: 'GET', url: '/v1/test' }
+		}
 		req.headers = {}
 
 		sessionRepo.getSessionMetadata.mockResolvedValue({

@@ -1,18 +1,19 @@
 import { TooManyRequestsError } from '@/errors'
 import { databaseManager } from '@/infrastructure/databaseManager'
-import { Job } from '@/lib/Job'
 import logger from '@/services/logger'
 import { NextFunction, Request, Response } from 'express'
-import { vi } from 'vitest'
+import { Mock, vi } from 'vitest'
 import { RATE_LIMITS, rateLimiterMiddleware } from './rateLimiterMiddleware'
 
-let consumeMock: ReturnType<typeof vi.fn>
+let consumeMock: Mock
 
 // Mock de RateLimiterRedis
 vi.mock('rate-limiter-flexible', () => {
 	class RateLimiterRedisMock {
-		consume(...args: any[]) {
-			return (consumeMock as any)(...args)
+		consume(...args: unknown[]) {
+			return (consumeMock as unknown as (...input: unknown[]) => unknown)(
+				...args
+			)
 		}
 	}
 
@@ -42,10 +43,20 @@ vi.mock('@/services/logger', () => ({
 // Helper para crear req/res/next
 const makeReqResNext = (withJob = true, withUser = true) => {
 	const req = {} as Request
-	const job = new Job(<any>{})
+	const job = {
+		setUser: vi.fn(),
+		updateMeta: vi.fn(),
+		getPublicUser: vi.fn<() => { id: string } | undefined>(() => undefined),
+		getMeta: vi.fn(),
+		setData: vi.fn(),
+		setRecaptchaResponse: vi.fn(),
+		getUser: vi.fn(),
+		getId: vi.fn().mockReturnValue('job-1'),
+		getData: vi.fn().mockReturnValue({})
+	}
 
 	if (withUser) {
-		job.setUser({ id: 'user-123' } as any)
+		job.getPublicUser.mockReturnValue({ id: 'user-123' })
 	}
 
 	job.getMeta = vi.fn(() => ({
@@ -58,7 +69,7 @@ const makeReqResNext = (withJob = true, withUser = true) => {
 	const res = {
 		locals: withJob ? { job } : {},
 		set: vi.fn()
-	} as any as Response
+	} as unknown as Response
 
 	const next = vi.fn() as NextFunction
 

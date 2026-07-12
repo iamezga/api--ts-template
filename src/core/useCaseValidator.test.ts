@@ -7,7 +7,7 @@ vi.mock('@/modules', () => ({
 }))
 
 describe('useCaseValidator', () => {
-	const mockUseCases = useCases as Record<string, any>
+	const mockUseCases = useCases as Record<string, unknown>
 
 	beforeEach(() => {
 		// Clear all use cases before each test

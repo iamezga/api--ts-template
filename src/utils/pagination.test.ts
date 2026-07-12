@@ -196,7 +196,9 @@ describe('pagination utils', () => {
 
 		it('should throw for invalid sort order', () => {
 			expect(() =>
-				validatePaginationInput({ sortOrder: 'invalid' as any })
+				validatePaginationInput({
+					sortOrder: 'invalid' as unknown as 'asc' | 'desc'
+				})
 			).toThrow('Sort order must be "asc" or "desc"')
 		})
 

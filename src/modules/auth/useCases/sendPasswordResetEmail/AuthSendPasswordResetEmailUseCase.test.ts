@@ -11,8 +11,21 @@ describe('AuthSendPasswordResetEmailUseCase', () => {
 	let mockConfig: {
 		get: ReturnType<typeof vi.fn>
 	}
-	let mockJob: any
-	let mockLogger: any
+	let mockJob: {
+		getData: ReturnType<typeof vi.fn>
+		logger: {
+			info: ReturnType<typeof vi.fn>
+			error: ReturnType<typeof vi.fn>
+			warn: ReturnType<typeof vi.fn>
+			debug: ReturnType<typeof vi.fn>
+		}
+	}
+	let mockLogger: {
+		info: ReturnType<typeof vi.fn>
+		error: ReturnType<typeof vi.fn>
+		warn: ReturnType<typeof vi.fn>
+		debug: ReturnType<typeof vi.fn>
+	}
 
 	beforeEach(() => {
 		mockLogger = {

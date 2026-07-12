@@ -2,7 +2,11 @@ import { Logger } from 'pino'
 import { RedisClientType } from 'redis'
 import { Mocked, vi } from 'vitest'
 import { DependencyContainer } from '../../../types/core/dependencyContainer'
-import { SessionContext, SessionMetadataInput } from '../entities/Session'
+import {
+	SessionContext,
+	SessionMetadata,
+	SessionMetadataInput
+} from '../entities/Session'
 import { SessionRepository } from '../repository/SessionRepository'
 
 vi.mock('node:crypto', () => ({
@@ -12,7 +16,15 @@ vi.mock('node:crypto', () => ({
 describe('SessionRepository', () => {
 	let repository: SessionRepository
 	let dbMock: Mocked<RedisClientType>
-	let multiMock: any
+	type RedisMultiMock = {
+		sAdd: ReturnType<typeof vi.fn>
+		set: ReturnType<typeof vi.fn>
+		del: ReturnType<typeof vi.fn>
+		sRem: ReturnType<typeof vi.fn>
+		expire: ReturnType<typeof vi.fn>
+		exec: ReturnType<typeof vi.fn>
+	}
+	let multiMock: RedisMultiMock
 	let loggerMock: Mocked<Logger>
 
 	const baseSessionMetadata: SessionMetadataInput = {
@@ -63,13 +75,16 @@ describe('SessionRepository', () => {
 			error: vi.fn(),
 			warn: vi.fn(),
 			debug: vi.fn()
-		} as any
+		} as unknown as Mocked<Logger>
 
 		const containerMock = {
 			logger: loggerMock
 		} as unknown as DependencyContainer
 
-		repository = new SessionRepository(dbMock as any, containerMock)
+		repository = new SessionRepository(
+			dbMock as unknown as RedisClientType,
+			containerMock
+		)
 	})
 
 	it('should create a session and return sessionId', async () => {
@@ -113,14 +128,22 @@ describe('SessionRepository', () => {
 
 	it('should return null when deserialize fails (catch branch)', async () => {
 		const invalidJson = '{ this is not valid json }'
-		const result = (repository as any).deserialize(invalidJson)
+		const result = (
+			repository as unknown as {
+				deserialize: (input: string | null) => unknown
+			}
+		).deserialize(invalidJson)
 		expect(result).toBeNull()
 	})
 
 	it('should deserialize valid JSON', () => {
 		const obj = { sessionId: 's1', userId: 'u1' }
 		const serialized = JSON.stringify(obj)
-		const result = (repository as any).deserialize(serialized)
+		const result = (
+			repository as unknown as {
+				deserialize: (input: string | null) => unknown
+			}
+		).deserialize(serialized)
 		expect(result).toEqual(obj)
 	})
 
@@ -181,7 +204,7 @@ describe('SessionRepository', () => {
 	it('should delete a session and return boolean', async () => {
 		const sessionMetadata = { ...baseSessionMetadata, sessionId: 's1' }
 		vi.spyOn(repository, 'getSessionMetadata').mockResolvedValue(
-			sessionMetadata as any
+			sessionMetadata
 		)
 
 		multiMock.exec.mockResolvedValue([1, 1, 1])
@@ -217,7 +240,12 @@ describe('SessionRepository', () => {
 			sessionId: 's1',
 			lastActivity: 0
 		}
-		const spyDeserialize = vi.spyOn(repository as any, 'deserialize')
+		const spyDeserialize = vi.spyOn(
+			repository as unknown as {
+				deserialize: (input: string | null) => SessionMetadata | null
+			},
+			'deserialize'
+		)
 		spyDeserialize.mockReturnValue(sessionMetadata)
 
 		dbMock.get.mockResolvedValue(JSON.stringify(sessionMetadata))

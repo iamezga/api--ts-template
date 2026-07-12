@@ -1,3 +1,5 @@
+import { AuthenticatedUser } from '@/modules/user/entities/User'
+import { JobMetaInterface } from '@/types/job/JobMetaInterface'
 import { Logger } from 'pino'
 import { Mocked, vi } from 'vitest'
 import { Job } from './Job'
@@ -13,7 +15,7 @@ describe('Job', () => {
 			debug: vi.fn(),
 			trace: vi.fn(),
 			fatal: vi.fn(),
-			child: vi.fn() as any
+			child: vi.fn() as unknown as Mocked<Logger>['child']
 		} as unknown as Mocked<Logger>
 	})
 
@@ -25,22 +27,37 @@ describe('Job', () => {
 		;(logger.info as Mocked<Logger>['info']).mockRestore()
 	})
 
-	const baseOptions = (logger: Logger) =>
-		({
-			id: 'job-1',
-			attempts: 1,
-			meta: { status: 'pending' } as any,
-			user: {
-				id: 'user-1',
-				email: 'test@example.com',
-				name: 'Test',
-				surname: 'User',
-				status: 'active',
-				config: { theme: 'dark' },
-				memberships: []
-			},
-			logger
-		}) as any
+	const createMeta = (status = 'pending'): JobMetaInterface => ({
+		timestamp: Date.now(),
+		method: 'POST',
+		url: '/test',
+		status
+	})
+
+	const createUser = (): AuthenticatedUser => ({
+		id: 'user-1',
+		email: 'test@example.com',
+		name: 'Test',
+		surname: 'User',
+		status: 'active',
+		config: { theme: 'dark' },
+		memberships: [],
+		membership: undefined,
+		lastLogin: null,
+		createdAt: new Date(),
+		updatedAt: new Date(),
+		deletedAt: null
+	})
+
+	const baseOptions = (
+		logger: Logger
+	): ConstructorParameters<typeof Job>[0] => ({
+		id: 'job-1',
+		attempts: 1,
+		meta: createMeta(),
+		user: createUser(),
+		logger
+	})
 
 	it('should initialize defaults when data, meta and recaptchaResponse are missing', () => {
 		const job = new Job({
@@ -50,7 +67,7 @@ describe('Job', () => {
 			// no data
 			// no meta
 			// no recaptchaResponse
-		} as any)
+		} as unknown as ConstructorParameters<typeof Job>[0])
 
 		expect(job.getData()).toEqual({}) // default from ?? {}
 		expect(job.getRecaptchaResponse()).toBeUndefined() // no value assigned
@@ -58,25 +75,26 @@ describe('Job', () => {
 	})
 
 	it('should initialize and clone data in constructor', () => {
-		const job = new Job(baseOptions(logger))
+		const options = baseOptions(logger)
+		const job = new Job(options)
 		expect(job.getId()).toBe('job-1')
 		expect(job.getAttempts()).toBe(1)
 		expect(job.getData()).toEqual({})
-		expect(job.getMeta()).toEqual({ status: 'pending' })
-		expect(job.getUser()).toEqual(baseOptions(logger).user)
+		expect(job.getMeta()).toMatchObject({ status: 'pending' })
+		expect(job.getUser()).toEqual(options.user)
 		expect(job.getRecaptchaResponse()).toBe(undefined)
 	})
 
 	it('should set and get meta correctly', () => {
 		const job = new Job(baseOptions(logger))
-		job.setMeta({ status: 'updated' } as any)
-		expect(job.getMeta()).toEqual({ status: 'updated' })
+		job.setMeta(createMeta('updated'))
+		expect(job.getMeta()).toMatchObject({ status: 'updated' })
 	})
 
 	it('should update meta partially', () => {
 		const job = new Job(baseOptions(logger))
-		job.updateMeta({ foo: 'bar' } as any)
-		expect(job.getMeta()).toEqual({ status: 'pending', foo: 'bar' })
+		job.updateMeta({ foo: 'bar' })
+		expect(job.getMeta()).toMatchObject({ status: 'pending', foo: 'bar' })
 	})
 
 	it('should set and get data correctly', () => {
@@ -88,8 +106,8 @@ describe('Job', () => {
 
 	it('should set and get user correctly', () => {
 		const job = new Job(baseOptions(logger))
-		const newUser = { ...baseOptions(logger).user, id: 'user-2' }
-		job.setUser(newUser as any)
+		const newUser: AuthenticatedUser = { ...createUser(), id: 'user-2' }
+		job.setUser(newUser)
 		expect(job.getUser()).toEqual(newUser)
 	})
 

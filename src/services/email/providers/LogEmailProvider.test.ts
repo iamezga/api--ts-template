@@ -4,14 +4,14 @@ import { EmailSendOptions } from '../../../types/services'
 import { LogEmailProvider } from './LogEmailProvider'
 
 const createLogger = (): Logger => {
-	const logger: any = {
+	const logger: Pick<Logger, 'info' | 'error' | 'warn' | 'child'> = {
 		info: vi.fn(),
 		error: vi.fn(),
 		warn: vi.fn(),
 		child: vi.fn()
 	}
-	logger.child.mockReturnValue(logger)
-	return logger as Logger
+	;(logger.child as unknown as ReturnType<typeof vi.fn>).mockReturnValue(logger)
+	return logger as unknown as Logger
 }
 
 describe('LogEmailProvider', () => {

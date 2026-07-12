@@ -1,5 +1,5 @@
 import { Logger } from 'pino'
-import { vi } from 'vitest'
+import { Mock, vi } from 'vitest'
 import { EmailProviderError } from '../../../errors'
 import { EmailSendOptions } from '../../../types/services'
 import { BaseEmailProvider } from './BaseEmailProvider'
@@ -21,17 +21,40 @@ class TestEmailProvider extends BaseEmailProvider {
 	async verify(): Promise<void> {
 		this.verifyCalled = true
 	}
+
+	public callNormalizeRecipients(recipients: string | string[]): string[] {
+		return this.normalizeRecipients(recipients)
+	}
+
+	public callEnsureRecipients(recipients: string | string[]): string[] {
+		return this.ensureRecipients(recipients)
+	}
+
+	public callIsValidEmail(email: string): boolean {
+		return this.isValidEmail(email)
+	}
+
+	public callEnsureText(html?: string, text?: string): string | undefined {
+		return this.ensureText(html, text)
+	}
+
+	public callHandleError(
+		error: unknown,
+		context?: Partial<EmailSendOptions>
+	): void {
+		this.handleError(error, context)
+	}
 }
 
 const createLogger = (): Logger => {
-	const logger: any = {
+	const logger = {
 		info: vi.fn(),
 		error: vi.fn(),
 		warn: vi.fn(),
 		child: vi.fn()
-	}
-	logger.child.mockReturnValue(logger)
-	return logger as Logger
+	} as unknown as Logger
+	;(logger.child as Mock).mockReturnValue(logger)
+	return logger
 }
 
 describe('BaseEmailProvider', () => {
@@ -45,12 +68,12 @@ describe('BaseEmailProvider', () => {
 
 	describe('normalizeRecipients', () => {
 		it('normalizes single email string to array', () => {
-			const result = (provider as any).normalizeRecipients('user@test.com')
+			const result = provider.callNormalizeRecipients('user@test.com')
 			expect(result).toEqual(['user@test.com'])
 		})
 
 		it('normalizes array of emails', () => {
-			const result = (provider as any).normalizeRecipients([
+			const result = provider.callNormalizeRecipients([
 				'user1@test.com',
 				'user2@test.com'
 			])
@@ -58,7 +81,7 @@ describe('BaseEmailProvider', () => {
 		})
 
 		it('trims whitespace from emails', () => {
-			const result = (provider as any).normalizeRecipients([
+			const result = provider.callNormalizeRecipients([
 				'  user1@test.com  ',
 				'user2@test.com'
 			])
@@ -66,7 +89,7 @@ describe('BaseEmailProvider', () => {
 		})
 
 		it('filters out empty strings', () => {
-			const result = (provider as any).normalizeRecipients([
+			const result = provider.callNormalizeRecipients([
 				'user@test.com',
 				'',
 				'   '
@@ -77,7 +100,7 @@ describe('BaseEmailProvider', () => {
 
 	describe('ensureRecipients', () => {
 		it('validates and returns valid email addresses', () => {
-			const result = (provider as any).ensureRecipients([
+			const result = provider.callEnsureRecipients([
 				'user@test.com',
 				'admin@test.com'
 			])
@@ -85,60 +108,58 @@ describe('BaseEmailProvider', () => {
 		})
 
 		it('throws EmailProviderError when no recipients provided', () => {
-			expect(() => (provider as any).ensureRecipients([])).toThrow(
+			expect(() => provider.callEnsureRecipients([])).toThrow(
 				EmailProviderError
 			)
-			expect(() => (provider as any).ensureRecipients('')).toThrow(
+			expect(() => provider.callEnsureRecipients('')).toThrow(
 				'No recipients provided'
 			)
 		})
 
 		it('throws EmailProviderError for invalid email format', () => {
+			expect(() => provider.callEnsureRecipients(['invalid-email'])).toThrow(
+				EmailProviderError
+			)
 			expect(() =>
-				(provider as any).ensureRecipients(['invalid-email'])
-			).toThrow(EmailProviderError)
-			expect(() =>
-				(provider as any).ensureRecipients(['user@test.com', 'bad@'])
+				provider.callEnsureRecipients(['user@test.com', 'bad@'])
 			).toThrow(/Invalid recipient emails/)
 		})
 	})
 
 	describe('isValidEmail', () => {
 		it('validates correct email formats', () => {
-			expect((provider as any).isValidEmail('user@example.com')).toBe(true)
-			expect(
-				(provider as any).isValidEmail('test.user+tag@sub.domain.com')
-			).toBe(true)
+			expect(provider.callIsValidEmail('user@example.com')).toBe(true)
+			expect(provider.callIsValidEmail('test.user+tag@sub.domain.com')).toBe(
+				true
+			)
 		})
 
 		it('rejects invalid email formats', () => {
-			expect((provider as any).isValidEmail('invalid')).toBe(false)
-			expect((provider as any).isValidEmail('user@')).toBe(false)
-			expect((provider as any).isValidEmail('@domain.com')).toBe(false)
-			expect((provider as any).isValidEmail('user @example.com')).toBe(false)
+			expect(provider.callIsValidEmail('invalid')).toBe(false)
+			expect(provider.callIsValidEmail('user@')).toBe(false)
+			expect(provider.callIsValidEmail('@domain.com')).toBe(false)
+			expect(provider.callIsValidEmail('user @example.com')).toBe(false)
 		})
 	})
 
 	describe('ensureText', () => {
 		it('returns provided text when available', () => {
-			const result = (provider as any).ensureText('<p>Hello</p>', 'Hello plain')
+			const result = provider.callEnsureText('<p>Hello</p>', 'Hello plain')
 			expect(result).toBe('Hello plain')
 		})
 
 		it('strips HTML tags when text not provided', () => {
-			const result = (provider as any).ensureText('<p>Hello <b>world</b></p>')
+			const result = provider.callEnsureText('<p>Hello <b>world</b></p>')
 			expect(result).toBe('Hello world')
 		})
 
 		it('returns undefined when neither html nor text provided', () => {
-			const result = (provider as any).ensureText()
+			const result = provider.callEnsureText()
 			expect(result).toBeUndefined()
 		})
 
 		it('collapses multiple spaces', () => {
-			const result = (provider as any).ensureText(
-				'<p>Hello    <br>   world</p>'
-			)
+			const result = provider.callEnsureText('<p>Hello    <br>   world</p>')
 			expect(result).toBe('Hello world')
 		})
 	})
@@ -148,7 +169,7 @@ describe('BaseEmailProvider', () => {
 			const error = new Error('Send failed')
 			const context = { to: 'user@test.com', subject: 'Test' }
 
-			;(provider as any).handleError(error, context)
+			provider.callHandleError(error, context)
 
 			expect(logger.error).toHaveBeenCalledWith(
 				{
@@ -161,7 +182,7 @@ describe('BaseEmailProvider', () => {
 		})
 
 		it('handles non-Error objects', () => {
-			;(provider as any).handleError('string error')
+			provider.callHandleError('string error')
 
 			expect(logger.error).toHaveBeenCalledWith(
 				expect.objectContaining({

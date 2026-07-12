@@ -64,8 +64,8 @@ describe('MembershipSelectUseCase', () => {
 						}
 					}
 				})
-			} as any,
-			{} as any
+			} as unknown as MembershipSelectJobInterface,
+			{} as unknown as DependencyContainer
 		)
 
 		expect(result).toEqual({
@@ -83,13 +83,13 @@ describe('MembershipSelectUseCase', () => {
 
 	it('should throw unauthorized when sessionId is missing', async () => {
 		const useCase = new MembershipSelectUseCase(makeContainer())
-		const job = makeJob(<any>{
+		const job = makeJob({
 			getMeta: () => ({
 				timestamp: Date.now(),
 				method: 'POST',
 				url: '/v1/membership/select'
 			})
-		})
+		} as unknown as Partial<MembershipSelectJobInterface>)
 
 		await expect(useCase.run(job)).rejects.toBeInstanceOf(UnauthorizedError)
 		expect(auditService.record).not.toHaveBeenCalled()
@@ -97,13 +97,13 @@ describe('MembershipSelectUseCase', () => {
 
 	it('should audit and throw forbidden when membership is not owned by user', async () => {
 		const useCase = new MembershipSelectUseCase(makeContainer())
-		const job = makeJob(<any>{
+		const job = makeJob({
 			getData: () => ({ id: 'membership-2' }),
 			getUser: (() => ({
 				id: 'user-1',
 				memberships: [{ id: 'membership-1' }]
-			})) as any
-		})
+			})) as MembershipSelectJobInterface['getUser']
+		} as unknown as Partial<MembershipSelectJobInterface>)
 
 		await expect(useCase.run(job)).rejects.toBeInstanceOf(ForbiddenError)
 		expect(auditService.record).toHaveBeenCalledWith(

@@ -103,13 +103,21 @@ describe('deepMerge', () => {
 	})
 
 	it('should handle target or source being non-objects', () => {
-		const result1 = deepMerge(42 as any, { a: 1 })
+		const result1 = deepMerge(42 as unknown as Record<string, unknown>, {
+			a: 1
+		})
 		expect(result1).toEqual({ a: 1 })
 
-		const result2 = deepMerge({ a: 1 }, null as any)
+		const result2 = deepMerge(
+			{ a: 1 },
+			null as unknown as Record<string, unknown>
+		)
 		expect(result2).toEqual({ a: 1 })
 
-		const result3 = deepMerge(42 as any, 'hello' as any)
+		const result3 = deepMerge(
+			42 as unknown as Record<string, unknown>,
+			'hello' as unknown as Record<string, unknown>
+		)
 		expect(result3).toEqual({})
 	})
 

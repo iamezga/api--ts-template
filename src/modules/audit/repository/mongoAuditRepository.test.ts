@@ -1,30 +1,45 @@
+import { Db } from 'mongodb'
 import { Logger } from 'pino'
 import { Mocked, vi } from 'vitest'
 import { RepositoryManager } from '../../../core/repositoryManager'
 import { DependencyContainer } from '../../../types/core/dependencyContainer'
-import { AuditInput } from '../entities/Audit'
+import { Audit, AuditInput } from '../entities/Audit'
 import { AuditFilters } from '../entities/AuditFilters'
 import { MongoAuditRepository } from './MongoAuditRepository'
 
 describe('MongoAuditRepository', () => {
 	let repository: MongoAuditRepository
-	let dbMock: any
-	let collectionMock: any
+	let dbMock: Db
+	let collectionMock: {
+		insertOne: ReturnType<typeof vi.fn>
+		findOne: ReturnType<typeof vi.fn>
+		find: ReturnType<typeof vi.fn>
+		countDocuments: ReturnType<typeof vi.fn>
+	}
+	let insertOneMock: ReturnType<typeof vi.fn>
+	let findOneMock: ReturnType<typeof vi.fn>
+	let findMock: ReturnType<typeof vi.fn>
+	let countDocumentsMock: ReturnType<typeof vi.fn>
 	let repositoryManagerMock: Mocked<RepositoryManager>
 	let loggerMock: Mocked<Logger>
 	let containerMock: DependencyContainer
 
 	beforeEach(() => {
+		insertOneMock = vi.fn()
+		findOneMock = vi.fn()
+		findMock = vi.fn()
+		countDocumentsMock = vi.fn()
+
 		collectionMock = {
-			insertOne: vi.fn(),
-			findOne: vi.fn(),
-			find: vi.fn(),
-			countDocuments: vi.fn()
-		} as any
+			insertOne: insertOneMock,
+			findOne: findOneMock,
+			find: findMock,
+			countDocuments: countDocumentsMock
+		}
 
 		dbMock = {
 			collection: vi.fn().mockReturnValue(collectionMock)
-		}
+		} as unknown as Db
 
 		repositoryManagerMock = {
 			getUserRepository: vi.fn(),
@@ -38,7 +53,7 @@ describe('MongoAuditRepository', () => {
 			info: vi.fn(),
 			warn: vi.fn(),
 			debug: vi.fn()
-		} as any
+		} as unknown as Mocked<Logger>
 
 		containerMock = {
 			repositoryManager: repositoryManagerMock,
@@ -51,7 +66,7 @@ describe('MongoAuditRepository', () => {
 
 	it('should cover getCustomContainer return and call insertOne successfully', async () => {
 		const auditInput: AuditInput = {
-			action: 'CREATE' as any,
+			action: 'user.created',
 			jobId: 'job123',
 			timestamp: new Date(),
 			user: {
@@ -68,10 +83,10 @@ describe('MongoAuditRepository', () => {
 			payload: { extra: 'data' },
 			ip: '127.0.0.1',
 			classification: {
-				category: 'access' as any,
-				severity: 'medium' as any,
+				category: 'security',
+				severity: 'warning',
 				result: {
-					status: 'success' as any
+					status: 'success'
 				}
 			}
 		}
@@ -82,8 +97,8 @@ describe('MongoAuditRepository', () => {
 			...auditInput,
 			payload: {
 				__auditMeta: {
-					category: 'access',
-					severity: 'medium',
+					category: 'security',
+					severity: 'warning',
 					resultStatus: 'success',
 					resultErrorCode: undefined,
 					resultMessage: undefined,
@@ -96,7 +111,7 @@ describe('MongoAuditRepository', () => {
 
 	it('should log error if insertOne fails', async () => {
 		const auditInput: AuditInput = {
-			action: 'DELETE' as any,
+			action: 'user.deleted',
 			jobId: 'job456',
 			timestamp: new Date(),
 			user: {
@@ -111,10 +126,10 @@ describe('MongoAuditRepository', () => {
 				resourceId: '456'
 			},
 			classification: {
-				category: 'security' as any,
-				severity: 'high' as any,
+				category: 'security',
+				severity: 'critical',
 				result: {
-					status: 'failure' as any,
+					status: 'failed',
 					errorCode: 'ERR_DELETE',
 					message: 'Failed to delete user'
 				}
@@ -124,7 +139,7 @@ describe('MongoAuditRepository', () => {
 		}
 
 		const error = new Error('insert failed')
-		collectionMock.insertOne.mockRejectedValueOnce(error)
+		insertOneMock.mockRejectedValueOnce(error)
 
 		await repository.insert(auditInput)
 
@@ -138,11 +153,22 @@ describe('MongoAuditRepository', () => {
 		it('should find audit record by id', async () => {
 			const mockAudit = {
 				_id: 'audit-1',
-				action: 'user.get' as any,
+				action: 'resource.viewed',
 				jobId: 'job-1',
-				timestamp: new Date()
-			}
-			collectionMock.findOne.mockResolvedValue(mockAudit)
+				timestamp: new Date(),
+				classification: {
+					category: 'operational',
+					severity: 'info',
+					result: { status: 'success' }
+				},
+				user: {
+					actorType: 'user',
+					userId: 'u1',
+					userEmail: 'u1@example.com'
+				},
+				resource: { resourceType: 'user', resourceId: '123' }
+			} satisfies Audit
+			findOneMock.mockResolvedValue(mockAudit)
 
 			const result = await repository.findById('audit-1')
 
@@ -151,7 +177,7 @@ describe('MongoAuditRepository', () => {
 		})
 
 		it('should return null when record not found', async () => {
-			collectionMock.findOne.mockResolvedValue(null)
+			findOneMock.mockResolvedValue(null)
 
 			const result = await repository.findById('non-existent')
 
@@ -160,7 +186,7 @@ describe('MongoAuditRepository', () => {
 
 		it('should handle errors and return null', async () => {
 			const error = new Error('Find failed')
-			collectionMock.findOne.mockRejectedValue(error)
+			findOneMock.mockRejectedValue(error)
 
 			const result = await repository.findById('audit-1')
 
@@ -181,7 +207,7 @@ describe('MongoAuditRepository', () => {
 		}
 
 		beforeEach(() => {
-			collectionMock.find.mockReturnValue(mockFindChain)
+			findMock.mockReturnValue(mockFindChain)
 		})
 
 		it('should find records with basic pagination', async () => {
@@ -197,19 +223,41 @@ describe('MongoAuditRepository', () => {
 			const mockRecords = [
 				{
 					_id: '1',
-					action: 'user.create' as any,
+					action: 'user.created',
 					jobId: 'j1',
-					timestamp: new Date()
+					timestamp: new Date(),
+					classification: {
+						category: 'operational',
+						severity: 'info',
+						result: { status: 'success' }
+					},
+					user: {
+						actorType: 'user',
+						userId: 'u1',
+						userEmail: 'u1@example.com'
+					},
+					resource: { resourceType: 'user', resourceId: '1' }
 				},
 				{
 					_id: '2',
-					action: 'user.get' as any,
+					action: 'resource.viewed',
 					jobId: 'j2',
-					timestamp: new Date()
+					timestamp: new Date(),
+					classification: {
+						category: 'operational',
+						severity: 'info',
+						result: { status: 'success' }
+					},
+					user: {
+						actorType: 'user',
+						userId: 'u2',
+						userEmail: 'u2@example.com'
+					},
+					resource: { resourceType: 'user', resourceId: '2' }
 				}
-			]
+			] satisfies Audit[]
 
-			collectionMock.countDocuments.mockResolvedValue(2)
+			countDocumentsMock.mockResolvedValue(2)
 			mockFindChain.toArray.mockResolvedValue(mockRecords)
 
 			const result = await repository.find(filters, pagination)
@@ -223,7 +271,7 @@ describe('MongoAuditRepository', () => {
 		})
 
 		it('should filter by action', async () => {
-			const filters: AuditFilters = { action: 'user.create' as any }
+			const filters: AuditFilters = { action: 'user.created' }
 			const pagination = {
 				page: 1,
 				limit: 10,
@@ -232,13 +280,13 @@ describe('MongoAuditRepository', () => {
 				sortOrder: 'asc' as const
 			}
 
-			collectionMock.countDocuments.mockResolvedValue(1)
+			countDocumentsMock.mockResolvedValue(1)
 			mockFindChain.toArray.mockResolvedValue([])
 
 			await repository.find(filters, pagination)
 
 			expect(collectionMock.find).toHaveBeenCalledWith({
-				action: 'user.create'
+				action: 'user.created'
 			})
 			expect(mockFindChain.sort).toHaveBeenCalledWith({ timestamp: 1 })
 		})
@@ -253,7 +301,7 @@ describe('MongoAuditRepository', () => {
 				sortOrder: 'desc' as const
 			}
 
-			collectionMock.countDocuments.mockResolvedValue(5)
+			countDocumentsMock.mockResolvedValue(5)
 			mockFindChain.toArray.mockResolvedValue([])
 
 			await repository.find(filters, pagination)
@@ -273,7 +321,7 @@ describe('MongoAuditRepository', () => {
 				sortOrder: 'desc' as const
 			}
 
-			collectionMock.countDocuments.mockResolvedValue(3)
+			countDocumentsMock.mockResolvedValue(3)
 			mockFindChain.toArray.mockResolvedValue([])
 
 			await repository.find(filters, pagination)
@@ -286,7 +334,7 @@ describe('MongoAuditRepository', () => {
 		it('should filter with all possible filter fields', async () => {
 			const filters: AuditFilters = {
 				id: 'audit-1',
-				action: 'user.create' as any,
+				action: 'user.created',
 				jobId: 'job-123',
 				ip: '192.168.1.1',
 				userId: 'user-456',
@@ -303,14 +351,14 @@ describe('MongoAuditRepository', () => {
 				sortOrder: 'desc' as const
 			}
 
-			collectionMock.countDocuments.mockResolvedValue(1)
+			countDocumentsMock.mockResolvedValue(1)
 			mockFindChain.toArray.mockResolvedValue([])
 
 			await repository.find(filters, pagination)
 
 			expect(collectionMock.find).toHaveBeenCalledWith({
 				_id: 'audit-1',
-				action: 'user.create',
+				action: 'user.created',
 				jobId: 'job-123',
 				ip: '192.168.1.1',
 				'user.userId': 'user-456',
@@ -333,7 +381,7 @@ describe('MongoAuditRepository', () => {
 				sortOrder: 'desc' as const
 			}
 
-			collectionMock.countDocuments.mockResolvedValue(5)
+			countDocumentsMock.mockResolvedValue(5)
 			mockFindChain.toArray.mockResolvedValue([])
 
 			await repository.find(filters, pagination)
@@ -354,7 +402,7 @@ describe('MongoAuditRepository', () => {
 				sortOrder: 'desc' as const
 			}
 
-			collectionMock.countDocuments.mockResolvedValue(3)
+			countDocumentsMock.mockResolvedValue(3)
 			mockFindChain.toArray.mockResolvedValue([])
 
 			await repository.find(filters, pagination)
@@ -375,7 +423,7 @@ describe('MongoAuditRepository', () => {
 				sortOrder: 'desc' as const
 			}
 
-			collectionMock.countDocuments.mockResolvedValue(4)
+			countDocumentsMock.mockResolvedValue(4)
 			mockFindChain.toArray.mockResolvedValue([])
 
 			await repository.find(filters, pagination)
@@ -387,7 +435,7 @@ describe('MongoAuditRepository', () => {
 
 		it('should return empty result on error', async () => {
 			const error = new Error('Query failed')
-			collectionMock.find.mockImplementation(() => {
+			findMock.mockImplementation(() => {
 				throw error
 			})
 

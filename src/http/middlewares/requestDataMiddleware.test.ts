@@ -6,8 +6,8 @@ import { requestDataMiddleware } from './requestDataMiddleware'
 const mockRequest = (
 	options: {
 		method?: string
-		body?: Record<string, any>
-		files?: Record<string, any>[]
+		body?: Record<string, unknown>
+		files?: Record<string, unknown>[]
 	} = {}
 ) => {
 	const req: Partial<Request> = {

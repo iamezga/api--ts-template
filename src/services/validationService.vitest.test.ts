@@ -1,8 +1,14 @@
 import { ValidationError } from 'fastest-validator'
-import { ValidationService } from './validationService'
+import {
+	ValidationContextInterface,
+	ValidationService
+} from './validationService'
 
 describe('ValidationService', () => {
 	let validator: ValidationService
+	const getCache = (instance: ValidationService): Record<string, unknown> =>
+		(instance as unknown as { _cache: Record<string, unknown> })._cache
+
 	beforeEach(() => {
 		// new instance for each test
 		validator = new ValidationService()
@@ -16,7 +22,7 @@ describe('ValidationService', () => {
 		// check same compilation
 		expect(compiledCheck1).toBe(compiledCheck2)
 		// check cache
-		expect((validator as any)._cache[JSON.stringify(schema)]).toBeDefined()
+		expect(getCache(validator)[JSON.stringify(schema)]).toBeDefined()
 	})
 
 	it('should compile different schemas independently', () => {
@@ -29,8 +35,8 @@ describe('ValidationService', () => {
 		// confirm different compilations
 		expect(compiledCheck1).not.toBe(compiledCheck2)
 		// Check both cached schemes
-		expect((validator as any)._cache[JSON.stringify(schema1)]).toBeDefined()
-		expect((validator as any)._cache[JSON.stringify(schema2)]).toBeDefined()
+		expect(getCache(validator)[JSON.stringify(schema1)]).toBeDefined()
+		expect(getCache(validator)[JSON.stringify(schema2)]).toBeDefined()
 	})
 
 	it('should return an empty array for valid data', async () => {
@@ -82,12 +88,12 @@ describe('ValidationService', () => {
 		const customAlias = {
 			type: 'custom',
 			async check(
-				value: any,
+				value: unknown,
 				errors: ValidationError[],
-				_schema: Record<string, any>,
+				_schema: Record<string, unknown>,
 				_path: string,
-				_data: Record<string, any>,
-				context: { meta: { [key: string]: any; validator: ValidationService } }
+				_data: Record<string, unknown>,
+				context: ValidationContextInterface
 			) {
 				const { validator } = context.meta
 				const newSchema = {

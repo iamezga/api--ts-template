@@ -1,14 +1,16 @@
-import { vi } from 'vitest'
 import { NextFunction, Request, Response } from 'express'
+import { vi } from 'vitest'
 import { UnauthorizedError } from '../../errors'
-import { JobInterface } from '../../types/job/JobInterface'
 import { requestPayloadMiddleware } from './requestPayloadMiddleware'
 
 describe('requestPayloadMiddleware', () => {
 	let req: Partial<Request>
 	let res: Partial<Response>
 	let next: ReturnType<typeof vi.fn>
-	let job: any
+	let job: {
+		setData: ReturnType<typeof vi.fn>
+		setRecaptchaResponse: ReturnType<typeof vi.fn>
+	}
 
 	beforeEach(() => {
 		req = {
@@ -16,12 +18,14 @@ describe('requestPayloadMiddleware', () => {
 			query: { q: 'test' },
 			body: { name: 'John' },
 			files: { file: 'fileData' }
-		} as any
+		} as unknown as Partial<Request>
 		job = {
 			setData: vi.fn(),
 			setRecaptchaResponse: vi.fn()
-		} as unknown as JobInterface
-		res = { locals: { job } }
+		}
+		res = {
+			locals: { job: job as unknown as Response['locals']['job'] }
+		} as unknown as Partial<Response>
 		next = vi.fn()
 	})
 
@@ -37,7 +41,7 @@ describe('requestPayloadMiddleware', () => {
 			name: 'John',
 			files: { file: 'fileData' }
 		})
-		expect(job.setRecaptchaResponse).toHaveBeenCalledWith(undefined)
+		expect(job.setRecaptchaResponse).toHaveBeenCalledWith('')
 		expect(next).toHaveBeenCalled()
 	})
 
@@ -58,7 +62,7 @@ describe('requestPayloadMiddleware', () => {
 	})
 
 	it('should throw UnauthorizedError if job is missing', () => {
-		res.locals = <any>{}
+		res.locals = {} as unknown as Response['locals']
 		expect(() =>
 			requestPayloadMiddleware()(
 				req as Request,

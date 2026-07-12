@@ -45,11 +45,11 @@ describe('AuthLogoutUseCase', () => {
 		const mockJob = {
 			getUser: () => ({ permissions: {} }),
 			getMeta: () => ({})
-		} as any
+		} as unknown as AuthLogoutJobInterface
 
 		const result = await AuthLogoutUseCase.getPermissionValidationData(
 			mockJob,
-			{} as any
+			{} as unknown as DependencyContainer
 		)
 
 		expect(result).toHaveProperty('data')

@@ -10,7 +10,7 @@ import { AuditGetJobInterface } from './AuditGetJobInterface'
 import { AuditGetUseCase } from './AuditGetUseCase'
 
 const makeJob = (
-	data: any,
+	data: Record<string, unknown>,
 	options: {
 		attempts?: number
 		user?: Partial<AuthenticatedUser>
@@ -142,7 +142,7 @@ describe('AuditGetUseCase', () => {
 
 		const result = await AuditGetUseCase.getPermissionValidationData(
 			job,
-			{} as any
+			{} as unknown as DependencyContainer
 		)
 
 		expect(result).toEqual({

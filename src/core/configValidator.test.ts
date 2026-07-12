@@ -6,6 +6,7 @@ vi.mock('../services/config')
 
 describe('configValidator', () => {
 	const mockConfig = config as Mocked<typeof config>
+	const mockGet = mockConfig.get as unknown as ReturnType<typeof vi.fn>
 
 	beforeEach(() => {
 		vi.clearAllMocks()
@@ -13,7 +14,7 @@ describe('configValidator', () => {
 
 	describe('validateConfig', () => {
 		it('should not throw when audit.provider is in database.providers', () => {
-			;(mockConfig.get as any).mockImplementation((key: any) => {
+			mockGet.mockImplementation((key: string) => {
 				if (key === 'audit.provider') return 'postgres'
 				if (key === 'database.providers') return ['postgres', 'mongo']
 				if (key === 'jwt.secret') return 'secret'
@@ -25,7 +26,7 @@ describe('configValidator', () => {
 		})
 
 		it('should throw when audit.provider is NOT in database.providers', () => {
-			;(mockConfig.get as any).mockImplementation((key: any) => {
+			mockGet.mockImplementation((key: string) => {
 				if (key === 'audit.provider') return 'redis'
 				if (key === 'database.providers') return ['postgres', 'mongo']
 				if (key === 'jwt.secret') return 'secret'
@@ -39,7 +40,7 @@ describe('configValidator', () => {
 		})
 
 		it('should throw when jwt.secret is missing', () => {
-			;(mockConfig.get as any).mockImplementation((key: any) => {
+			mockGet.mockImplementation((key: string) => {
 				if (key === 'audit.provider') return 'postgres'
 				if (key === 'database.providers') return ['postgres']
 				if (key === 'jwt.secret') return ''
@@ -53,7 +54,7 @@ describe('configValidator', () => {
 		})
 
 		it('should throw when jwt.expiresIn is missing', () => {
-			;(mockConfig.get as any).mockImplementation((key: any) => {
+			mockGet.mockImplementation((key: string) => {
 				if (key === 'audit.provider') return 'postgres'
 				if (key === 'database.providers') return ['postgres']
 				if (key === 'jwt.secret') return 'secret'
@@ -67,7 +68,7 @@ describe('configValidator', () => {
 		})
 
 		it('should throw when both jwt.secret and jwt.expiresIn are missing', () => {
-			;(mockConfig.get as any).mockImplementation((key: any) => {
+			mockGet.mockImplementation((key: string) => {
 				if (key === 'audit.provider') return 'postgres'
 				if (key === 'database.providers') return ['postgres']
 				if (key === 'jwt.secret') return null
@@ -81,7 +82,7 @@ describe('configValidator', () => {
 		})
 
 		it('should pass with valid configuration', () => {
-			;(mockConfig.get as any).mockImplementation((key: any) => {
+			mockGet.mockImplementation((key: string) => {
 				if (key === 'audit.provider') return 'mongo'
 				if (key === 'database.providers') return ['postgres', 'mongo']
 				if (key === 'jwt.secret') return 'my-secret-key'

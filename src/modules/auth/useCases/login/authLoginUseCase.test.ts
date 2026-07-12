@@ -1,6 +1,7 @@
 import { vi } from 'vitest'
 import { BadRequestError } from '../../../../errors/BadRequestError'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
+import { AuthLoginJobInterface } from './AuthLoginJobInterface'
 import { AuthLoginUseCase } from './AuthLoginUseCase'
 
 describe('AuthLoginUseCase', () => {
@@ -34,7 +35,7 @@ describe('AuthLoginUseCase', () => {
 			logger
 		}) as unknown as DependencyContainer
 
-	const makeJob = (data: any) =>
+	const makeJob = (data: Record<string, unknown>) =>
 		({
 			getData: () => data,
 			getMeta: () => ({ timestamp: new Date(), userAgent: 'agent' }),
@@ -43,7 +44,7 @@ describe('AuthLoginUseCase', () => {
 			updateMeta: vi.fn(),
 			getAttempts: () => 1,
 			logger
-		}) as any
+		}) as unknown as AuthLoginJobInterface
 
 	beforeEach(() => {
 		vi.clearAllMocks()
@@ -55,8 +56,8 @@ describe('AuthLoginUseCase', () => {
 
 	it('should return empty permission validation data', async () => {
 		const result = await AuthLoginUseCase.getPermissionValidationData(
-			{} as any,
-			{} as any
+			{} as unknown as AuthLoginJobInterface,
+			{} as unknown as DependencyContainer
 		)
 
 		expect(result).toEqual({

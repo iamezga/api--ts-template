@@ -36,11 +36,11 @@ const mockJob = {
 	logger: mockJobLogger
 } as unknown as Job
 
-const createMockResponse = (jobMock?: any) => {
+const createMockResponse = (jobMock?: unknown) => {
 	const res: Partial<Response> = {
 		status: vi.fn().mockReturnThis(),
 		json: vi.fn(),
-		locals: { job: jobMock }
+		locals: { job: jobMock as Job }
 	}
 	return res as Response
 }
@@ -254,7 +254,7 @@ describe('errorMiddleware', () => {
 	it('should handle BadRequestError without errors property', async () => {
 		const error = new BadRequestError(
 			'Bad request without validation errors',
-			undefined as any
+			undefined as unknown as { message: string; field: string; type: string }[]
 		)
 		await errorMiddleware(error, mockRequest, mockRes, mockNext)
 

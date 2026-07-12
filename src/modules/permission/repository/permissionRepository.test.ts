@@ -25,7 +25,7 @@ describe('PermissionRepository', () => {
 				findMany: vi.fn(),
 				create: vi.fn(),
 				update: vi.fn()
-			} as any
+			} as unknown as DatabaseClientsMap['postgres']['permission']
 		}
 
 		repositoryManagerMock = {
@@ -40,7 +40,7 @@ describe('PermissionRepository', () => {
 			error: vi.fn(),
 			warn: vi.fn(),
 			debug: vi.fn()
-		} as any
+		} as unknown as Mocked<Logger>
 
 		containerMock = {
 			repositoryManager: repositoryManagerMock,
@@ -48,7 +48,10 @@ describe('PermissionRepository', () => {
 		} as unknown as DependencyContainer
 
 		// Use constructor injection instead of setContext
-		repository = new PermissionRepository(dbMock as any, containerMock)
+		repository = new PermissionRepository(
+			dbMock as unknown as DatabaseClientsMap['postgres'],
+			containerMock
+		)
 	})
 
 	it('should initialize repository and log info', () => {
@@ -70,7 +73,7 @@ describe('PermissionRepository', () => {
 			createdAt: new Date(),
 			updatedAt: new Date(),
 			deletedAt: null
-		} as any
+		} as unknown as PrismaPermissionModel
 
 		;(dbMock.permission!.findUnique as Mock).mockResolvedValue(prismaPermission)
 
@@ -102,7 +105,7 @@ describe('PermissionRepository', () => {
 			createdAt: new Date(),
 			updatedAt: new Date(),
 			deletedAt: null
-		} as any
+		} as unknown as PrismaPermissionModel
 
 		;(dbMock.permission!.findUnique as Mock).mockResolvedValue(prismaPermission)
 
@@ -134,7 +137,7 @@ describe('PermissionRepository', () => {
 				createdAt: new Date(),
 				updatedAt: new Date(),
 				deletedAt: null
-			} as any,
+			} as unknown as PrismaPermissionModel,
 			{
 				id: 'p2',
 				key: 'CAN_EDIT',
@@ -147,7 +150,7 @@ describe('PermissionRepository', () => {
 				createdAt: new Date(),
 				updatedAt: new Date(),
 				deletedAt: null
-			} as any
+			} as unknown as PrismaPermissionModel
 		]
 
 		;(dbMock.permission!.findMany as Mock).mockResolvedValue(prismaPermissions)
@@ -180,7 +183,7 @@ describe('PermissionRepository', () => {
 			createdAt: new Date(),
 			updatedAt: new Date(),
 			deletedAt: null
-		} as any
+		} as unknown as PrismaPermissionModel
 
 		;(dbMock.permission!.create as Mock).mockResolvedValue(prismaPermission)
 
@@ -203,7 +206,7 @@ describe('PermissionRepository', () => {
 			createdAt: new Date(),
 			updatedAt: new Date(),
 			deletedAt: null
-		} as any
+		} as unknown as PrismaPermissionModel
 
 		;(dbMock.permission!.update as Mock).mockResolvedValue(prismaPermission)
 
@@ -218,7 +221,7 @@ describe('PermissionRepository', () => {
 	it('should delete a permission (soft delete)', async () => {
 		;(dbMock.permission!.update as Mock).mockResolvedValue({
 			id: 'p4'
-		} as any)
+		} as unknown as { id: string })
 
 		const result = await repository.delete('p4')
 		expect(dbMock.permission!.update).toHaveBeenCalledWith({
@@ -243,7 +246,7 @@ describe('PermissionRepository', () => {
 				createdAt: new Date(),
 				updatedAt: new Date(),
 				deletedAt: null
-			} as any
+			} as unknown as PrismaPermissionModel
 		]
 
 		;(dbMock.permission!.findMany as Mock).mockResolvedValue(prismaPermissions)

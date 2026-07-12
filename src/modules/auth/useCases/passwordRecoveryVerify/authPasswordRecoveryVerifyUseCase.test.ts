@@ -32,7 +32,9 @@ describe('AuthPasswordRecoveryVerifyUseCase', () => {
 			logger
 		}) as unknown as DependencyContainer
 
-	const makeJob = (data: any): AuthPasswordRecoveryVerifyJobInterface =>
+	const makeJob = (
+		data: Record<string, unknown>
+	): AuthPasswordRecoveryVerifyJobInterface =>
 		({
 			getData: () => data,
 			logger
@@ -51,8 +53,8 @@ describe('AuthPasswordRecoveryVerifyUseCase', () => {
 	it('should return empty permission validation data', async () => {
 		const result =
 			await AuthPasswordRecoveryVerifyUseCase.getPermissionValidationData(
-				{} as any,
-				{} as any
+				{} as unknown as AuthPasswordRecoveryVerifyJobInterface,
+				{} as unknown as DependencyContainer
 			)
 
 		expect(result).toEqual({

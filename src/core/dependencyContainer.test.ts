@@ -7,11 +7,17 @@ describe('dependencyContainer', () => {
 	})
 
 	function setupBasicMocks() {
-		const createMockLogger = (): any => ({
+		type TestLogger = {
+			info: ReturnType<typeof vi.fn>
+			error: ReturnType<typeof vi.fn>
+			warn: ReturnType<typeof vi.fn>
+			child: (..._args: unknown[]) => TestLogger
+		}
+		const createMockLogger = (): TestLogger => ({
 			info: vi.fn(),
 			error: vi.fn(),
 			warn: vi.fn(),
-			child: (..._args: any[]) => createMockLogger()
+			child: (..._args: unknown[]) => createMockLogger()
 		})
 
 		// databaseManager simple stub
@@ -32,7 +38,7 @@ describe('dependencyContainer', () => {
 		// AuditService simple class shim (constructor must exist)
 		vi.doMock('@/services/auditService', () => ({
 			AuditService: class {
-				constructor(_arg: any) {}
+				constructor(_arg: unknown) {}
 			}
 		}))
 
@@ -157,7 +163,7 @@ describe('dependencyContainer', () => {
 		}))
 		vi.doMock('@/services/auditService', () => ({
 			AuditService: class {
-				constructor(_arg: any) {}
+				constructor(_arg: unknown) {}
 			}
 		}))
 
@@ -184,11 +190,17 @@ describe('dependencyContainer', () => {
 
 		vi.doMock('@/services/dayjs', () => ({ dayjs: {} }))
 		vi.doMock('@/services/logger', () => {
-			const createMockLogger = (): any => ({
+			type TestLogger = {
+				info: ReturnType<typeof vi.fn>
+				error: ReturnType<typeof vi.fn>
+				warn: ReturnType<typeof vi.fn>
+				child: (..._args: unknown[]) => TestLogger
+			}
+			const createMockLogger = (): TestLogger => ({
 				info: vi.fn(),
 				error: vi.fn(),
 				warn: vi.fn(),
-				child: (..._args: any[]) => createMockLogger()
+				child: (..._args: unknown[]) => createMockLogger()
 			})
 
 			return {
@@ -214,17 +226,17 @@ describe('dependencyContainer', () => {
 		// Mock email services
 		vi.doMock('@/services/email/EmailService', () => ({
 			EmailService: class {
-				constructor(_provider: any, _logger: any, _registry: any) {}
+				constructor(_provider: unknown, _logger: unknown, _registry: unknown) {}
 			}
 		}))
 		vi.doMock('@/services/email/providers/LogEmailProvider', () => ({
 			LogEmailProvider: class {
-				constructor(_logger: any) {}
+				constructor(_logger: unknown) {}
 			}
 		}))
 		vi.doMock('@/services/email/providers/NodemailerProvider', () => ({
 			NodemailerProvider: class {
-				constructor(_config: any, _logger: any) {}
+				constructor(_config: unknown, _logger: unknown) {}
 			}
 		}))
 		vi.doMock('@/services/email/EmailTemplateRegistry', () => ({
@@ -237,7 +249,7 @@ describe('dependencyContainer', () => {
 		}))
 		vi.doMock('@/services/jobService', () => ({
 			JobService: class {
-				constructor(_queueManager: any) {}
+				constructor(_queueManager: unknown) {}
 			}
 		}))
 		vi.doMock('@/infrastructure/queueManager', () => ({

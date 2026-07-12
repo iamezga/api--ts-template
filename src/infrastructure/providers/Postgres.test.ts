@@ -31,14 +31,16 @@ vi.mock('@/generated/prisma/client', function () {
 describe('Postgres', () => {
 	let service: Postgres
 
+	const validConfig = { url: 'postgres://localhost' } as { url: string }
+
 	beforeEach(() => {
-		service = new Postgres({ url: 'postgres://localhost' } as any, mockLogger)
+		service = new Postgres(validConfig, mockLogger)
 		vi.clearAllMocks()
 		service.__resetForTests()
 	})
 
 	it('should throw if URL is not configured', async () => {
-		service = new Postgres({} as any, mockLogger)
+		service = new Postgres({} as unknown as { url: string }, mockLogger)
 		await expect(service.connect()).rejects.toThrow(
 			'PostgreSQL (Prisma) URL is not configured.'
 		)
@@ -113,14 +115,13 @@ describe('Postgres', () => {
 		;(PrismaClient as Mock).mockImplementationOnce(function () {
 			throw new Error('constructor-fail')
 		})
-		const failingService = new Postgres(
-			{ url: 'postgres://localhost' } as any,
-			mockLogger
-		)
+		const failingService = new Postgres(validConfig, mockLogger)
 		await expect(failingService.connect()).rejects.toThrow('constructor-fail')
 		expect(mockLogger.error).toHaveBeenCalledWith(
-			'Failed to connect PostgreSQL (Prisma):',
-			expect.any(Error)
+			expect.objectContaining({
+				error: expect.any(Error)
+			}),
+			'Failed to connect PostgreSQL (Prisma)'
 		)
 	})
 })

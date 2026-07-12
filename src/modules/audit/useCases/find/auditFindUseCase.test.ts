@@ -3,14 +3,21 @@ import { vi } from 'vitest'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
 import { JobInterface } from '../../../../types/job/JobInterface'
 import { PaginatedResponse } from '../../../../types/pagination'
+import { UseCaseResponseInterface } from '../../../../types/useCase/UseCaseResponseInterface'
 import { Permission } from '../../../permission/entities/Permission'
 import { AuthenticatedUser } from '../../../user/entities/User'
 import { Audit } from '../../entities'
 import { AuditFindJobInterface } from './AuditFindJobInterface'
 import { AuditFindUseCase } from './AuditFindUseCase'
 
+type AuditFindResponseMetadata = {
+	queriedAt: string
+	appliedFilters: string[]
+	pagination: PaginatedResponse<Audit>['pagination']
+}
+
 const makeJob = (
-	data: any,
+	data: Record<string, unknown>,
 	options: {
 		attempts?: number
 		user?: Partial<AuthenticatedUser>
@@ -196,7 +203,7 @@ describe('AuditFindUseCase', () => {
 
 		const result = await AuditFindUseCase.getPermissionValidationData(
 			job,
-			{} as any
+			{} as unknown as DependencyContainer
 		)
 
 		expect(result).toEqual({
@@ -230,7 +237,10 @@ describe('AuditFindUseCase', () => {
 
 		const job = makeJob({})
 
-		const result = await useCase.run(job)
+		const result = (await useCase.run(job)) as UseCaseResponseInterface<
+			Audit[],
+			AuditFindResponseMetadata
+		>
 
 		expect(auditRepo.find).toHaveBeenCalledWith(
 			{
@@ -309,7 +319,10 @@ describe('AuditFindUseCase', () => {
 			sortOrder: 'desc'
 		})
 
-		const result = await useCase.run(job)
+		const result = (await useCase.run(job)) as UseCaseResponseInterface<
+			Audit[],
+			AuditFindResponseMetadata
+		>
 
 		expect(auditRepo.find).toHaveBeenCalledWith(expect.any(Object), {
 			page: 2,
@@ -344,7 +357,10 @@ describe('AuditFindUseCase', () => {
 
 		const job = makeJob({ userId: 'user-1' })
 
-		const result = await useCase.run(job)
+		const result = (await useCase.run(job)) as UseCaseResponseInterface<
+			Audit[],
+			AuditFindResponseMetadata
+		>
 
 		expect(auditRepo.find).toHaveBeenCalledWith(
 			expect.objectContaining({
@@ -382,7 +398,10 @@ describe('AuditFindUseCase', () => {
 			resourceType: 'user'
 		})
 
-		const result = await useCase.run(job)
+		const result = (await useCase.run(job)) as UseCaseResponseInterface<
+			Audit[],
+			AuditFindResponseMetadata
+		>
 
 		expect(auditRepo.find).toHaveBeenCalledWith(
 			expect.objectContaining({
@@ -425,7 +444,10 @@ describe('AuditFindUseCase', () => {
 			endDate: '2026-01-04T12:30:00Z'
 		})
 
-		const result = await useCase.run(job)
+		const result = (await useCase.run(job)) as UseCaseResponseInterface<
+			Audit[],
+			AuditFindResponseMetadata
+		>
 
 		expect(auditRepo.find).toHaveBeenCalledWith(
 			expect.objectContaining({
@@ -460,7 +482,10 @@ describe('AuditFindUseCase', () => {
 
 		const job = makeJob({ userId: 'nonexistent-user' })
 
-		const result = await useCase.run(job)
+		const result = (await useCase.run(job)) as UseCaseResponseInterface<
+			Audit[],
+			AuditFindResponseMetadata
+		>
 
 		expect(result.data).toEqual([])
 		expect(result.metadata).toBeDefined()
@@ -514,7 +539,10 @@ describe('AuditFindUseCase', () => {
 			endDate: '2026-01-04T11:00:00Z'
 		})
 
-		const result = await useCase.run(job)
+		const result = (await useCase.run(job)) as UseCaseResponseInterface<
+			Audit[],
+			AuditFindResponseMetadata
+		>
 
 		expect(auditRepo.find).toHaveBeenCalledWith(
 			{

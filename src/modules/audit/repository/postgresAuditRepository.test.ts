@@ -4,7 +4,14 @@ import { AuditFilters } from '../entities/AuditFilters'
 import { PostgresAuditRepository } from './PostgresAuditRepository'
 
 describe('PostgresAuditRepository', () => {
-	let mockPrisma: any
+	let mockPrisma: {
+		audit: {
+			create: ReturnType<typeof vi.fn>
+			findUnique: ReturnType<typeof vi.fn>
+			findMany: ReturnType<typeof vi.fn>
+			count: ReturnType<typeof vi.fn>
+		}
+	}
 	let repo: PostgresAuditRepository
 	const mockLogger = { info: vi.fn(), error: vi.fn(), warn: vi.fn() }
 
@@ -18,10 +25,15 @@ describe('PostgresAuditRepository', () => {
 			}
 		}
 		// Use constructor injection instead of setContext
-		repo = new PostgresAuditRepository(mockPrisma, {
-			repositoryManager: {},
-			logger: mockLogger
-		} as any)
+		repo = new PostgresAuditRepository(
+			mockPrisma as unknown as ConstructorParameters<
+				typeof PostgresAuditRepository
+			>[0],
+			{
+				repositoryManager: {},
+				logger: mockLogger
+			} as unknown as ConstructorParameters<typeof PostgresAuditRepository>[1]
+		)
 		vi.clearAllMocks()
 	})
 
@@ -195,7 +207,7 @@ describe('PostgresAuditRepository', () => {
 		it('should filter with all possible filter fields', async () => {
 			const filters: AuditFilters = {
 				id: 'audit-1',
-				action: 'user.create' as any,
+				action: 'user.create' as unknown as AuditInput['action'],
 				jobId: 'job-123',
 				ip: '192.168.1.1',
 				userId: 'user-456',
@@ -243,7 +255,9 @@ describe('PostgresAuditRepository', () => {
 		})
 
 		it('should filter by action', async () => {
-			const filters: AuditFilters = { action: 'user.create' as any }
+			const filters: AuditFilters = {
+				action: 'user.create' as unknown as AuditInput['action']
+			}
 			const pagination = {
 				page: 1,
 				limit: 10,

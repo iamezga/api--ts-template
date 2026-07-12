@@ -26,7 +26,7 @@ describe('Mongo', () => {
 		vi.clearAllMocks()
 
 		mockConnect = vi.fn().mockResolvedValue(undefined)
-		mockDb = {} as any
+		mockDb = {} as unknown as Db
 		mockClose = vi.fn().mockResolvedValue(undefined)
 		mockOn = vi.fn()
 		;(MongoClient as unknown as Mock).mockImplementation(function () {
@@ -39,13 +39,16 @@ describe('Mongo', () => {
 		})
 
 		service = new Mongo(
-			{ url: 'mongodb://localhost:27017', db: 'test-db' } as any,
+			{ url: 'mongodb://localhost:27017', db: 'test-db' },
 			mockLogger
 		)
 	})
 
 	it('should throw error if url or db not configured', async () => {
-		service = new Mongo({} as any, mockLogger)
+		service = new Mongo(
+			{} as unknown as { url: string; db: string },
+			mockLogger
+		)
 		await expect(service.connect()).rejects.toThrow(
 			'MongoDB URL is not configured.'
 		)
@@ -53,7 +56,10 @@ describe('Mongo', () => {
 			'MongoDB URL is not configured.'
 		)
 
-		service = new Mongo({ url: 'url' } as any, mockLogger)
+		service = new Mongo(
+			{ url: 'url' } as unknown as { url: string; db: string },
+			mockLogger
+		)
 		await expect(service.connect()).rejects.toThrow(
 			'MongoDB database name is not configured.'
 		)
@@ -95,15 +101,20 @@ describe('Mongo', () => {
 
 		expect(mockLogger.warn).toHaveBeenCalledWith('MongoDB connection closed.')
 		expect(mockLogger.info).toHaveBeenCalledWith('MongoDB reconnected.')
-		expect(mockLogger.error).toHaveBeenCalledWith('MongoDB error:', err)
+		expect(mockLogger.error).toHaveBeenCalledWith(
+			expect.objectContaining({ err }),
+			'MongoDB error'
+		)
 	})
 
 	it('should log and throw if connect() fails', async () => {
 		mockConnect.mockRejectedValueOnce(new Error('fail'))
 		await expect(service.connect()).rejects.toThrow('fail')
 		expect(mockLogger.error).toHaveBeenCalledWith(
-			'Failed to connect MongoDB:',
-			expect.any(Error)
+			expect.objectContaining({
+				error: expect.any(Error)
+			}),
+			'Failed to connect MongoDB'
 		)
 	})
 

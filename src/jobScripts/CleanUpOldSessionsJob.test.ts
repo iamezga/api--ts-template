@@ -8,7 +8,12 @@ import { CleanUpOldSessionsJob } from './CleanUpOldSessionsJob'
 
 describe('CleanUpOldSessionsJob', () => {
 	let jobScript: CleanUpOldSessionsJob
-	let mockLogger: any
+	let mockLogger: {
+		info: ReturnType<typeof vi.fn>
+		error: ReturnType<typeof vi.fn>
+		warn: ReturnType<typeof vi.fn>
+		debug: ReturnType<typeof vi.fn>
+	}
 	let mockContainer: DependencyContainer
 	let context: JobScriptContext
 
@@ -29,16 +34,16 @@ describe('CleanUpOldSessionsJob', () => {
 			},
 			libs: {
 				dayjs: vi.fn().mockReturnValue('2026-01-04T12:00:00Z'),
-				argon2: {} as any,
-				jwt: {} as any,
-				ms: {} as any
+				argon2: {} as unknown as DependencyContainer['libs']['argon2'],
+				jwt: {} as unknown as DependencyContainer['libs']['jwt'],
+				ms: {} as unknown as DependencyContainer['libs']['ms']
 			},
-			config: {} as any,
-			services: {} as any
-		} as any
+			config: {} as unknown as DependencyContainer['config'],
+			services: {} as unknown as DependencyContainer['services']
+		} as unknown as DependencyContainer
 
 		context = {
-			logger: mockLogger,
+			logger: mockLogger as unknown as JobScriptContext['logger'],
 			container: mockContainer
 		}
 
@@ -99,7 +104,11 @@ describe('CleanUpOldSessionsJob', () => {
 
 			const promise = jobScript.run(payload, context)
 			vi.advanceTimersByTime(2000)
-			const result = await promise
+			const result = (await promise) as {
+				success: boolean
+				cleaned: number
+				date: unknown
+			}
 
 			expect(result.success).toBe(true)
 			expect(result.cleaned).toBe(123)
@@ -141,7 +150,7 @@ describe('CleanUpOldSessionsJob', () => {
 
 			const promise = jobScript.run(payload, context)
 			vi.advanceTimersByTime(2000)
-			const result = await promise
+			const result = (await promise) as { date: string }
 
 			expect(mockContainer.libs.dayjs).toHaveBeenCalled()
 			expect(result.date).toBe('2026-01-04T12:00:00Z')

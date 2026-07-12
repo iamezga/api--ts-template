@@ -4,7 +4,7 @@ import { RepositoryManager } from '../../../core/repositoryManager'
 import { Role as PrismaRoleModel } from '../../../generated/prisma/client'
 import { DatabaseClientsMap } from '../../../infrastructure/databaseManager'
 import { DependencyContainer } from '../../../types/core/dependencyContainer'
-import { Role, RoleCreateInput } from '../entities/Role'
+import { Role, RoleCreateInput, RoleUpdateInput } from '../entities/Role'
 import { RoleRepository } from '../repository/RoleRepository'
 
 describe('RoleRepository', () => {
@@ -21,12 +21,14 @@ describe('RoleRepository', () => {
 				findMany: vi.fn(),
 				create: vi.fn(),
 				update: vi.fn()
-			} as any,
+			} as unknown as DatabaseClientsMap['postgres']['role'],
 			rolePermission: {
 				updateMany: vi.fn(),
 				createMany: vi.fn()
-			} as any,
-			$transaction: vi.fn(async (fn: any) => fn(dbMock)) as any
+			} as unknown as DatabaseClientsMap['postgres']['rolePermission'],
+			$transaction: vi.fn(async (fn: (tx: typeof dbMock) => unknown) =>
+				fn(dbMock)
+			) as unknown as DatabaseClientsMap['postgres']['$transaction']
 		}
 		repositoryManagerMock = {
 			get: vi.fn(),
@@ -40,13 +42,16 @@ describe('RoleRepository', () => {
 			error: vi.fn(),
 			warn: vi.fn(),
 			debug: vi.fn()
-		} as any
+		} as unknown as Mocked<Logger>
 		const containerMock = {
 			repositoryManager: repositoryManagerMock,
 			logger: loggerMock
 		} as unknown as DependencyContainer
 		// Use constructor injection instead of setContext
-		repository = new RoleRepository(dbMock as any, containerMock)
+		repository = new RoleRepository(
+			dbMock as unknown as DatabaseClientsMap['postgres'],
+			containerMock
+		)
 	})
 
 	it('should return role by id', async () => {
@@ -107,7 +112,7 @@ describe('RoleRepository', () => {
 	})
 
 	it('should return role with permissions', async () => {
-		const prismaRole: any = {
+		const prismaRole = {
 			id: 'r2',
 			organizationId: 'org1',
 			name: 'Manager',
@@ -150,7 +155,7 @@ describe('RoleRepository', () => {
 	})
 
 	it('should return role with permissions by id and organizationId', async () => {
-		const prismaRole: any = {
+		const prismaRole = {
 			id: 'r2',
 			organizationId: 'org1',
 			name: 'Manager',
@@ -236,12 +241,13 @@ describe('RoleRepository', () => {
 			active: true,
 			config: {}
 		}
-		const prismaRole: any = {
+		const prismaRole = {
 			...input,
 			id: 'r4',
 			createdAt: new Date(),
 			updatedAt: new Date(),
-			deletedAt: null
+			deletedAt: null,
+			scope: 'TENANT'
 		}
 		;(dbMock.role!.create as Mock).mockResolvedValue(prismaRole)
 
@@ -261,14 +267,15 @@ describe('RoleRepository', () => {
 		}
 		repositoryManagerMock.get.mockReturnValue({
 			findByKeys: vi.fn().mockResolvedValue([{ id: 'p1' }])
-		} as any)
+		} as unknown as never)
 
-		const prismaRole: any = {
+		const prismaRole = {
 			...input,
 			id: 'r5',
 			createdAt: new Date(),
 			updatedAt: new Date(),
-			deletedAt: null
+			deletedAt: null,
+			scope: 'TENANT'
 		}
 		;(dbMock.role!.create as Mock).mockResolvedValue(prismaRole)
 
@@ -288,7 +295,7 @@ describe('RoleRepository', () => {
 		}
 		repositoryManagerMock.get.mockReturnValue({
 			findByKeys: vi.fn().mockResolvedValue([])
-		} as any)
+		} as unknown as never)
 
 		await expect(repository.create(input)).rejects.toThrow(
 			'One or more permission keys are invalid or not found.'
@@ -296,7 +303,7 @@ describe('RoleRepository', () => {
 	})
 
 	it('should update a role', async () => {
-		const prismaRole: any = {
+		const prismaRole = {
 			id: 'r6',
 			name: 'Updated',
 			organizationId: 'org1',
@@ -306,7 +313,8 @@ describe('RoleRepository', () => {
 			config: {},
 			createdAt: new Date(),
 			updatedAt: new Date(),
-			deletedAt: null
+			deletedAt: null,
+			scope: 'TENANT'
 		}
 		;(dbMock.role!.update as Mock).mockResolvedValue(prismaRole)
 
@@ -315,7 +323,7 @@ describe('RoleRepository', () => {
 	})
 
 	it('should update a role with organizationId', async () => {
-		const prismaRole: any = {
+		const prismaRole = {
 			id: 'r6',
 			name: 'Updated',
 			organizationId: 'org1',
@@ -325,7 +333,8 @@ describe('RoleRepository', () => {
 			config: {},
 			createdAt: new Date(),
 			updatedAt: new Date(),
-			deletedAt: null
+			deletedAt: null,
+			scope: 'TENANT'
 		}
 		;(dbMock.role!.update as Mock).mockResolvedValue(prismaRole)
 
@@ -339,7 +348,7 @@ describe('RoleRepository', () => {
 	it('should throw error if invalid permissionKeysToAdd', async () => {
 		repositoryManagerMock.get.mockReturnValue({
 			findByKeys: vi.fn().mockResolvedValue([])
-		} as any)
+		} as unknown as never)
 
 		await expect(
 			repository.update('r7', { permissionKeysToAdd: ['X'] })
@@ -349,8 +358,8 @@ describe('RoleRepository', () => {
 	it('should update role with permissionKeysToRemove', async () => {
 		repositoryManagerMock.get.mockReturnValue({
 			findByKeys: vi.fn().mockResolvedValue([{ id: 'p1' }])
-		} as any)
-		const prismaRole: any = {
+		} as unknown as never)
+		const prismaRole = {
 			id: 'r8',
 			name: 'WithRemovedPerms',
 			organizationId: 'org1',
@@ -360,7 +369,8 @@ describe('RoleRepository', () => {
 			config: {},
 			createdAt: new Date(),
 			updatedAt: new Date(),
-			deletedAt: null
+			deletedAt: null,
+			scope: 'TENANT'
 		}
 		;(dbMock.role!.update as Mock).mockResolvedValue(prismaRole)
 
@@ -471,7 +481,7 @@ describe('RoleRepository', () => {
 
 	it('should update role with permissionKeysToAdd using upsert', async () => {
 		const roleId = 'r1'
-		const updateData: any = {
+		const updateData: RoleUpdateInput = {
 			label: 'Updated Role',
 			permissionKeysToAdd: ['CAN_EDIT']
 		}
@@ -479,9 +489,9 @@ describe('RoleRepository', () => {
 		const permissions = [{ id: 'p1' }]
 		repositoryManagerMock.get.mockReturnValue({
 			findByKeys: vi.fn().mockResolvedValue(permissions)
-		} as any)
+		} as unknown as never)
 
-		const prismaRole: any = {
+		const prismaRole = {
 			id: roleId,
 			name: 'Admin',
 			label: 'Updated Role',
@@ -490,7 +500,8 @@ describe('RoleRepository', () => {
 			organizationId: null,
 			createdAt: new Date(),
 			updatedAt: new Date(),
-			deletedAt: null
+			deletedAt: null,
+			scope: 'TENANT'
 		}
 		;(dbMock.role!.update as Mock).mockResolvedValue(prismaRole)
 
@@ -519,14 +530,14 @@ describe('RoleRepository', () => {
 
 	it('should throw error if invalid permissionKeysToRemove', async () => {
 		const roleId = 'r1'
-		const updateData: any = {
+		const updateData: RoleUpdateInput = {
 			label: 'Role With Invalid Remove',
 			permissionKeysToRemove: ['CAN_DELETE']
 		}
 
 		repositoryManagerMock.get.mockReturnValue({
 			findByKeys: vi.fn().mockResolvedValue([])
-		} as any)
+		} as unknown as never)
 
 		await expect(repository.update(roleId, updateData)).rejects.toThrow(
 			'One or more permission keys to remove are invalid or not found.'
@@ -543,16 +554,17 @@ describe('RoleRepository', () => {
 			organizationId: undefined
 		}
 
-		const prismaRole: any = {
+		const prismaRole = {
 			...input,
 			id: 'r10',
 			createdAt: new Date(),
 			updatedAt: new Date(),
-			deletedAt: null
+			deletedAt: null,
+			scope: 'TENANT'
 		}
 		;(dbMock.role!.create as Mock).mockResolvedValue(prismaRole)
 
-		const result = await repository.create(input as any)
+		const result = await repository.create(input as RoleCreateInput)
 
 		expect(dbMock.role!.create).toHaveBeenCalledWith({
 			data: {
@@ -564,9 +576,9 @@ describe('RoleRepository', () => {
 	})
 
 	it('should update a role without organizationId', async () => {
-		const updateData: any = { label: 'Updated No Org' }
+		const updateData: RoleUpdateInput = { label: 'Updated No Org' }
 
-		const prismaRole: any = {
+		const prismaRole = {
 			id: 'r20',
 			name: 'Editor',
 			label: 'Updated No Org',
@@ -575,7 +587,8 @@ describe('RoleRepository', () => {
 			organizationId: null,
 			createdAt: new Date(),
 			updatedAt: new Date(),
-			deletedAt: null
+			deletedAt: null,
+			scope: 'TENANT'
 		}
 		;(dbMock.role!.update as Mock).mockResolvedValue(prismaRole)
 
@@ -592,9 +605,12 @@ describe('RoleRepository', () => {
 	})
 
 	it('should call db.role.update with correct data', async () => {
-		const updateData: any = { label: 'Final Label', organizationId: 'org123' }
+		const updateData: RoleUpdateInput = {
+			label: 'Final Label',
+			organizationId: 'org123'
+		}
 
-		const prismaRole: any = {
+		const prismaRole = {
 			id: 'r30',
 			name: 'Admin',
 			label: 'Final Label',
@@ -603,7 +619,8 @@ describe('RoleRepository', () => {
 			config: {},
 			createdAt: new Date(),
 			updatedAt: new Date(),
-			deletedAt: null
+			deletedAt: null,
+			scope: 'TENANT'
 		}
 		;(dbMock.role!.update as Mock).mockResolvedValue(prismaRole)
 

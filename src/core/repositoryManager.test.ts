@@ -6,15 +6,16 @@ import {
 	setDependencyContainerForRepositoryManager
 } from '../core/repositoryManager'
 import { DatabaseClientsMap } from '../infrastructure/databaseManager'
+import { DependencyContainer } from '../types/core/dependencyContainer'
 
 // --- MOCK of repositories ---
 vi.mock('@/modules/repositories', () => {
 	class FakeRepo {
-		static name = 'fake' as any
+		static name = 'fake' as unknown as string
 		static provider = 'postgres'
-		public db: any
-		public container: any
-		constructor(db: any, container: any) {
+		public db: unknown
+		public container: unknown
+		constructor(db: unknown, container: unknown) {
 			this.db = db
 			this.container = container
 		}
@@ -23,7 +24,7 @@ vi.mock('@/modules/repositories', () => {
 		repositories: { FakeRepo },
 		RepositoryMap: {
 			fake: {} as InstanceType<typeof FakeRepo>
-		} as any
+		} as unknown as Record<'fake', InstanceType<typeof FakeRepo>>
 	}
 })
 
@@ -44,9 +45,9 @@ describe('RepositoryManager', () => {
 	beforeEach(() => {
 		vi.clearAllMocks()
 		mockClients = {
-			postgres: { mocked: true } as any,
-			mongo: {} as any,
-			redis: {} as any
+			postgres: { mocked: true } as unknown as DatabaseClientsMap['postgres'],
+			mongo: {} as unknown as DatabaseClientsMap['mongo'],
+			redis: {} as unknown as DatabaseClientsMap['redis']
 		}
 	})
 
@@ -56,78 +57,101 @@ describe('RepositoryManager', () => {
 	})
 
 	it('should load valid repositories with getAll()', () => {
-		const containerMock = { repositoryManager: {}, logger: {} } as any
+		const containerMock = {
+			repositoryManager: {},
+			logger: {}
+		} as unknown as DependencyContainer
 		setDependencyContainerForRepositoryManager(containerMock)
 		const manager = createRepositoryManager(mockClients, containerMock)
-		const allRepos = manager.getAll() as any
+		const allRepos = manager.getAll() as unknown as Record<string, unknown>
 		expect(allRepos.fake).toBeDefined()
-		expect((allRepos.fake as any).db).toEqual({ mocked: true })
+		expect((allRepos.fake as { db: unknown }).db).toEqual({ mocked: true })
 	})
 
 	it('should return the correct repository with get()', () => {
-		const containerMock = { repositoryManager: {}, logger: {} } as any
+		const containerMock = {
+			repositoryManager: {},
+			logger: {}
+		} as unknown as DependencyContainer
 		setDependencyContainerForRepositoryManager(containerMock)
 		const manager = createRepositoryManager(mockClients, containerMock)
-		const repo = manager.get('fake' as any)
+		const repo = manager.get('fake' as unknown as never)
 		expect(repo).toBeDefined()
-		expect((repo as any).db).toEqual({ mocked: true })
+		expect((repo as { db: unknown }).db).toEqual({ mocked: true })
 	})
 
 	it('should throw if repository does not exist when calling get()', () => {
-		const containerMock = { repositoryManager: {}, logger: {} } as any
+		const containerMock = {
+			repositoryManager: {},
+			logger: {}
+		} as unknown as DependencyContainer
 		setDependencyContainerForRepositoryManager(containerMock)
 		const manager = createRepositoryManager(
 			{
 				...mockClients,
-				postgres: undefined as any
+				postgres: undefined as unknown as DatabaseClientsMap['postgres']
 			},
 			containerMock
 		)
-		expect(() => manager.get('fake' as any)).toThrow(
+		expect(() => manager.get('fake' as unknown as never)).toThrow(
 			'Repository "fake" not loaded'
 		)
 	})
 
 	it('should return a new instance with create()', () => {
-		const containerMock = { repositoryManager: {}, logger: {} } as any
+		const containerMock = {
+			repositoryManager: {},
+			logger: {}
+		} as unknown as DependencyContainer
 		setDependencyContainerForRepositoryManager(containerMock)
 		const manager = createRepositoryManager(mockClients, containerMock)
-		const repo1 = manager.get('fake' as any)
-		const repo2 = manager.create('fake' as any)
-		expect(repo2).toBeInstanceOf((repo1 as any).constructor)
+		const repo1 = manager.get('fake' as unknown as never)
+		const repo2 = manager.create('fake' as unknown as never)
+		expect(repo2).toBeInstanceOf(
+			(repo1 as { constructor: new (...args: unknown[]) => unknown })
+				.constructor
+		)
 		expect(repo1).not.toBe(repo2)
 	})
 
 	it('should throw if repository class does not exist when calling create()', () => {
-		const containerMock = { repositoryManager: {}, logger: {} } as any
+		const containerMock = {
+			repositoryManager: {},
+			logger: {}
+		} as unknown as DependencyContainer
 		setDependencyContainerForRepositoryManager(containerMock)
 		const manager = createRepositoryManager(mockClients, containerMock)
-		expect(() => manager.create('noexist' as any)).toThrow(
+		expect(() => manager.create('noexist' as unknown as never)).toThrow(
 			'Repository class "noexist" not found'
 		)
 	})
 
 	it('should throw if client does not exist for repository when calling create()', () => {
-		const containerMock = { repositoryManager: {}, logger: {} } as any
+		const containerMock = {
+			repositoryManager: {},
+			logger: {}
+		} as unknown as DependencyContainer
 		setDependencyContainerForRepositoryManager(containerMock)
 		const manager = createRepositoryManager(
 			{
 				...mockClients,
-				postgres: undefined as any
+				postgres: undefined as unknown as DatabaseClientsMap['postgres']
 			},
 			containerMock
 		)
-		expect(() => manager.create('fake' as any)).toThrow(
+		expect(() => manager.create('fake' as unknown as never)).toThrow(
 			'DB client for repository "fake" not found'
 		)
 	})
 
 	it('should receive container in constructor and inject into repository', async () => {
-		const containerMock = { injected: true } as any
+		const containerMock = { injected: true } as unknown as DependencyContainer
 		setDependencyContainerForRepositoryManager(containerMock)
 		const manager = createRepositoryManager(mockClients, containerMock)
 
-		const repo = manager.get('fake' as any) as any
+		const repo = manager.get('fake' as unknown as never) as {
+			container: unknown
+		}
 		expect(repo.container).toEqual(containerMock)
 	})
 
@@ -136,8 +160,8 @@ describe('RepositoryManager', () => {
 			static name = 'orphan'
 			static provider = 'nonexistent'
 			constructor(
-				public db: any,
-				_container: any
+				public db: unknown,
+				_container: unknown
 			) {}
 		}
 
@@ -147,15 +171,18 @@ describe('RepositoryManager', () => {
 				repositories: { OrphanRepo },
 				RepositoryMap: {
 					orphan: {} as InstanceType<typeof OrphanRepo>
-				} as any
+				} as unknown as Record<'orphan', InstanceType<typeof OrphanRepo>>
 			}
 		})
 
 		const { createRepositoryManager } = await import('@/core/repositoryManager')
-		const containerMock = { repositoryManager: {}, logger: {} } as any
+		const containerMock = {
+			repositoryManager: {},
+			logger: {}
+		} as unknown as DependencyContainer
 		const manager = createRepositoryManager(mockClients, containerMock)
 
-		const all = manager.getAll() as any
+		const all = manager.getAll() as unknown as Record<string, unknown>
 		expect(all.orphan).toBeUndefined()
 	})
 
@@ -166,8 +193,8 @@ describe('RepositoryManager', () => {
 			static name = 'audit'
 			static provider = 'mongo'
 			constructor(
-				public db: any,
-				_container: any
+				public db: unknown,
+				_container: unknown
 			) {}
 		}
 
@@ -175,8 +202,8 @@ describe('RepositoryManager', () => {
 			static name = 'audit'
 			static provider = 'postgres'
 			constructor(
-				public db: any,
-				_container: any
+				public db: unknown,
+				_container: unknown
 			) {}
 		}
 
@@ -185,7 +212,7 @@ describe('RepositoryManager', () => {
 				repositories: { MongoAuditRepo, PostgresAuditRepo },
 				RepositoryMap: {
 					audit: {} as InstanceType<typeof MongoAuditRepo>
-				} as any
+				} as unknown as Record<'audit', InstanceType<typeof MongoAuditRepo>>
 			}
 		})
 
@@ -200,20 +227,23 @@ describe('RepositoryManager', () => {
 			createRepositoryManager,
 			setDependencyContainerForRepositoryManager
 		} = await import('@/core/repositoryManager')
-		const containerMock = { repositoryManager: {}, logger: {} } as any
+		const containerMock = {
+			repositoryManager: {},
+			logger: {}
+		} as unknown as DependencyContainer
 		setDependencyContainerForRepositoryManager(containerMock)
 		const manager = createRepositoryManager(
 			{
-				postgres: { pg: true } as any,
-				mongo: { mongo: true } as any,
-				redis: { redis: true } as any
+				postgres: { pg: true } as unknown as DatabaseClientsMap['postgres'],
+				mongo: { mongo: true } as unknown as DatabaseClientsMap['mongo'],
+				redis: { redis: true } as unknown as DatabaseClientsMap['redis']
 			},
 			containerMock
 		)
 
-		const all = manager.getAll() as any
+		const all = manager.getAll() as unknown as Record<string, unknown>
 		expect(all.audit).toBeInstanceOf(PostgresAuditRepo)
-		expect(all.audit.db).toEqual({ pg: true })
+		expect((all.audit as { db: unknown }).db).toEqual({ pg: true })
 	})
 
 	describe('getRepositoryManager', () => {
@@ -226,7 +256,10 @@ describe('RepositoryManager', () => {
 
 		it('should return singleton instance after initialization', () => {
 			resetRepositoryManager()
-			const containerMock = { repositoryManager: {}, logger: {} } as any
+			const containerMock = {
+				repositoryManager: {},
+				logger: {}
+			} as unknown as DependencyContainer
 			setDependencyContainerForRepositoryManager(containerMock)
 
 			const manager1 = getRepositoryManager()

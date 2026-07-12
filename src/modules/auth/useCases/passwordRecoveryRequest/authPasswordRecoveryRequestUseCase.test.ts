@@ -53,10 +53,12 @@ describe('AuthPasswordRecoveryRequestUseCase', () => {
 			logger
 		}) as unknown as DependencyContainer
 
-	const makeJob = (data: any): AuthPasswordRecoveryRequestJobInterface =>
+	const makeJob = (
+		data: Record<string, unknown>
+	): AuthPasswordRecoveryRequestJobInterface =>
 		({
 			getData: () => data,
-			setData: vi.fn((newData: any) => {
+			setData: vi.fn((newData: Record<string, unknown>) => {
 				Object.assign(data, newData)
 			}),
 			logger
@@ -81,8 +83,8 @@ describe('AuthPasswordRecoveryRequestUseCase', () => {
 	it('should return empty permission validation data', async () => {
 		const result =
 			await AuthPasswordRecoveryRequestUseCase.getPermissionValidationData(
-				{} as any,
-				{} as any
+				{} as unknown as AuthPasswordRecoveryRequestJobInterface,
+				{} as unknown as DependencyContainer
 			)
 
 		expect(result).toEqual({

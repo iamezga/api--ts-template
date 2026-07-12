@@ -19,7 +19,18 @@ vi.mock('@/services/logger', () => ({
 
 describe('Bullmq', () => {
 	let service: Bullmq
-	const mockQueues: Record<string, any> = {}
+	const mockQueues: Record<string, unknown> = {}
+
+	const getPrivateState = (
+		instance: Bullmq
+	): {
+		isConnected: boolean
+		queues: Record<string, unknown>
+	} =>
+		instance as unknown as {
+			isConnected: boolean
+			queues: Record<string, unknown>
+		}
 
 	beforeEach(async () => {
 		vi.clearAllMocks()
@@ -60,7 +71,7 @@ describe('Bullmq', () => {
 				`Queue "${name}" initialized successfully.`
 			)
 		}
-		expect((service as any).isConnected).toBe(true)
+		expect(getPrivateState(service).isConnected).toBe(true)
 	})
 
 	it('should return existing client if already connected', async () => {
@@ -89,10 +100,10 @@ describe('Bullmq', () => {
 		await service.connect()
 		await service.disconnect()
 		for (const name of QUEUE_NAMES) {
-			expect(mockQueues[name].close).toHaveBeenCalled()
+			expect((mockQueues[name] as { close: Mock }).close).toHaveBeenCalled()
 		}
-		expect((service as any).isConnected).toBe(false)
-		expect((service as any).queues).toEqual({})
+		expect(getPrivateState(service).isConnected).toBe(false)
+		expect(getPrivateState(service).queues).toEqual({})
 		expect(mockLogger.info).toHaveBeenCalledWith(
 			'BullMQ Queue Manager disconnected.'
 		)
@@ -101,8 +112,8 @@ describe('Bullmq', () => {
 	it('should reset internal state for tests', async () => {
 		await service.connect()
 		service.__resetForTests()
-		expect((service as any).queues).toEqual({})
-		expect((service as any).isConnected).toBe(false)
+		expect(getPrivateState(service).queues).toEqual({})
+		expect(getPrivateState(service).isConnected).toBe(false)
 	})
 
 	it('should log and throw if Queue constructor fails', async () => {
@@ -120,8 +131,10 @@ describe('Bullmq', () => {
 		)
 		await expect(failingService.connect()).rejects.toThrow('constructor-fail')
 		expect(mockLogger.error).toHaveBeenCalledWith(
-			'Failed to initialize BullMQ Queue Manager:',
-			expect.any(Error)
+			expect.objectContaining({
+				error: expect.any(Error)
+			}),
+			'Failed to initialize BullMQ Queue Manager'
 		)
 	})
 })

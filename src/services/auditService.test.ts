@@ -1,5 +1,7 @@
 import * as Sentry from '@sentry/node'
 import { vi } from 'vitest'
+import { AuditRepositoryInterface } from '../modules/audit'
+import { JobInterface } from '../types/job/JobInterface'
 import { AuditService } from './auditService'
 
 vi.mock('@sentry/node', () => ({
@@ -8,7 +10,9 @@ vi.mock('@sentry/node', () => ({
 
 describe('AuditService', () => {
 	const mockInsert = vi.fn()
-	const mockAuditRepository = { insert: mockInsert }
+	const mockAuditRepository = {
+		insert: mockInsert
+	} as unknown as AuditRepositoryInterface
 
 	const baseJob = {
 		getMeta: vi.fn(() => ({ ip: '127.0.0.1', sessionId: 'session-1' })),
@@ -34,11 +38,17 @@ describe('AuditService', () => {
 	})
 
 	it('should insert audit record when authenticated user exists', async () => {
-		const service = new AuditService(mockAuditRepository as any)
+		const service = new AuditService(mockAuditRepository)
 
-		await service.record('auth.login', baseJob as any, 'session', '123', {
-			field: 'value'
-		})
+		await service.record(
+			'auth.login',
+			baseJob as unknown as JobInterface,
+			'session',
+			'123',
+			{
+				field: 'value'
+			}
+		)
 
 		expect(mockInsert).toHaveBeenCalledTimes(1)
 		const inserted = mockInsert.mock.calls[0][0]
@@ -63,11 +73,11 @@ describe('AuditService', () => {
 			}),
 			getPublicUser: vi.fn(() => undefined)
 		}
-		const service = new AuditService(mockAuditRepository as any)
+		const service = new AuditService(mockAuditRepository)
 
 		await service.record(
 			'auth.login',
-			jobWithoutUser as any,
+			jobWithoutUser as unknown as JobInterface,
 			'session',
 			'session-2',
 			undefined,
@@ -95,9 +105,14 @@ describe('AuditService', () => {
 			getPublicUser: vi.fn(() => null),
 			getMeta: vi.fn(() => ({ ip: '127.0.0.1' }))
 		}
-		const service = new AuditService(mockAuditRepository as any)
+		const service = new AuditService(mockAuditRepository)
 
-		await service.record('auth.login', jobNoUser as any, 'session', '123')
+		await service.record(
+			'auth.login',
+			jobNoUser as unknown as JobInterface,
+			'session',
+			'123'
+		)
 
 		expect(mockInsert).toHaveBeenCalledTimes(1)
 		expect(mockInsert.mock.calls[0][0].user).toMatchObject({
@@ -120,11 +135,11 @@ describe('AuditService', () => {
 				initiatedBy: 'system'
 			}))
 		}
-		const service = new AuditService(mockAuditRepository as any)
+		const service = new AuditService(mockAuditRepository)
 
 		await service.record(
 			'resource.updated',
-			jobSystem as any,
+			jobSystem as unknown as JobInterface,
 			'cache',
 			'entry-1'
 		)
@@ -141,9 +156,14 @@ describe('AuditService', () => {
 		const error = new Error('DB fail')
 		mockInsert.mockRejectedValueOnce(error)
 
-		const service = new AuditService(mockAuditRepository as any)
+		const service = new AuditService(mockAuditRepository)
 
-		await service.record('auth.login', baseJob as any, 'session', '123')
+		await service.record(
+			'auth.login',
+			baseJob as unknown as JobInterface,
+			'session',
+			'123'
+		)
 
 		expect(baseJob.logger.error).toHaveBeenCalledWith(
 			{ error },

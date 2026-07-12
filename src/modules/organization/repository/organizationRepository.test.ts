@@ -11,7 +11,15 @@ import { OrganizationRepository } from '../repository/OrganizationRepository'
 
 describe('OrganizationRepository', () => {
 	let repository: OrganizationRepository
-	let dbMock: any
+	let dbMock: {
+		organization: {
+			findUnique: ReturnType<typeof vi.fn>
+			findFirst: ReturnType<typeof vi.fn>
+			findMany: ReturnType<typeof vi.fn>
+			create: ReturnType<typeof vi.fn>
+			update: ReturnType<typeof vi.fn>
+		}
+	}
 	let repositoryManagerMock: Mocked<RepositoryManager>
 	let loggerMock: Mocked<Logger>
 	let containerMock: DependencyContainer
@@ -39,7 +47,7 @@ describe('OrganizationRepository', () => {
 			error: vi.fn(),
 			warn: vi.fn(),
 			debug: vi.fn()
-		} as any
+		} as unknown as Mocked<Logger>
 
 		containerMock = {
 			repositoryManager: repositoryManagerMock,
@@ -47,7 +55,12 @@ describe('OrganizationRepository', () => {
 		} as unknown as DependencyContainer
 
 		// Use constructor injection instead of setContext
-		repository = new OrganizationRepository(dbMock, containerMock)
+		repository = new OrganizationRepository(
+			dbMock as unknown as ConstructorParameters<
+				typeof OrganizationRepository
+			>[0],
+			containerMock
+		)
 	})
 
 	it('should initialize repository and log info', () => {
@@ -70,7 +83,7 @@ describe('OrganizationRepository', () => {
 			createdAt: new Date(),
 			updatedAt: new Date(),
 			deletedAt: null
-		} as any
+		} as unknown as Organization
 
 		dbMock.organization.create.mockResolvedValue(createdOrg)
 

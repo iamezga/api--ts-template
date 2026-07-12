@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
 const { FakeJobScript } = vi.hoisted(() => {
 	class FakeJobScript {
-		run(): Promise<any> {
+		run(): Promise<unknown> {
 			return Promise.resolve({ success: true, from: 'fake' })
 		}
 	}
@@ -27,8 +27,10 @@ describe('jobScriptFactory', () => {
 
 	it('should throw an error if the job script key is not found', () => {
 		const invalidKey = 'NonExistentJobScript'
-		expect(() => jobScriptFactory(invalidKey as any)).toThrow(
-			`Job Script with key "${invalidKey}" not found.`
-		)
+		expect(() =>
+			jobScriptFactory(
+				invalidKey as unknown as Parameters<typeof jobScriptFactory>[0]
+			)
+		).toThrow(`Job Script with key "${invalidKey}" not found.`)
 	})
 })

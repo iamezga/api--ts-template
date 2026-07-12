@@ -1,13 +1,34 @@
 import { Mock, vi } from 'vitest'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
+import { UserSendWelcomeEmailJobInterface } from './UserSendWelcomeEmailJobInterface'
 import { UserSendWelcomeEmailUseCase } from './UserSendWelcomeEmailUseCase'
 
 describe('UserSendWelcomeEmailUseCase', () => {
 	let useCase: UserSendWelcomeEmailUseCase
 	let container: DependencyContainer
-	let mockJob: any
-	let mockEmailService: any
-	let mockLogger: any
+	let mockJob: {
+		getData: ReturnType<typeof vi.fn>
+		logger: {
+			info: ReturnType<typeof vi.fn>
+			error: ReturnType<typeof vi.fn>
+			warn: ReturnType<typeof vi.fn>
+			debug: ReturnType<typeof vi.fn>
+		}
+		context: {
+			requestId: string
+			organizationId: string
+			userId: string
+		}
+	}
+	let mockEmailService: {
+		send: ReturnType<typeof vi.fn>
+	}
+	let mockLogger: {
+		info: ReturnType<typeof vi.fn>
+		error: ReturnType<typeof vi.fn>
+		warn: ReturnType<typeof vi.fn>
+		debug: ReturnType<typeof vi.fn>
+	}
 
 	beforeEach(() => {
 		mockLogger = {
@@ -34,17 +55,18 @@ describe('UserSendWelcomeEmailUseCase', () => {
 		container = {
 			config: {
 				get: vi.fn().mockReturnValue('MyApp')
-			} as any,
+			} as unknown as DependencyContainer['config'],
 			services: {
 				emailService: mockEmailService
-			} as any,
-			libs: {} as any,
-			repositoryManager: {} as any,
-			validator: {} as any,
+			} as unknown as DependencyContainer['services'],
+			libs: {} as unknown as DependencyContainer['libs'],
+			repositoryManager:
+				{} as unknown as DependencyContainer['repositoryManager'],
+			validator: {} as unknown as DependencyContainer['validator'],
 			logger: mockLogger,
-			databaseManager: {} as any,
-			utils: {} as any
-		} as any
+			databaseManager: {} as unknown as DependencyContainer['databaseManager'],
+			utils: {} as unknown as DependencyContainer['utils']
+		} as unknown as DependencyContainer
 
 		useCase = new UserSendWelcomeEmailUseCase(container)
 	})
@@ -56,7 +78,9 @@ describe('UserSendWelcomeEmailUseCase', () => {
 				name: 'New User'
 			})
 
-			const result = await useCase.run(mockJob)
+			const result = await useCase.run(
+				mockJob as unknown as UserSendWelcomeEmailJobInterface
+			)
 
 			expect(mockEmailService.send).toHaveBeenCalledWith({
 				to: 'newuser@example.com',
@@ -78,7 +102,7 @@ describe('UserSendWelcomeEmailUseCase', () => {
 				name: 'Test User'
 			})
 
-			await useCase.run(mockJob)
+			await useCase.run(mockJob as unknown as UserSendWelcomeEmailJobInterface)
 
 			expect(mockLogger.info).toHaveBeenCalledWith(
 				'Sending welcome email to test@example.com'
@@ -91,7 +115,7 @@ describe('UserSendWelcomeEmailUseCase', () => {
 				name: 'Jane Smith'
 			})
 
-			await useCase.run(mockJob)
+			await useCase.run(mockJob as unknown as UserSendWelcomeEmailJobInterface)
 
 			expect(mockEmailService.send).toHaveBeenCalledWith({
 				to: 'jane@example.com',
@@ -110,7 +134,7 @@ describe('UserSendWelcomeEmailUseCase', () => {
 				name: 'User'
 			})
 
-			await useCase.run(mockJob)
+			await useCase.run(mockJob as unknown as UserSendWelcomeEmailJobInterface)
 
 			expect(container.config.get).toHaveBeenCalledWith('appName')
 			expect(mockEmailService.send).toHaveBeenCalledWith(
@@ -130,9 +154,9 @@ describe('UserSendWelcomeEmailUseCase', () => {
 				name: 'Fail User'
 			})
 
-			await expect(useCase.run(mockJob)).rejects.toThrow(
-				'SMTP connection failed'
-			)
+			await expect(
+				useCase.run(mockJob as unknown as UserSendWelcomeEmailJobInterface)
+			).rejects.toThrow('SMTP connection failed')
 		})
 
 		it('should handle emails with special characters', async () => {
@@ -141,7 +165,9 @@ describe('UserSendWelcomeEmailUseCase', () => {
 				name: "O'Brien"
 			})
 
-			const result = await useCase.run(mockJob)
+			const result = await useCase.run(
+				mockJob as unknown as UserSendWelcomeEmailJobInterface
+			)
 
 			expect(mockEmailService.send).toHaveBeenCalledWith({
 				to: 'user+test@example.com',
@@ -160,7 +186,9 @@ describe('UserSendWelcomeEmailUseCase', () => {
 				name: 'Success User'
 			})
 
-			const result = await useCase.run(mockJob)
+			const result = await useCase.run(
+				mockJob as unknown as UserSendWelcomeEmailJobInterface
+			)
 
 			expect(result).toEqual({
 				data: { sent: true },

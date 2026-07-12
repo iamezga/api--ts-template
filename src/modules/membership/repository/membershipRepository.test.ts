@@ -4,7 +4,12 @@ import { MembershipRepository } from './MembershipRepository'
 
 describe('MembershipRepository', () => {
 	let repository: MembershipRepository
-	let dbMock: any
+	let dbMock: {
+		membership: {
+			findFirst: ReturnType<typeof vi.fn>
+			findMany: ReturnType<typeof vi.fn>
+		}
+	}
 	let containerMock: DependencyContainer
 
 	beforeEach(() => {
@@ -17,7 +22,12 @@ describe('MembershipRepository', () => {
 		containerMock = {
 			logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
 		} as unknown as DependencyContainer
-		repository = new MembershipRepository(dbMock, containerMock)
+		repository = new MembershipRepository(
+			dbMock as unknown as ConstructorParameters<
+				typeof MembershipRepository
+			>[0],
+			containerMock
+		)
 	})
 
 	it('should find membership by user and organization', async () => {
