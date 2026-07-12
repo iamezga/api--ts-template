@@ -12,7 +12,7 @@ export interface Permission {
 	label: string // short description
 	description: string | null
 	scope: PermissionScope
-	config: Record<string, any>
+	config: Record<string, unknown>
 	active: boolean
 	moduleId: string | null
 	createdAt: Date
@@ -29,7 +29,7 @@ export interface PermissionCreateInput {
 	label: string
 	description?: string | null
 	scope?: PermissionScope
-	config?: Record<string, any>
+	config?: Record<string, unknown>
 	active?: boolean
 	moduleId?: string | null
 }
@@ -43,7 +43,7 @@ export interface PermissionUpdateInput {
 	label?: string
 	description?: string | null
 	scope?: PermissionScope
-	config?: Record<string, any>
+	config?: Record<string, unknown>
 	active?: boolean
 	moduleId?: string | null
 	deletedAt?: Date | null

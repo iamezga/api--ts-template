@@ -34,7 +34,7 @@ export class InMemoryEmailTemplateRegistry implements EmailTemplateRegistry {
 		return this.getAll().filter(t => t.category === category)
 	}
 
-	validateData(templateId: string, data: Record<string, any>): void {
+	validateData(templateId: string, data: Record<string, unknown>): void {
 		const template = this.get(templateId)
 		const required = template.requiredVariables || []
 		const missing = required.filter(
@@ -49,7 +49,10 @@ export class InMemoryEmailTemplateRegistry implements EmailTemplateRegistry {
 		}
 	}
 
-	render(templateId: string, data: Record<string, any>): RenderedEmailTemplate {
+	render(
+		templateId: string,
+		data: Record<string, unknown>
+	): RenderedEmailTemplate {
 		const template = this.get(templateId)
 		this.validateData(templateId, data)
 
@@ -69,7 +72,10 @@ export class InMemoryEmailTemplateRegistry implements EmailTemplateRegistry {
 		}
 	}
 
-	private renderString(template: string, data: Record<string, any>): string {
+	private renderString(
+		template: string,
+		data: Record<string, unknown>
+	): string {
 		// Simple mustache-like replacement {{var}}
 		return template.replace(/{{\s*([\w.]+)\s*}}/g, (_match, key) => {
 			const value = this.resolvePath(data, key)
@@ -77,10 +83,13 @@ export class InMemoryEmailTemplateRegistry implements EmailTemplateRegistry {
 		})
 	}
 
-	private resolvePath(obj: Record<string, any>, path: string): any {
-		return path
-			.split('.')
-			.reduce((acc, part) => (acc ? acc[part] : undefined), obj)
+	private resolvePath(obj: Record<string, unknown>, path: string): unknown {
+		return path.split('.').reduce<unknown>((acc, part) => {
+			if (acc && typeof acc === 'object') {
+				return (acc as Record<string, unknown>)[part]
+			}
+			return undefined
+		}, obj)
 	}
 
 	private stripHtml(html: string): string {

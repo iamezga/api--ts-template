@@ -15,7 +15,7 @@ export interface SessionContextUser {
 	name: string
 	surname: string | null
 	status: string
-	config: Record<string, any>
+	config: Record<string, unknown>
 	lastLogin: Date | null
 }
 

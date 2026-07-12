@@ -11,7 +11,7 @@ export interface UserLoginDetails {
 	surname: string | null
 	status: string
 	memberships: Membership[]
-	config: Record<string, any>
+	config: Record<string, unknown>
 }
 
 /**
@@ -35,7 +35,7 @@ export interface UserAuthDetails {
 	status: string
 	name: string
 	surname: string | null
-	config: Record<string, any>
+	config: Record<string, unknown>
 	memberships: Membership[]
 	lastLogin: Date | null
 	createdAt: Date

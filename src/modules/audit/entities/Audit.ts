@@ -35,7 +35,7 @@ export interface AuditClassification {
 	tags?: string[]
 }
 
-export interface AuditInput<TPayload = Record<string, any>> {
+export interface AuditInput<TPayload = Record<string, unknown>> {
 	action: AuditAction
 	jobId: string
 	timestamp: Date
@@ -49,7 +49,7 @@ export interface AuditInput<TPayload = Record<string, any>> {
 	ip?: string
 }
 export interface Audit<
-	TPayload = Record<string, any>
+	TPayload = Record<string, unknown>
 > extends AuditInput<TPayload> {
 	_id: string
 }

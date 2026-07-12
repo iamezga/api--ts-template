@@ -8,7 +8,7 @@ export class CleanUpOldSessionsJob implements JobScriptInterface {
 	public async run(
 		payload: JobScriptPayload,
 		context: JobScriptContext
-	): Promise<any> {
+	): Promise<unknown> {
 		const { logger, container } = context
 		const { olderThanDays = 30 } = payload
 

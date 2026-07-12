@@ -38,7 +38,7 @@ export const authLoggerMiddleware = (
 		job.logger = jobLoggerWithAuth
 
 		next()
-	} catch (error: any) {
+	} catch (error: unknown) {
 		next(error)
 	}
 }

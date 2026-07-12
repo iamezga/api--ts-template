@@ -14,7 +14,7 @@ export interface Role {
 	description: string | null
 	active: boolean
 	scope: 'TENANT' | 'SYSTEM'
-	config: Record<string, any> // Role-specific configurations (e.g., default dashboard, theme)
+	config: Record<string, unknown> // Role-specific configurations (e.g., default dashboard, theme)
 	createdAt: Date
 	updatedAt: Date
 	deletedAt: Date | null
@@ -31,7 +31,7 @@ export interface RoleCreateInput {
 	label: string
 	description?: string | null
 	active?: boolean
-	config?: Record<string, any>
+	config?: Record<string, unknown>
 	permissionKeys?: string[]
 }
 
@@ -45,7 +45,7 @@ export interface RoleUpdateInput {
 	label?: string
 	description?: string | null
 	active?: boolean
-	config?: Record<string, any>
+	config?: Record<string, unknown>
 	deletedAt?: Date | null
 	permissionKeysToAdd?: string[]
 	permissionKeysToRemove?: string[]
@@ -58,7 +58,7 @@ export interface RoleUpdateInput {
  */
 export interface RolePermissionDetail {
 	permission: Permission // The actual Permission entity
-	config: Record<string, any> // The configuration specific to this role-permission assignment
+	config: Record<string, unknown> // The configuration specific to this role-permission assignment
 }
 
 /**

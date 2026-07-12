@@ -13,7 +13,7 @@ export interface Organization {
 	address: string | null
 	timezone: string
 	scope: 'TENANT' | 'SYSTEM'
-	config: Record<string, any>
+	config: Record<string, unknown>
 	createdAt: Date
 	updatedAt: Date
 	deletedAt: Date | null
@@ -42,7 +42,7 @@ export interface OrganizationCreateInput {
 	phone?: string | null
 	address?: string | null
 	timezone?: string
-	config?: Record<string, any>
+	config?: Record<string, unknown>
 }
 
 /**
@@ -56,6 +56,6 @@ export interface OrganizationUpdateInput {
 	phone?: string | null
 	address?: string | null
 	timezone?: string
-	config?: Record<string, any>
+	config?: Record<string, unknown>
 	deletedAt?: Date | null
 }

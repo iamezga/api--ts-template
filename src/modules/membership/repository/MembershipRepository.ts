@@ -4,6 +4,7 @@ import {
 	MembershipUpdateInput
 } from '@/generated/prisma/models'
 import { DatabaseClientsMap } from '@/infrastructure/databaseManager'
+import { Permission } from '@/modules/permission/entities/Permission'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { Logger } from 'pino'
 import { Membership } from '../entities/Membership'
@@ -96,7 +97,7 @@ export class MembershipRepository implements MembershipRepositoryInterface {
 			},
 			status: member.status,
 			isOwner: member.isOwner,
-			config: member.config as Record<string, any>,
+			config: member.config as Record<string, unknown>,
 			invitedAt: member.invitedAt,
 			joinedAt: member.joinedAt,
 			createdAt: member.createdAt,
@@ -134,7 +135,7 @@ export class MembershipRepository implements MembershipRepositoryInterface {
 			},
 			status: member.status,
 			isOwner: member.isOwner,
-			config: member.config as Record<string, any>,
+			config: member.config as Record<string, unknown>,
 			invitedAt: member.invitedAt,
 			joinedAt: member.joinedAt,
 			createdAt: member.createdAt,
@@ -143,7 +144,7 @@ export class MembershipRepository implements MembershipRepositoryInterface {
 		}))
 	}
 
-	async getPermissions(id: string) {
+	async getPermissions(id: string): Promise<Record<string, Permission>> {
 		const member = await this.db.membership.findFirst({
 			where: {
 				id,
@@ -174,11 +175,11 @@ export class MembershipRepository implements MembershipRepositoryInterface {
 				if (!curr.permission.active || curr.permission.deletedAt) return acc
 				const permission = this.container.utils.deepMerge(curr.permission, {
 					config: curr.config
-				})
+				}) as unknown as Permission
 				return (acc = { ...acc, [curr.permission.key]: permission })
 			},
 
-			<Record<string, any>>{}
+			<Record<string, Permission>>{}
 		)
 
 		const membershipPermissions = member.permissions.reduce(
@@ -186,16 +187,16 @@ export class MembershipRepository implements MembershipRepositoryInterface {
 				if (!curr.permission.active || curr.permission.deletedAt) return acc
 				const permission = this.container.utils.deepMerge(curr.permission, {
 					config: curr.config
-				})
+				}) as unknown as Permission
 				return (acc = { ...acc, [curr.permission.key]: permission })
 			},
 
-			<Record<string, any>>{}
+			<Record<string, Permission>>{}
 		)
 
 		return this.container.utils.deepMerge(
 			rolePermissions,
 			membershipPermissions
-		)
+		) as Record<string, Permission>
 	}
 }

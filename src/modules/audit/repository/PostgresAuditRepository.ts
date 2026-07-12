@@ -1,4 +1,4 @@
-import { PrismaClient } from '@/generated/prisma/client'
+import { Prisma, PrismaClient } from '@/generated/prisma/client'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import {
 	NormalizedPaginationInput,
@@ -7,6 +7,11 @@ import {
 import { buildPaginationMeta } from '@/utils/pagination'
 import { Logger } from 'pino'
 import { Audit, AuditInput } from '../entities/Audit'
+import {
+	AuditCategory,
+	AuditResultStatus,
+	AuditSeverity
+} from '../entities/AuditCatalog'
 import { AuditFilters } from '../entities/AuditFilters'
 import { AuditRepositoryInterface } from '../entities/AuditRepositoryInterface'
 
@@ -28,7 +33,29 @@ export class PostgresAuditRepository implements AuditRepositoryInterface {
 
 	private readonly logger: Logger
 
-	private extractClassificationAndPayload(rawPayload: any) {
+	private isRecord(value: unknown): value is Record<string, unknown> {
+		return !!value && typeof value === 'object'
+	}
+
+	private normalizeCategory(value: unknown): AuditCategory {
+		return typeof value === 'string'
+			? (value as AuditCategory)
+			: ('operational' as AuditCategory)
+	}
+
+	private normalizeSeverity(value: unknown): AuditSeverity {
+		return typeof value === 'string'
+			? (value as AuditSeverity)
+			: ('info' as AuditSeverity)
+	}
+
+	private normalizeResultStatus(value: unknown): AuditResultStatus {
+		return typeof value === 'string'
+			? (value as AuditResultStatus)
+			: ('success' as AuditResultStatus)
+	}
+
+	private extractClassificationAndPayload(rawPayload: unknown) {
 		const defaultClassification = {
 			category: 'operational' as const,
 			severity: 'info' as const,
@@ -36,15 +63,15 @@ export class PostgresAuditRepository implements AuditRepositoryInterface {
 			tags: [] as string[]
 		}
 
-		if (!rawPayload || typeof rawPayload !== 'object') {
+		if (!this.isRecord(rawPayload)) {
 			return {
 				classification: defaultClassification,
 				payload: rawPayload
 			}
 		}
 
-		const meta = (rawPayload as any).__auditMeta
-		if (!meta || typeof meta !== 'object') {
+		const meta = rawPayload.__auditMeta
+		if (!this.isRecord(meta)) {
 			return {
 				classification: defaultClassification,
 				payload: rawPayload
@@ -53,16 +80,24 @@ export class PostgresAuditRepository implements AuditRepositoryInterface {
 
 		return {
 			classification: {
-				category: meta.category || defaultClassification.category,
-				severity: meta.severity || defaultClassification.severity,
+				category: this.normalizeCategory(meta.category),
+				severity: this.normalizeSeverity(meta.severity),
 				result: {
-					status: meta.resultStatus || defaultClassification.result.status,
-					errorCode: meta.resultErrorCode,
-					message: meta.resultMessage
+					status: this.normalizeResultStatus(meta.resultStatus),
+					errorCode:
+						typeof meta.resultErrorCode === 'string'
+							? meta.resultErrorCode
+							: undefined,
+					message:
+						typeof meta.resultMessage === 'string'
+							? meta.resultMessage
+							: undefined
 				},
-				tags: Array.isArray(meta.tags) ? meta.tags : []
+				tags: Array.isArray(meta.tags)
+					? meta.tags.filter((tag): tag is string => typeof tag === 'string')
+					: []
 			},
-			payload: (rawPayload as any).data
+			payload: rawPayload.data
 		}
 	}
 
@@ -107,13 +142,13 @@ export class PostgresAuditRepository implements AuditRepositoryInterface {
 					action: auditLog.action,
 					jobId: auditLog.jobId,
 					timestamp: auditLog.timestamp,
-					user: auditLog.user as any,
-					resource: auditLog.resource as any,
-					payload: persistedPayload as any,
+					user: auditLog.user as unknown as Prisma.InputJsonValue,
+					resource: auditLog.resource as unknown as Prisma.InputJsonValue,
+					payload: persistedPayload as unknown as Prisma.InputJsonValue,
 					ip: auditLog.ip
 				}
 			})
-		} catch (error: any) {
+		} catch (error: unknown) {
 			// Do not throw from audit failures - should not block main flow
 			this.logger?.error({ error }, 'Failed to insert audit record (Postgres).')
 		}
@@ -132,16 +167,16 @@ export class PostgresAuditRepository implements AuditRepositoryInterface {
 
 			return {
 				_id: record.id,
-				action: record.action as any,
+				action: record.action as AuditInput['action'],
 				jobId: record.jobId,
 				timestamp: record.timestamp,
 				classification,
-				user: record.user as any,
-				resource: record.resource as any,
-				payload: payload as any,
+				user: record.user as unknown as AuditInput['user'],
+				resource: record.resource as unknown as AuditInput['resource'],
+				payload: payload as Record<string, unknown> | undefined,
 				ip: record.ip || undefined
 			}
-		} catch (error: any) {
+		} catch (error: unknown) {
 			this.logger?.error(
 				{ error, id },
 				'Failed to find audit record by ID (Postgres).'
@@ -156,8 +191,8 @@ export class PostgresAuditRepository implements AuditRepositoryInterface {
 	): Promise<PaginatedResponse<Audit>> {
 		try {
 			// Build where clause from filters
-			const where: any = {}
-			const andClauses: any[] = []
+			const where: Prisma.AuditWhereInput = {}
+			const andClauses: Prisma.AuditWhereInput[] = []
 
 			if (filters.id) where.id = filters.id
 			if (filters.action) where.action = filters.action
@@ -272,13 +307,13 @@ export class PostgresAuditRepository implements AuditRepositoryInterface {
 
 				return {
 					_id: record.id,
-					action: record.action as any,
+					action: record.action as AuditInput['action'],
 					jobId: record.jobId,
 					timestamp: record.timestamp,
 					classification,
-					user: record.user as any,
-					resource: record.resource as any,
-					payload: payload as any,
+					user: record.user as unknown as AuditInput['user'],
+					resource: record.resource as unknown as AuditInput['resource'],
+					payload: payload as Record<string, unknown> | undefined,
 					ip: record.ip || undefined
 				}
 			})
@@ -291,7 +326,7 @@ export class PostgresAuditRepository implements AuditRepositoryInterface {
 					pagination.limit
 				)
 			}
-		} catch (error: any) {
+		} catch (error: unknown) {
 			this.logger?.error(
 				{ error, filters, pagination },
 				'Failed to find audit records (Postgres).'

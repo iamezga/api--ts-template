@@ -6,7 +6,9 @@ import {
 	UnauthorizedError
 } from '@/errors'
 import { UseCase } from '@/lib/UseCase'
+import { Membership } from '@/modules/membership/entities/Membership'
 import { SessionContext } from '@/modules/session/entities/Session'
+import { AuthenticatedUser } from '@/modules/user/entities/User'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { JobInterface } from '@/types/job/JobInterface'
 import { UseCasePermissionValidationData } from '@/types/useCase/UseCasePermissionValidationData'
@@ -16,13 +18,16 @@ import { MembershipSelectJobInterface } from './MembershipSelectJobInterface'
 interface MembershipSelectOutput {
 	activeMembership: {
 		id: string
-		organization: Record<string, any>
-		role: Record<string, any>
+		organization: Membership['organization']
+		role: Membership['role']
 		selectedAt: number
 	}
 }
 
-export class MembershipSelectUseCase extends UseCase<MembershipSelectJobInterface> {
+export class MembershipSelectUseCase extends UseCase<
+	MembershipSelectJobInterface,
+	UseCaseResponseInterface<MembershipSelectOutput>
+> {
 	static readonly permission = 'membership.select'
 
 	constructor(container: DependencyContainer) {
@@ -46,7 +51,7 @@ export class MembershipSelectUseCase extends UseCase<MembershipSelectJobInterfac
 			throw new UnauthorizedError('Authentication failed.')
 		}
 
-		const authenticatedUser = job.getUser() as any
+		const authenticatedUser = job.getUser() as AuthenticatedUser
 		const userMemberships = Array.isArray(authenticatedUser.memberships)
 			? authenticatedUser.memberships
 			: []
@@ -135,8 +140,6 @@ export class MembershipSelectUseCase extends UseCase<MembershipSelectJobInterfac
 		job.setUser({
 			...authenticatedUser,
 			membership,
-			organization: membership.organization,
-			permissions,
 			memberships: updatedContext.memberships
 		})
 

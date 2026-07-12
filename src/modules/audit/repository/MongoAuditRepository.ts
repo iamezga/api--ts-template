@@ -5,7 +5,7 @@ import {
 	PaginatedResponse
 } from '@/types/pagination'
 import { buildPaginationMeta } from '@/utils/pagination'
-import { Collection, Filter } from 'mongodb'
+import { Collection, Filter, OptionalUnlessRequiredId } from 'mongodb'
 import { Logger } from 'pino'
 import { Audit, AuditInput } from '../entities/Audit'
 import { AuditFilters } from '../entities/AuditFilters'
@@ -71,8 +71,8 @@ export class MongoAuditRepository implements AuditRepositoryInterface {
 			await this.collection.insertOne({
 				...data,
 				payload
-			} as any)
-		} catch (error: any) {
+			} as unknown as OptionalUnlessRequiredId<Audit>)
+		} catch (error: unknown) {
 			// It's crucial not to throw an error here. A failed audit log should not block the main user action.
 			this.logger.error({ error }, 'Failed to insert audit record (Mongo).')
 		}
@@ -80,9 +80,9 @@ export class MongoAuditRepository implements AuditRepositoryInterface {
 
 	async findById(id: string): Promise<Audit | null> {
 		try {
-			const record = await this.collection.findOne({ _id: id } as any)
+			const record = await this.collection.findOne({ _id: id })
 			return record || null
-		} catch (error: any) {
+		} catch (error: unknown) {
 			this.logger?.error(
 				{ error, id },
 				'Failed to find audit record by ID (Mongo).'
@@ -99,8 +99,10 @@ export class MongoAuditRepository implements AuditRepositoryInterface {
 			// Build MongoDB filter from AuditFilters
 			const query: Filter<Audit> = {}
 
-			if (filters.id) query._id = filters.id as any
-			if (filters.action) query.action = filters.action as any
+			if (filters.id) query._id = filters.id
+			if (filters.action) {
+				query.action = filters.action as AuditInput['action']
+			}
 			if (filters.jobId) query.jobId = filters.jobId
 			if (filters.ip) query.ip = filters.ip
 			if (filters.category)
@@ -132,13 +134,14 @@ export class MongoAuditRepository implements AuditRepositoryInterface {
 
 			// Date range filtering
 			if (filters.startDate || filters.endDate) {
-				query.timestamp = {}
+				const range: { $gte?: Date; $lte?: Date } = {}
 				if (filters.startDate) {
-					;(query.timestamp as any).$gte = filters.startDate
+					range.$gte = filters.startDate
 				}
 				if (filters.endDate) {
-					;(query.timestamp as any).$lte = filters.endDate
+					range.$lte = filters.endDate
 				}
+				query.timestamp = range as Filter<Audit>['timestamp']
 			}
 
 			// Get total count for pagination
@@ -153,14 +156,14 @@ export class MongoAuditRepository implements AuditRepositoryInterface {
 				.toArray()
 
 			return {
-				items: records as Audit[],
+				items: records,
 				pagination: buildPaginationMeta(
 					totalItems,
 					pagination.page,
 					pagination.limit
 				)
 			}
-		} catch (error: any) {
+		} catch (error: unknown) {
 			this.logger?.error(
 				{ error, filters, pagination },
 				'Failed to find audit records (Mongo).'

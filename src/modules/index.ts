@@ -76,12 +76,15 @@ function groupModules<T extends object>(
 	modules: Record<string, unknown>,
 	filter: (key: string) => boolean
 ): Partial<T> {
+	const grouped: Partial<T> = {}
+	const groupedRecord = grouped as Record<string, unknown>
+
 	return Object.entries(modules).reduce((acc, [key, val]) => {
 		if (filter(key)) {
-			;(acc as any)[key] = val
+			groupedRecord[key] = val
 		}
 		return acc
-	}, {} as Partial<T>)
+	}, grouped)
 }
 
 /**
