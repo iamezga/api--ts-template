@@ -134,13 +134,14 @@ export const rateLimiterMiddleware = (
 
 			await rateLimiter.consume(identifier, 1)
 			next()
-		} catch (error: any) {
+		} catch (error: unknown) {
+			const rateLimitError = error as { msBeforeNext?: number }
 			// Rate limit exceeded
-			if (error.msBeforeNext) {
+			if (typeof rateLimitError.msBeforeNext === 'number') {
 				const jobMeta = job.getMeta()
 				const user = job.getPublicUser()
 				const identifier = user ? user.id : jobMeta?.ip || 'unknown'
-				const retryAfterSeconds = Math.ceil(error.msBeforeNext / 1000)
+				const retryAfterSeconds = Math.ceil(rateLimitError.msBeforeNext / 1000)
 
 				job.updateMeta({
 					rateLimitRetryAfterSeconds: retryAfterSeconds,

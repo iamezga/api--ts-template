@@ -34,7 +34,7 @@ export class PermissionMapper extends BaseMapper<
 			label: prismaPermission.label,
 			description: prismaPermission.description,
 			active: prismaPermission.active,
-			config: prismaPermission.config as Record<string, any>,
+			config: prismaPermission.config as Record<string, unknown>,
 			moduleId: prismaPermission.moduleId,
 			scope: prismaPermission.scope as PermissionScope,
 			createdAt: prismaPermission.createdAt,

@@ -8,7 +8,7 @@ import { Permission } from '@/modules/permission/entities/Permission'
  * assigned to a user, independent of the underlying database schema.
  */
 export interface UserPermission {
-	config: Record<string, any>
+	config: Record<string, unknown>
 	assignedAt: Date
 	deletedAt: Date | null
 	disabled: boolean
@@ -39,7 +39,7 @@ export interface User {
 	email: string
 	status: string
 	lastLogin: Date | null
-	config: Record<string, any>
+	config: Record<string, unknown>
 	createdAt: Date
 	updatedAt: Date
 	deletedAt: Date | null
@@ -69,7 +69,7 @@ export interface UserCreateInput {
 	email: string
 	passwordHash: string
 	status?: string
-	config?: Record<string, any>
+	config?: Record<string, unknown>
 }
 
 /**
@@ -83,7 +83,7 @@ export interface UserCreateInput {
 	email: string
 	passwordHash: string
 	status?: string
-	config?: Record<string, any>
+	config?: Record<string, unknown>
 }
 /**
  * @interface UserUpdateInput
@@ -96,13 +96,13 @@ export interface UserUpdateInput {
 	passwordHash?: string
 	status?: string
 	lastLogin?: Date | null
-	config?: Record<string, any>
+	config?: Record<string, unknown>
 	deletedAt?: Date | null
 }
 
 export interface UserStatus {
 	status: string
-	config: Record<string, any>
+	config: Record<string, unknown>
 	lastLogin: Date | null
 	createdAt: Date
 	updatedAt: Date

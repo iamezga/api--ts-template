@@ -126,7 +126,7 @@ export const authMiddleware = async (
 		)
 
 		next()
-	} catch (error: any) {
+	} catch (error: unknown) {
 		if (
 			error instanceof TokenExpiredError ||
 			error instanceof JsonWebTokenError

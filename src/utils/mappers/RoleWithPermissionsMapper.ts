@@ -44,8 +44,8 @@ export class RoleWithPermissionsMapper extends BaseMapper<
 					...rp.permission,
 					scope: rp.permission.scope as PermissionScope,
 					config: {
-						...(rp.permission.config as Record<string, any>)
-					} as Record<string, any>
+						...(rp.permission.config as Record<string, unknown>)
+					} as Record<string, unknown>
 				},
 				config: rp.config
 			})) as RolePermissionDetail[]

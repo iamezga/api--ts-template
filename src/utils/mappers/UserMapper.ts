@@ -11,7 +11,7 @@ import { BaseMapper } from './BaseMapper'
  *
  * Handles transformation of:
  * - Basic user fields (id, name, email, status)
- * - User configuration (stored as JSON in Prisma, mapped to Record<string, any> in domain)
+ * - User configuration (stored as JSON in Prisma, mapped to Record<string, unknown> in domain)
  * - Timestamps (createdAt, updatedAt, deletedAt)
  *
  * This mapper is used across the application wherever user data is retrieved from the database
@@ -33,7 +33,7 @@ export class UserMapper extends BaseMapper<PrismaUserModel, User> {
 			email: prismaUser.email,
 			status: prismaUser.status,
 			lastLogin: prismaUser.lastLogin,
-			config: prismaUser.config as Record<string, any>,
+			config: prismaUser.config as Record<string, unknown>,
 			createdAt: prismaUser.createdAt,
 			updatedAt: prismaUser.updatedAt,
 			deletedAt: prismaUser.deletedAt

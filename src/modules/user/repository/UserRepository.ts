@@ -95,7 +95,15 @@ export class UserRepository implements UserRepositoryInterface {
 	 * @returns {Promise<User>} The created user entity.
 	 */
 	async create(data: UserCreateInput): Promise<User> {
-		const prismaUser = await this.db.user.create({ data })
+		const createData: Prisma.UserCreateInput = {
+			...data,
+			config:
+				data.config !== undefined
+					? (data.config as Prisma.InputJsonValue)
+					: undefined
+		}
+
+		const prismaUser = await this.db.user.create({ data: createData })
 		return this.userMapper.mapToDomain(prismaUser)
 	}
 

@@ -42,7 +42,7 @@ export class UserAuthDetailsMapper extends BaseMapper<
 			status: prismaUserSubset.status,
 			name: prismaUserSubset.name,
 			surname: prismaUserSubset.surname,
-			config: prismaUserSubset.config as Record<string, any>,
+			config: prismaUserSubset.config as Record<string, unknown>,
 			memberships: (prismaUserSubset.memberships || []).map(m => ({
 				id: m.id,
 				organization: {
@@ -59,7 +59,7 @@ export class UserAuthDetailsMapper extends BaseMapper<
 				},
 				status: m.status,
 				isOwner: m.isOwner,
-				config: m.config as Record<string, any>,
+				config: m.config as Record<string, unknown>,
 				invitedAt: m.invitedAt,
 				joinedAt: m.joinedAt,
 				createdAt: m.createdAt,

@@ -33,7 +33,7 @@ export class OrganizationMapper extends BaseMapper<
 			address: prismaOrganization.address,
 			timezone: prismaOrganization.timezone,
 			scope: prismaOrganization.scope,
-			config: prismaOrganization.config as Record<string, any>,
+			config: prismaOrganization.config as Record<string, unknown>,
 			createdAt: prismaOrganization.createdAt,
 			updatedAt: prismaOrganization.updatedAt,
 			deletedAt: prismaOrganization.deletedAt

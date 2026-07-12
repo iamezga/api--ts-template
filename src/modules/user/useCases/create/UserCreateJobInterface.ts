@@ -18,6 +18,6 @@ export interface UserCreateJobInterface extends JobInterface {
 		password: string
 		active?: boolean
 		roleId: string
-		config?: Record<string, any>
+		config?: Record<string, unknown>
 	}
 }

@@ -4,11 +4,35 @@ import {
 	AuditInput,
 	AuditUserContext
 } from '@/modules/audit/entities/Audit'
+import {
+	AuditCategory,
+	AuditResultStatus,
+	AuditSeverity
+} from '@/modules/audit/entities/AuditCatalog'
 import { AuditRepositoryInterface } from '@/modules/audit/entities/AuditRepositoryInterface'
 import { JobInterface } from '@/types/job/JobInterface'
 import * as Sentry from '@sentry/node'
 
 type AuditRecordOptions = Partial<AuditClassification>
+type AuditPayload = Record<string, unknown>
+
+const ALLOWED_CATEGORIES: ReadonlyArray<AuditCategory> = [
+	'security',
+	'operational',
+	'compliance'
+]
+
+const ALLOWED_SEVERITIES: ReadonlyArray<AuditSeverity> = [
+	'critical',
+	'warning',
+	'info'
+]
+
+const ALLOWED_RESULT_STATUSES: ReadonlyArray<AuditResultStatus> = [
+	'success',
+	'failed',
+	'denied'
+]
 
 export class AuditService {
 	/**
@@ -16,6 +40,30 @@ export class AuditService {
 	 * @param {AuditRepositoryInterface} auditRepository - The repository for audit logs.
 	 */
 	constructor(private readonly auditRepository: AuditRepositoryInterface) {}
+
+	private normalizeCategory(
+		value: AuditCategory | undefined,
+		fallback: AuditCategory
+	): AuditCategory {
+		if (value && ALLOWED_CATEGORIES.includes(value)) return value
+		return fallback
+	}
+
+	private normalizeSeverity(
+		value: AuditSeverity | undefined,
+		fallback: AuditSeverity
+	): AuditSeverity {
+		if (value && ALLOWED_SEVERITIES.includes(value)) return value
+		return fallback
+	}
+
+	private normalizeResultStatus(
+		value: AuditResultStatus | undefined,
+		fallback: AuditResultStatus
+	): AuditResultStatus {
+		if (value && ALLOWED_RESULT_STATUSES.includes(value)) return value
+		return fallback
+	}
 
 	private resolveActorType(
 		hasUserIdentity: boolean,
@@ -104,7 +152,7 @@ export class AuditService {
 		job: JobInterface,
 		resourceType: string,
 		resourceId: string,
-		payload?: Record<string, any>,
+		payload?: AuditPayload,
 		userOverrides?: Partial<AuditUserContext>,
 		options?: AuditRecordOptions
 	): Promise<void> {
@@ -117,10 +165,18 @@ export class AuditService {
 			}
 			const defaults = this.getDefaultClassification(action)
 			const classification: AuditClassification = {
-				category: options?.category ?? defaults.category,
-				severity: options?.severity ?? defaults.severity,
+				category: this.normalizeCategory(options?.category, defaults.category),
+				severity: this.normalizeSeverity(options?.severity, defaults.severity),
 				result: options?.result ?? defaults.result,
 				tags: options?.tags ?? defaults.tags
+			}
+
+			classification.result = {
+				...classification.result,
+				status: this.normalizeResultStatus(
+					classification.result?.status,
+					defaults.result.status
+				)
 			}
 
 			if (!user.actorType) user.actorType = 'anonymous'
@@ -159,7 +215,7 @@ export class AuditService {
 			}
 
 			await this.auditRepository.insert(auditData)
-		} catch (error: any) {
+		} catch (error: unknown) {
 			// Log the error but do not throw, as audit logs should not block a user action.
 			job.logger.error({ error }, 'Failed to record audit event.')
 			Sentry.captureException(error, {

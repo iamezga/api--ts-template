@@ -33,7 +33,7 @@ export class UserStatusMapper extends BaseMapper<
 	mapToDomain(prismaUserStatus: PrismaUserStatusPayload): UserStatus {
 		return {
 			status: prismaUserStatus.status,
-			config: prismaUserStatus.config as Record<string, any>,
+			config: prismaUserStatus.config as Record<string, unknown>,
 			lastLogin: prismaUserStatus.lastLogin,
 			createdAt: prismaUserStatus.createdAt,
 			updatedAt: prismaUserStatus.updatedAt,

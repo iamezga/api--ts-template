@@ -32,7 +32,7 @@ export const requestPayloadMiddleware = (
 	}
 
 	return (req: Request, res: Response, next: NextFunction) => {
-		let inputData: Record<string, any> = {}
+		let inputData: Record<string, unknown> = {}
 
 		// Consolidate the payload request data
 		Object.keys(inputs).forEach(key => {
@@ -56,7 +56,9 @@ export const requestPayloadMiddleware = (
 			throw new UnauthorizedError('Authentication failed: missing job object.')
 		}
 		job.setData(payload)
-		job.setRecaptchaResponse(recaptchaResponse)
+		job.setRecaptchaResponse(
+			typeof recaptchaResponse === 'string' ? recaptchaResponse : ''
+		)
 
 		return next()
 	}

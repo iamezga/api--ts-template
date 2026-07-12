@@ -2,7 +2,20 @@ import { getContainer } from '@/core/dependencyContainer'
 import { AppError, HttpStatusCode, UnauthorizedError } from '@/errors'
 import { useCases } from '@/modules'
 import { validator } from '@/services/validationService'
+import { DependencyContainer } from '@/types/core/dependencyContainer'
+import { JobInterface } from '@/types/job/JobInterface'
+import { UseCasePermissionValidationData } from '@/types/useCase/UseCasePermissionValidationData'
 import { NextFunction, Request, RequestHandler, Response } from 'express'
+
+interface UseCaseStaticContract {
+	permission?: string
+	getPermissionValidationData?: (
+		job: JobInterface,
+		container: DependencyContainer
+	) =>
+		| UseCasePermissionValidationData
+		| Promise<UseCasePermissionValidationData>
+}
 
 /**
  * @description
@@ -19,7 +32,7 @@ export const permissionMiddleware = (
 	return async (_req: Request, res: Response, next: NextFunction) => {
 		try {
 			const { job } = res.locals
-			const useCaseClass = useCases[useCaseName]
+			const useCaseClass = useCases[useCaseName] as UseCaseStaticContract
 
 			if (!job) {
 				throw new AppError(
@@ -37,7 +50,7 @@ export const permissionMiddleware = (
 
 			// Verify that permissionMiddleware is not applied to a public use case
 			// (public use cases should not have the `permission` property)
-			if (!(useCaseClass as any).permission) {
+			if (!useCaseClass.permission) {
 				throw new AppError(
 					`Permission Middleware Error: Use Case "${useCaseName}" is public (has no permission property). Remove permissionMiddleware from this route, or add a permission property to the use case.`,
 					HttpStatusCode.INTERNAL_SERVER_ERROR
@@ -46,21 +59,20 @@ export const permissionMiddleware = (
 
 			// At this point, getPermissionValidationData must exist (validated at startup by useCaseValidator)
 			// This check is defensive programming for runtime safety
-			if (
-				typeof (useCaseClass as any).getPermissionValidationData !== 'function'
-			) {
+			if (typeof useCaseClass.getPermissionValidationData !== 'function') {
 				throw new AppError(
 					`Permission Middleware Error: Use Case "${useCaseName}" has permission="${
-						(useCaseClass as any).permission
+						useCaseClass.permission
 					}" but is missing getPermissionValidationData() method. This should have been caught at startup.`,
 					HttpStatusCode.INTERNAL_SERVER_ERROR
 				)
 			}
 
 			// Get the validation schema and data from the use case's method.
-			const { schema, data } = await (
-				useCaseClass as any
-			).getPermissionValidationData(job, getContainer())
+			const { schema, data } = await useCaseClass.getPermissionValidationData(
+				job,
+				getContainer()
+			)
 
 			// The `Schema` and` Data` contain at least the information necessary to validate if the user has the necessary permission
 			// It can also include validation for specific conditions of each use case
@@ -76,7 +88,7 @@ export const permissionMiddleware = (
 			}
 
 			return next()
-		} catch (error: any) {
+		} catch (error: unknown) {
 			next(error)
 		}
 	}

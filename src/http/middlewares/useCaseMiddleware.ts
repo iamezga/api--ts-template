@@ -57,7 +57,7 @@ export const useCaseMiddleware = (useCaseName: UseCaseKeys): RequestHandler => {
 			res.locals.useCaseResponse = useCaseResponse
 
 			next()
-		} catch (error: any) {
+		} catch (error: unknown) {
 			return next(error)
 		}
 	}

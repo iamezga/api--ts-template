@@ -52,8 +52,8 @@ export class SessionRepository implements SessionRepositoryInterface {
 		if (!dataString) return null
 		try {
 			return JSON.parse(dataString) as T
-		} catch (error: any) {
-			this.logger.error('Failed to parse data from Redis:', error)
+		} catch (error: unknown) {
+			this.logger.error({ error }, 'Failed to parse data from Redis')
 			return null
 		}
 	}

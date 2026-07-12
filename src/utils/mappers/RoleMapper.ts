@@ -29,7 +29,7 @@ export class RoleMapper extends BaseMapper<PrismaRoleModel, Role> {
 			description: prismaRole.description,
 			active: prismaRole.active,
 			scope: prismaRole.scope,
-			config: prismaRole.config as Record<string, any>,
+			config: prismaRole.config as Record<string, unknown>,
 			createdAt: prismaRole.createdAt,
 			updatedAt: prismaRole.updatedAt,
 			deletedAt: prismaRole.deletedAt
