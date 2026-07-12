@@ -10,6 +10,7 @@ import {
 	UseCaseJobPayload
 } from '@/types/jobScript/JobPayload'
 import { JobServiceInterface } from '@/types/jobService/JobServiceInterface'
+import { JobsOptions } from 'bullmq'
 
 export class JobService implements JobServiceInterface {
 	constructor(private queueManager: QueueManager) {}
@@ -19,13 +20,13 @@ export class JobService implements JobServiceInterface {
 	 * @param {QueueName} queueName The name of the queue to add the job to.
 	 * @param {string} jobName The name of the job, used by the worker to identify the task.
 	 * @param {AnyJobPayload} payload The data required for the job to be executed.
-	 * @param {Record<string, any>} [options] Optional BullMQ job options (e.g., delay, priority).
+	 * @param {JobsOptions} [options] Optional BullMQ job options (e.g., delay, priority).
 	 */
 	public async dispatch(
 		queueName: QueueName,
 		jobName: string,
 		payload: AnyJobPayload,
-		options?: Record<string, any>
+		options?: JobsOptions
 	): Promise<void> {
 		const queue = this.queueManager.get(queueName)
 		// The service's only responsibility is to add a job to the queue.
@@ -45,7 +46,7 @@ export class JobService implements JobServiceInterface {
 		queueName: QueueName,
 		useCaseName: UseCaseKeys,
 		job: JobInterface,
-		options: Record<string, any> = {}
+		options: JobsOptions = {}
 	) {
 		const payload: UseCaseJobPayload = {
 			jobType: 'useCase',
@@ -72,7 +73,7 @@ export class JobService implements JobServiceInterface {
 		queueName: QueueName,
 		taskName: string,
 		job: JobInterface,
-		options: Record<string, any> = {}
+		options: JobsOptions = {}
 	) {
 		const payload: SimpleTaskJobPayload = {
 			id: job.getId(),
@@ -94,7 +95,7 @@ export class JobService implements JobServiceInterface {
 		queueName: QueueName,
 		scriptName: JobScriptKeys,
 		job: JobInterface,
-		options: Record<string, any> = {}
+		options: JobsOptions = {}
 	) {
 		const payload: JobScriptJobPayload = {
 			id: job.getId(),

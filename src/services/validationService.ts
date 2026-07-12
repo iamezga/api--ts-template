@@ -8,14 +8,16 @@ import Validator, {
 } from 'fastest-validator'
 import * as aliases from './validationAliases'
 
+export interface ValidationMeta {
+	[key: string]: unknown
+	validator: ValidationService
+	job?: JobInterface
+	container?: DependencyContainer
+}
+
 export interface ValidationContextInterface {
-	[key: string]: any
-	meta: {
-		[key: string]: any
-		validator: ValidationService
-		job?: JobInterface
-		container?: DependencyContainer
-	}
+	[key: string]: unknown
+	meta: ValidationMeta
 }
 
 export class ValidationService extends Validator {
@@ -37,14 +39,9 @@ export class ValidationService extends Validator {
 	}
 
 	async validate(
-		value: any,
+		value: unknown,
 		schema: ValidationSchema,
-		meta: {
-			[key: string]: any
-			validator?: ValidationService
-			job?: JobInterface
-			container?: DependencyContainer
-		} = {}
+		meta: Omit<ValidationMeta, 'validator'> = {}
 	) {
 		const check = this.compile({ $$async: true, $$strict: true, ...schema })
 		const errors = await check(value, { meta: { ...meta, validator: this } })

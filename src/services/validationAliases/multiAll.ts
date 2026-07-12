@@ -1,6 +1,9 @@
-import { ValidationError } from 'fastest-validator'
-import op from 'object-path'
+import { ValidationError, ValidationRuleObject } from 'fastest-validator'
 import { ValidationContextInterface } from '../validationService'
+
+interface MultiAllSchema extends Record<string, unknown> {
+	rules: ValidationRuleObject[]
+}
 
 /**
  * @alias multiAll
@@ -16,14 +19,14 @@ import { ValidationContextInterface } from '../validationService'
  * const errors = await validator.validate({ value: 'hello' }, schema)
  * // errors === []
  */
-export const multiAll = {
+export const multiAll: ValidationRuleObject = {
 	type: 'custom',
 	async check(
-		_value: any,
+		_value: unknown,
 		errors: ValidationError[],
-		schema: Record<string, any>,
+		schema: MultiAllSchema,
 		path: string,
-		data: Record<string, any>,
+		data: Record<string, unknown>,
 		context: ValidationContextInterface
 	) {
 		const { rules } = schema
@@ -45,6 +48,6 @@ export const multiAll = {
 			}
 		}
 
-		return op.get(context.data, path)
+		return _value
 	}
 }

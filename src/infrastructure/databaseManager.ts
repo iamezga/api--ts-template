@@ -73,22 +73,24 @@ export const databaseManager: DatabaseManager = {
 					}
 				})
 			)
-		} catch (error: any) {
-			logger.error(`DatabaseManager: initialization failed: ${error.message}`)
+		} catch (error: unknown) {
+			const errorMessage =
+				error instanceof Error ? error.message : 'Unknown initialization error'
+			logger.error(`DatabaseManager: initialization failed: ${errorMessage}`)
 			// attempt to cleanup started providers
 			await Promise.all(
 				started.map(async k => {
 					try {
 						await registry[k].provider.disconnect()
 						// eslint-disable-next-line @typescript-eslint/no-unused-vars
-					} catch (_e: any) {
+					} catch (_e: unknown) {
 						// ignore
 					}
 					registry[k].instance = undefined
 				})
 			)
 			throw new AppError(
-				`DatabaseManager: Failed to initialize providers: ${error.message}`,
+				`DatabaseManager: Failed to initialize providers: ${errorMessage}`,
 				HttpStatusCode.INTERNAL_SERVER_ERROR
 			)
 		}

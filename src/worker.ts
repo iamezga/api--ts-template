@@ -11,6 +11,13 @@ import { config } from './services/config'
 import { JobMetaInterface } from './types/job/JobMetaInterface'
 import { AnyJobPayload } from './types/jobScript/JobPayload'
 
+function getErrorInfo(error: unknown): { message: string; stack?: string } {
+	if (error instanceof Error) {
+		return { message: error.message, stack: error.stack }
+	}
+	return { message: String(error) }
+}
+
 async function main() {
 	const queueNames = process.argv.slice(2) as QueueName[]
 
@@ -94,13 +101,14 @@ async function main() {
 								`Job completed successfully.`
 							)
 							return result
-						} catch (error: any) {
+						} catch (error: unknown) {
+							const errorInfo = getErrorInfo(error)
 							logger.error(
 								{
 									useCaseName,
 									jobId: job.id,
-									error: error.message,
-									stack: error.stack
+									error: errorInfo.message,
+									stack: errorInfo.stack
 								},
 								`Job failed: ${useCaseName}`
 							)
@@ -118,12 +126,14 @@ async function main() {
 								logger: logger.child({ jobId: job.id, script: scriptName }),
 								jobId: job.id
 							})
-						} catch (error: any) {
+						} catch (error: unknown) {
+							const errorInfo = getErrorInfo(error)
 							logger.error(
 								{
 									scriptName,
 									jobId: job.id,
-									error: error.message
+									error: errorInfo.message,
+									stack: errorInfo.stack
 								},
 								`Job script failed: ${scriptName}`
 							)

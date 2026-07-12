@@ -1,6 +1,7 @@
 import { AppError, HttpStatusCode } from '@/errors'
 import { ProviderInterface } from '@/types/providers/ProviderInterface'
 import { Queue } from 'bullmq'
+import { Logger } from 'pino'
 
 /**
  * Defines the names of all available queues in the application.
@@ -52,7 +53,7 @@ type QueuesMap = {
  */
 export class Bullmq implements ProviderInterface {
 	public displayName = 'BullMQ Queue Manager'
-	private logger: any
+	private logger: Logger
 	private queues: QueuesMap = {}
 
 	private isConnected = false
@@ -73,7 +74,7 @@ export class Bullmq implements ProviderInterface {
 			password: string
 			db: number
 		},
-		logger: any
+		logger: Logger
 	) {
 		this.logger = logger
 	}
@@ -107,8 +108,8 @@ export class Bullmq implements ProviderInterface {
 				this.logger.info(`Queue "${name}" initialized successfully.`)
 			}
 			this.isConnected = true
-		} catch (error: any) {
-			this.logger.error(`Failed to initialize ${this.displayName}:`, error)
+		} catch (error: unknown) {
+			this.logger.error({ error }, `Failed to initialize ${this.displayName}`)
 			throw error
 		}
 	}

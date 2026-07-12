@@ -28,8 +28,9 @@ const shutdown = async (signal: string) => {
 		// Process listeners for graceful shutdown
 		process.on('SIGTERM', () => shutdown('SIGTERM'))
 		process.on('SIGINT', () => shutdown('SIGINT'))
-	} catch (error: any) {
-		logger.error(`Failed to start application: ${error.message}`)
+	} catch (error: unknown) {
+		const message = error instanceof Error ? error.message : String(error)
+		logger.error(`Failed to start application: ${message}`)
 		await infrastructureManager.shutdown()
 		process.exit(1)
 	}

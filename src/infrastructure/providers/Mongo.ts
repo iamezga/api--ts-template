@@ -87,14 +87,14 @@ export class Mongo implements ProviderInterface {
 			this.client.on('reconnect', () =>
 				this.logger.info('MongoDB reconnected.')
 			)
-			this.client.on('error', (err: any) =>
-				this.logger.error('MongoDB error:', err)
+			this.client.on('error', (err: Error) =>
+				this.logger.error({ err }, 'MongoDB error')
 			)
 
 			this.logger.info(`${this.displayName} connected successfully.`)
 			return this.instance
-		} catch (error: any) {
-			this.logger.error(`Failed to connect ${this.displayName}:`, error)
+		} catch (error: unknown) {
+			this.logger.error({ error }, `Failed to connect ${this.displayName}`)
 			throw error
 		}
 	}
