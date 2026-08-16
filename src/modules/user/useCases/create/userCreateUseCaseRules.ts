@@ -23,10 +23,7 @@ export const userCreateUseCaseRules: UseCaseRules = {
 			normalize: true
 		},
 		password: {
-			type: 'string',
-			empty: false,
-			trim: true,
-			min: 8 // TODO define rules
+			type: 'password'
 		},
 		organizationId: {
 			type: 'string',
