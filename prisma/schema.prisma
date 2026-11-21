@@ -27,15 +27,17 @@ enum RoleScope {
 }
 
 model Organization {
-  id       String            @id @default(uuid()) @db.Uuid
-  name     String
-  address  String?
-  email    String?
-  phone    String?
-  scope    OrganizationScope @default(TENANT)
-  config   Json              @default("{}")
-  timezone String            @default("UTC")
-  slug     String            @unique
+  id               String            @id @default(uuid()) @db.Uuid
+  name             String
+  address          String?
+  email            String?
+  phone            String?
+  scope            OrganizationScope @default(TENANT)
+  config           Json              @default("{}")
+  timezone         String            @default("UTC")
+  slug             String            @unique
+  organizationType String? // "personal", "small", "medium", "enterprise"
+  planType         String? // "free", "starter", "pro", "enterprise"
 
   createdAt DateTime  @default(now()) @db.Timestamptz(6)
   updatedAt DateTime  @updatedAt @db.Timestamptz(6)
@@ -120,18 +122,19 @@ model RolePermission {
 }
 
 model User {
-  id           String    @id @default(uuid()) @db.Uuid
+  id           String  @id @default(uuid()) @db.Uuid
   name         String
   surname      String?
-  email        String    @unique
+  email        String  @unique
   passwordHash String
-  status       String    @default("pending")
-  lastLogin    DateTime? @db.Timestamptz(6)
-  config       Json      @default("{}")
+  status       String  @default("pending")
+  config       Json    @default("{}")
 
-  createdAt DateTime  @default(now()) @db.Timestamptz(6)
-  updatedAt DateTime  @updatedAt @db.Timestamptz(6)
-  deletedAt DateTime? @db.Timestamptz(6)
+  lastLogin       DateTime? @db.Timestamptz(6)
+  emailVerifiedAt DateTime? @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(6)
+  deletedAt       DateTime? @db.Timestamptz(6)
 
   memberships Membership[]
 }
