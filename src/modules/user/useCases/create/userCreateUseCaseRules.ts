@@ -3,6 +3,7 @@ import { UseCaseRules } from '@/types/useCase/UseCaseRulesInterface'
 /**
  * @const userCreateUseCaseRules
  * @description Defines the validation rules for the UserCreateUseCase.
+ * Validates user creation data without organizational context (no organizationId or roleId).
  */
 export const userCreateUseCaseRules: UseCaseRules = {
 	// Rules to validate `job.data` (payload)
@@ -24,13 +25,6 @@ export const userCreateUseCaseRules: UseCaseRules = {
 		},
 		password: {
 			type: 'password'
-		},
-		organizationId: {
-			type: 'string',
-			optional: true
-		},
-		roleId: {
-			type: 'uuid'
 		},
 		active: {
 			type: 'boolean',

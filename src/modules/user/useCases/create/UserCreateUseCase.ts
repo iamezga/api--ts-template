@@ -8,9 +8,10 @@ import { UserCreateJobInterface } from './UserCreateJobInterface'
 
 /**
  * @class UserCreateUseCase
- * @description Handles the creation of a new user in the system.
- * It ensures the email is unique, the role exists, hashes the password,
- * and saves the user through the UserRepository.
+ * @description Handles the creation of a new user in the system without organizational context.
+ * It ensures the email is unique, hashes the password, and saves the user through the UserRepository.
+ * This use case creates a standalone user that can later be invited to organizations or create their own.
+ * Use this for admin user creation or when the user will be assigned to an organization later.
  * @permission user.create
  */
 export class UserCreateUseCase extends UseCase<UserCreateJobInterface> {
@@ -22,7 +23,7 @@ export class UserCreateUseCase extends UseCase<UserCreateJobInterface> {
 
 	/**
 	 * Provides the validation schema and data for the `user.create` permission check.
-	 * It dynamically generates the schema based on the permission config,
+	 * It dynamically generates the schema based on the permission config.
 	 * @param {JobInterface} job - The job object containing the user context and request metadata.
 	 * @param {DependencyContainer} container - The application's dependency container.
 	 * @returns {Promise<UseCasePermissionValidationData>} A promise that resolves to the schema and data for validation.
@@ -35,10 +36,10 @@ export class UserCreateUseCase extends UseCase<UserCreateJobInterface> {
 	}
 
 	/**
-	 * Executes the business logic for creating a new user.
+	 * Executes the business logic for creating a new user without organizational context.
 	 * @param {UserCreateJobInterface} job - The Job object containing the new user's data.
 	 * @returns {Promise<UseCaseResponseInterface<User>>} A promise that resolves to the created user entity.
-	 * @throws {BadRequestError} If the email is already in use or the roleId is invalid.
+	 * @throws {BadRequestError} If the email is already in use.
 	 * @throws {Error} For unexpected internal errors during user creation.
 	 */
 	public async run(
@@ -46,15 +47,13 @@ export class UserCreateUseCase extends UseCase<UserCreateJobInterface> {
 	): Promise<UseCaseResponseInterface<User>> {
 		const { email, password, ...rest } = job.getData()
 
-		// The context for validation is the organization of the user being created,
-		// or the organization of the user making the request if not specified.
-
-		// Check if email is already in use within the organization
+		// Check if email is already in use globally
 		const existingUser = await this.container.repositoryManager
 			.get('user')
 			.findByEmail(email)
-		if (!existingUser) {
-			// to throw a validation error with details about the field and issue
+		if (existingUser) {
+			job.logger.warn(`User creation failed: email ${email} already in use`)
+			throw new Error('Email already in use')
 		}
 
 		// Hash password
@@ -65,10 +64,11 @@ export class UserCreateUseCase extends UseCase<UserCreateJobInterface> {
 			...rest,
 			email,
 			passwordHash,
-			active: rest.active ?? true, // Default to active if not provided
+			status: rest.active ? 'active' : 'pending',
 			config: rest.config ?? {} // Default to empty object if not provided
 		}
-		//  Create user
+
+		// Create user
 		const createdUser = await this.container.repositoryManager
 			.get('user')
 			.create(newUserData)
