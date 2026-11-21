@@ -16,6 +16,7 @@ export interface Services {
 	emailService: EmailServiceInterface
 }
 export interface Libs {
+	crypto: typeof import('crypto')
 	dayjs: Dayjs
 	argon2: Argon2
 	jwt: JWT

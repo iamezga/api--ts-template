@@ -21,6 +21,7 @@ import { validator } from '@/services/validationService'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { utils } from '@/utils'
 import * as argon2 from 'argon2'
+import * as crypto from 'crypto'
 import jwt from 'jsonwebtoken'
 import ms from 'ms'
 import { queueManager } from '../infrastructure/queueManager'
@@ -58,7 +59,7 @@ export const getContainer = (): DependencyContainer => {
 		logger,
 		databaseManager: databaseManager,
 		utils,
-		libs: { argon2, jwt, ms, dayjs }
+		libs: { argon2, jwt, ms, dayjs, crypto }
 	}
 
 	// Step 2: Register the base container with repository manager
@@ -90,7 +91,7 @@ export const getContainer = (): DependencyContainer => {
 		repositoryManager,
 		utils,
 		services,
-		libs: { argon2, jwt, ms, dayjs }
+		libs: { argon2, jwt, ms, dayjs, crypto }
 	}
 
 	return dependencyContainer
@@ -114,7 +115,7 @@ const buildEmailService = (): EmailService => {
 						from: emailConfig.nodemailer.from
 					} as NodemailerConfig,
 					baseLogger.child({ provider: 'nodemailer' })
-			  )
+				)
 			: new LogEmailProvider(baseLogger.child({ provider: 'log' }))
 
 	const registry = new InMemoryEmailTemplateRegistry()
