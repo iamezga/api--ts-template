@@ -14,6 +14,20 @@ router.post(
 	useCaseMiddleware('AuthLoginUseCase')
 )
 router.post(
+	'/signup',
+	requestPayloadMiddleware(),
+	rateLimiterMiddleware(3, 60, 300), // max 3 requests per 60 seconds with a block of 5mins if exceeded
+	validationMiddleware('authSignupUseCaseRules'),
+	useCaseMiddleware('AuthSignupUseCase')
+)
+router.post(
+	'/verify-email',
+	requestPayloadMiddleware(),
+	rateLimiterMiddleware(10, 60, 300), // max 10 requests per 60 seconds with a block of 5mins if exceeded
+	validationMiddleware('authVerifyEmailUseCaseRules'),
+	useCaseMiddleware('AuthVerifyEmailUseCase')
+)
+router.post(
 	'/password-recovery/request',
 	requestPayloadMiddleware(),
 	rateLimiterMiddleware(3, 60, 300), // max 3 requests per 60 seconds with a block of 5mins if exceeded

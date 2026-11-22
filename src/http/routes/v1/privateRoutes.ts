@@ -4,6 +4,7 @@ import { rateLimiterMiddleware } from '@/http/middlewares/rateLimiterMiddleware'
 import { Router } from 'express'
 import { authPrivateRoutes } from './auth'
 import { membershipPrivateRoutes } from './membership'
+import { organizationPrivateRoutes } from './organization'
 import { userPrivateRoutes } from './user'
 
 const router = Router()
@@ -25,5 +26,6 @@ router.use(
 router.use('/auth', authPrivateRoutes)
 router.use('/user', userPrivateRoutes)
 router.use('/membership', membershipPrivateRoutes)
+router.use('/organization', organizationPrivateRoutes)
 
 export { router as privateRoutes }
