@@ -1,0 +1,581 @@
+import { Logger } from 'pino'
+import { vi } from 'vitest'
+import { DependencyContainer } from '../../../../types/core/dependencyContainer'
+import { Organization } from '../../entities/Organization'
+import { OrganizationCreateJobInterface } from './OrganizationCreateJobInterface'
+import { OrganizationCreateUseCase } from './OrganizationCreateUseCase'
+
+describe('OrganizationCreateUseCase', () => {
+	const organizationRepo = {
+		findBySlug: vi.fn(),
+		create: vi.fn()
+	}
+
+	const logger = {
+		info: vi.fn(),
+		warn: vi.fn(),
+		error: vi.fn()
+	} as unknown as Logger
+
+	const makeContainer = (): DependencyContainer =>
+		({
+			repositoryManager: {
+				get: (name: string) => {
+					if (name === 'organization') return organizationRepo
+					throw new Error(`Repo ${name} not mocked`)
+				}
+			},
+			logger
+		}) as unknown as DependencyContainer
+
+	const makeJob = (
+		data: Record<string, unknown>
+	): OrganizationCreateJobInterface =>
+		({
+			getData: () => data,
+			logger,
+			getAttempts: () => 1,
+			getUser: () => ({
+				id: 'user-123',
+				email: 'user@example.com',
+				name: 'Test User',
+				membership: {
+					permissions: {
+						'organization.create': true,
+						'organization.read': true
+					}
+				}
+			})
+		}) as unknown as OrganizationCreateJobInterface
+
+	const mockOrganization: Organization = {
+		id: 'org-123',
+		name: 'Acme Corporation',
+		slug: 'acme-corporation',
+		email: 'info@acme.com',
+		phone: '+1234567890',
+		address: '123 Main St, City, State',
+		timezone: 'America/New_York',
+		scope: 'TENANT',
+		config: {},
+		organizationType: 'medium',
+		planType: 'pro',
+		createdAt: new Date('2024-01-01'),
+		updatedAt: new Date('2024-01-01'),
+		deletedAt: null
+	}
+
+	beforeEach(() => {
+		vi.clearAllMocks()
+	})
+
+	it('should have organization.create permission', () => {
+		expect(OrganizationCreateUseCase.permission).toBe('organization.create')
+	})
+
+	it('should provide permission validation data', async () => {
+		const mockUser = {
+			id: 'user-123',
+			email: 'user@example.com',
+			name: 'Test User',
+			membership: {
+				permissions: {
+					'organization.create': true,
+					'organization.read': true
+				}
+			}
+		}
+
+		const job = {
+			getUser: () => mockUser
+		} as unknown as OrganizationCreateJobInterface
+
+		const result = await OrganizationCreateUseCase.getPermissionValidationData(
+			job,
+			{} as unknown as DependencyContainer
+		)
+
+		expect(result).toHaveProperty('schema')
+		expect(result).toHaveProperty('data')
+		expect(result.schema).toHaveProperty('permission')
+		expect(result.data).toEqual({ permission: 'organization.create' })
+	})
+
+	it('should create organization with provided name and auto-generate slug', async () => {
+		const container = makeContainer()
+		const useCase = new OrganizationCreateUseCase(container)
+
+		organizationRepo.findBySlug.mockResolvedValue(null)
+		organizationRepo.create.mockResolvedValue(mockOrganization)
+
+		const job = makeJob({
+			name: 'Acme Corporation',
+			email: 'info@acme.com',
+			phone: '+1234567890',
+			address: '123 Main St, City, State',
+			timezone: 'America/New_York',
+			organizationType: 'medium',
+			planType: 'pro'
+		})
+
+		const result = await useCase.run(job)
+
+		expect(organizationRepo.findBySlug).toHaveBeenCalledWith('acme-corporation')
+		expect(organizationRepo.create).toHaveBeenCalledWith(
+			expect.objectContaining({
+				name: 'Acme Corporation',
+				slug: 'acme-corporation',
+				email: 'info@acme.com',
+				phone: '+1234567890',
+				address: '123 Main St, City, State',
+				timezone: 'America/New_York',
+				organizationType: 'medium',
+				planType: 'pro'
+			})
+		)
+
+		expect(result.data).toEqual(mockOrganization)
+		expect(result.metadata?.message).toBe('Organization created successfully.')
+		expect(result.metadata?.attempts).toBe(1)
+	})
+
+	it('should use provided slug if available', async () => {
+		const container = makeContainer()
+		const useCase = new OrganizationCreateUseCase(container)
+
+		organizationRepo.findBySlug.mockResolvedValue(null)
+		organizationRepo.create.mockResolvedValue({
+			...mockOrganization,
+			slug: 'my-custom-slug'
+		})
+
+		const job = makeJob({
+			name: 'Acme Corporation',
+			slug: 'my-custom-slug'
+		})
+
+		await useCase.run(job)
+
+		expect(organizationRepo.findBySlug).toHaveBeenCalledWith('my-custom-slug')
+		expect(organizationRepo.create).toHaveBeenCalledWith(
+			expect.objectContaining({
+				slug: 'my-custom-slug'
+			})
+		)
+	})
+
+	it('should throw error if slug already exists', async () => {
+		const container = makeContainer()
+		const useCase = new OrganizationCreateUseCase(container)
+
+		organizationRepo.findBySlug.mockResolvedValue(mockOrganization)
+
+		const job = makeJob({
+			name: 'Acme Corporation'
+		})
+
+		await expect(useCase.run(job)).rejects.toThrow(
+			'Organization slug already in use'
+		)
+
+		expect(logger.warn).toHaveBeenCalled()
+		expect(organizationRepo.create).not.toHaveBeenCalled()
+	})
+
+	it('should throw error if provided slug already exists', async () => {
+		const container = makeContainer()
+		const useCase = new OrganizationCreateUseCase(container)
+
+		organizationRepo.findBySlug.mockResolvedValue(mockOrganization)
+
+		const job = makeJob({
+			name: 'Different Corp',
+			slug: 'acme-corporation'
+		})
+
+		await expect(useCase.run(job)).rejects.toThrow(
+			'Organization slug already in use'
+		)
+
+		expect(organizationRepo.create).not.toHaveBeenCalled()
+	})
+
+	it('should set default timezone to UTC when not provided', async () => {
+		const container = makeContainer()
+		const useCase = new OrganizationCreateUseCase(container)
+
+		organizationRepo.findBySlug.mockResolvedValue(null)
+		organizationRepo.create.mockResolvedValue({
+			...mockOrganization,
+			timezone: 'UTC'
+		})
+
+		const job = makeJob({
+			name: 'Test Organization'
+		})
+
+		await useCase.run(job)
+
+		expect(organizationRepo.create).toHaveBeenCalledWith(
+			expect.objectContaining({
+				timezone: 'UTC'
+			})
+		)
+	})
+
+	it('should set scope to TENANT', async () => {
+		const container = makeContainer()
+		const useCase = new OrganizationCreateUseCase(container)
+
+		organizationRepo.findBySlug.mockResolvedValue(null)
+		organizationRepo.create.mockResolvedValue(mockOrganization)
+
+		const job = makeJob({
+			name: 'Test Organization'
+		})
+
+		await useCase.run(job)
+
+		expect(organizationRepo.create).toHaveBeenCalledWith(
+			expect.objectContaining({
+				scope: 'TENANT'
+			})
+		)
+	})
+
+	it('should set null for optional email, phone, address when not provided', async () => {
+		const container = makeContainer()
+		const useCase = new OrganizationCreateUseCase(container)
+
+		organizationRepo.findBySlug.mockResolvedValue(null)
+		organizationRepo.create.mockResolvedValue({
+			...mockOrganization,
+			email: null,
+			phone: null,
+			address: null
+		})
+
+		const job = makeJob({
+			name: 'Test Organization'
+		})
+
+		await useCase.run(job)
+
+		expect(organizationRepo.create).toHaveBeenCalledWith(
+			expect.objectContaining({
+				email: null,
+				phone: null,
+				address: null
+			})
+		)
+	})
+
+	it('should set default empty config when not provided', async () => {
+		const container = makeContainer()
+		const useCase = new OrganizationCreateUseCase(container)
+
+		organizationRepo.findBySlug.mockResolvedValue(null)
+		organizationRepo.create.mockResolvedValue({
+			...mockOrganization,
+			config: {}
+		})
+
+		const job = makeJob({
+			name: 'Test Organization'
+		})
+
+		await useCase.run(job)
+
+		expect(organizationRepo.create).toHaveBeenCalledWith(
+			expect.objectContaining({
+				config: {}
+			})
+		)
+	})
+
+	it('should preserve provided config object', async () => {
+		const container = makeContainer()
+		const useCase = new OrganizationCreateUseCase(container)
+
+		const customConfig = { theme: 'dark', language: 'es' }
+
+		organizationRepo.findBySlug.mockResolvedValue(null)
+		organizationRepo.create.mockResolvedValue({
+			...mockOrganization,
+			config: customConfig
+		})
+
+		const job = makeJob({
+			name: 'Test Organization',
+			config: customConfig
+		})
+
+		await useCase.run(job)
+
+		expect(organizationRepo.create).toHaveBeenCalledWith(
+			expect.objectContaining({
+				config: customConfig
+			})
+		)
+	})
+
+	it('should log successful organization creation', async () => {
+		const container = makeContainer()
+		const useCase = new OrganizationCreateUseCase(container)
+
+		organizationRepo.findBySlug.mockResolvedValue(null)
+		organizationRepo.create.mockResolvedValue(mockOrganization)
+
+		const job = makeJob({
+			name: 'Acme Corporation'
+		})
+
+		await useCase.run(job)
+
+		expect(logger.info).toHaveBeenCalledWith(
+			'Organization Acme Corporation (acme-corporation) created successfully.'
+		)
+	})
+
+	describe('slug generation', () => {
+		it('should convert to lowercase', async () => {
+			const container = makeContainer()
+			const useCase = new OrganizationCreateUseCase(container)
+
+			organizationRepo.findBySlug.mockResolvedValue(null)
+			organizationRepo.create.mockResolvedValue({
+				...mockOrganization,
+				slug: 'test-organization'
+			})
+
+			const job = makeJob({
+				name: 'TEST ORGANIZATION'
+			})
+
+			await useCase.run(job)
+
+			expect(organizationRepo.findBySlug).toHaveBeenCalledWith(
+				'test-organization'
+			)
+		})
+
+		it('should replace spaces with hyphens', async () => {
+			const container = makeContainer()
+			const useCase = new OrganizationCreateUseCase(container)
+
+			organizationRepo.findBySlug.mockResolvedValue(null)
+			organizationRepo.create.mockResolvedValue({
+				...mockOrganization,
+				slug: 'my-awesome-company'
+			})
+
+			const job = makeJob({
+				name: 'My Awesome Company'
+			})
+
+			await useCase.run(job)
+
+			expect(organizationRepo.findBySlug).toHaveBeenCalledWith(
+				'my-awesome-company'
+			)
+		})
+
+		it('should remove special characters', async () => {
+			const container = makeContainer()
+			const useCase = new OrganizationCreateUseCase(container)
+
+			organizationRepo.findBySlug.mockResolvedValue(null)
+			organizationRepo.create.mockResolvedValue({
+				...mockOrganization,
+				slug: 'acme-corporation-inc'
+			})
+
+			const job = makeJob({
+				name: 'Acme & Corporation, Inc.'
+			})
+
+			await useCase.run(job)
+
+			expect(organizationRepo.findBySlug).toHaveBeenCalledWith(
+				'acme-corporation-inc'
+			)
+		})
+
+		it('should trim leading and trailing hyphens', async () => {
+			const container = makeContainer()
+			const useCase = new OrganizationCreateUseCase(container)
+
+			organizationRepo.findBySlug.mockResolvedValue(null)
+			organizationRepo.create.mockResolvedValue({
+				...mockOrganization,
+				slug: 'my-org'
+			})
+
+			const job = makeJob({
+				name: '---My Org---'
+			})
+
+			await useCase.run(job)
+
+			expect(organizationRepo.findBySlug).toHaveBeenCalledWith('my-org')
+		})
+
+		it('should handle underscores by converting to hyphens', async () => {
+			const container = makeContainer()
+			const useCase = new OrganizationCreateUseCase(container)
+
+			organizationRepo.findBySlug.mockResolvedValue(null)
+			organizationRepo.create.mockResolvedValue({
+				...mockOrganization,
+				slug: 'my-org-name'
+			})
+
+			const job = makeJob({
+				name: 'My_Org_Name'
+			})
+
+			await useCase.run(job)
+
+			expect(organizationRepo.findBySlug).toHaveBeenCalledWith('my-org-name')
+		})
+
+		it('should handle multiple consecutive hyphens', async () => {
+			const container = makeContainer()
+			const useCase = new OrganizationCreateUseCase(container)
+
+			organizationRepo.findBySlug.mockResolvedValue(null)
+			organizationRepo.create.mockResolvedValue({
+				...mockOrganization,
+				slug: 'my-org-name'
+			})
+
+			const job = makeJob({
+				name: 'My    Org    Name'
+			})
+
+			await useCase.run(job)
+
+			expect(organizationRepo.findBySlug).toHaveBeenCalledWith('my-org-name')
+		})
+
+		it('should handle names with numbers', async () => {
+			const container = makeContainer()
+			const useCase = new OrganizationCreateUseCase(container)
+
+			organizationRepo.findBySlug.mockResolvedValue(null)
+			organizationRepo.create.mockResolvedValue({
+				...mockOrganization,
+				slug: 'company-123-inc'
+			})
+
+			const job = makeJob({
+				name: 'Company 123 Inc'
+			})
+
+			await useCase.run(job)
+
+			expect(organizationRepo.findBySlug).toHaveBeenCalledWith(
+				'company-123-inc'
+			)
+		})
+
+		it('should handle empty slug after removing special characters', async () => {
+			const container = makeContainer()
+			const useCase = new OrganizationCreateUseCase(container)
+
+			organizationRepo.findBySlug.mockResolvedValue(null)
+			organizationRepo.create.mockResolvedValue({
+				...mockOrganization,
+				slug: ''
+			})
+
+			const job = makeJob({
+				name: '!@#$%^&*()'
+			})
+
+			await useCase.run(job)
+
+			expect(organizationRepo.findBySlug).toHaveBeenCalledWith('')
+		})
+	})
+
+	it('should support all organization types', async () => {
+		const container = makeContainer()
+		const useCase = new OrganizationCreateUseCase(container)
+
+		const types = ['personal', 'small', 'medium', 'enterprise']
+
+		for (const type of types) {
+			organizationRepo.findBySlug.mockResolvedValue(null)
+			organizationRepo.create.mockResolvedValue({
+				...mockOrganization,
+				organizationType: type
+			})
+
+			const job = makeJob({
+				name: 'Test Org',
+				organizationType: type
+			})
+
+			await useCase.run(job)
+
+			expect(organizationRepo.create).toHaveBeenCalledWith(
+				expect.objectContaining({
+					organizationType: type
+				})
+			)
+
+			vi.clearAllMocks()
+		}
+	})
+
+	it('should support all plan types', async () => {
+		const container = makeContainer()
+		const useCase = new OrganizationCreateUseCase(container)
+
+		const plans = ['free', 'starter', 'pro', 'enterprise']
+
+		for (const plan of plans) {
+			organizationRepo.findBySlug.mockResolvedValue(null)
+			organizationRepo.create.mockResolvedValue({
+				...mockOrganization,
+				planType: plan
+			})
+
+			const job = makeJob({
+				name: 'Test Org',
+				planType: plan
+			})
+
+			await useCase.run(job)
+
+			expect(organizationRepo.create).toHaveBeenCalledWith(
+				expect.objectContaining({
+					planType: plan
+				})
+			)
+
+			vi.clearAllMocks()
+		}
+	})
+
+	it('should return proper response structure', async () => {
+		const container = makeContainer()
+		const useCase = new OrganizationCreateUseCase(container)
+
+		organizationRepo.findBySlug.mockResolvedValue(null)
+		organizationRepo.create.mockResolvedValue(mockOrganization)
+
+		const job = makeJob({
+			name: 'Test Organization'
+		})
+
+		const result = await useCase.run(job)
+
+		expect(result).toHaveProperty('data')
+		expect(result).toHaveProperty('metadata')
+		expect(result.metadata).toHaveProperty('attempts')
+		expect(result.metadata).toHaveProperty('message')
+		expect(result.data).toEqual(mockOrganization)
+	})
+})
