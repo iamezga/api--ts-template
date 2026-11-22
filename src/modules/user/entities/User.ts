@@ -84,6 +84,7 @@ export interface UserCreateInput {
 	passwordHash: string
 	status?: string
 	config?: Record<string, unknown>
+	emailVerifiedAt?: Date | null
 }
 /**
  * @interface UserUpdateInput
@@ -97,6 +98,7 @@ export interface UserUpdateInput {
 	status?: string
 	lastLogin?: Date | null
 	config?: Record<string, unknown>
+	emailVerifiedAt?: Date | null
 	deletedAt?: Date | null
 }
 
