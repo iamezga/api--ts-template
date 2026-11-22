@@ -1,13 +1,14 @@
 import { AppError, HttpStatusCode, NotFoundError } from '@/errors'
-import {
-	MembershipCreateInput,
-	MembershipUpdateInput
-} from '@/generated/prisma/models'
+import { Prisma } from '@/generated/prisma/client'
 import { DatabaseClientsMap } from '@/infrastructure/databaseManager'
 import { Permission } from '@/modules/permission/entities/Permission'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { Logger } from 'pino'
-import { Membership } from '../entities/Membership'
+import {
+	Membership,
+	MembershipCreateInput,
+	MembershipUpdateInput
+} from '../entities/Membership'
 import { MembershipRepositoryInterface } from '../entities/MembershipRepositoryInterface'
 
 export class MembershipRepository implements MembershipRepositoryInterface {
@@ -34,7 +35,28 @@ export class MembershipRepository implements MembershipRepositoryInterface {
 
 	async create(data: MembershipCreateInput): Promise<Membership> {
 		const membership = await this.db.membership.create({
-			data
+			data: {
+				...data,
+				user: {
+					connect: {
+						id: data.userId
+					}
+				},
+				organization: {
+					connect: {
+						id: data.organizationId
+					}
+				},
+				role: {
+					connect: {
+						id: data.roleId
+					}
+				},
+				config:
+					data.config !== undefined
+						? (data.config as Prisma.InputJsonValue)
+						: undefined
+			} as Prisma.MembershipCreateInput
 		})
 
 		return membership as unknown as Membership

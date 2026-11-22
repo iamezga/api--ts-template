@@ -16,3 +16,23 @@ export interface Membership {
 	updatedAt: Date
 	deletedAt: Date | null
 }
+
+export interface MembershipCreateInput {
+	organizationId: string
+	userId: string
+	roleId: string
+	status: string
+	isOwner: boolean
+	config?: Record<string, unknown>
+	invitedAt: Date | null
+	joinedAt: Date | null
+}
+
+export interface MembershipUpdateInput {
+	roleId?: string
+	status?: string
+	isOwner?: boolean
+	config?: Record<string, unknown>
+	invitedAt?: Date | null
+	joinedAt?: Date | null
+}

@@ -1,10 +1,10 @@
-import {
-	MembershipCreateInput,
-	MembershipUpdateInput
-} from '@/generated/prisma/models'
 import { Permission } from '@/modules/permission/entities/Permission'
 import { RepositoryInterface } from '@/types/repository/RepositoryInterface'
-import { Membership } from './Membership'
+import {
+	Membership,
+	MembershipCreateInput,
+	MembershipUpdateInput
+} from './Membership'
 
 export interface MembershipRepositoryInterface extends RepositoryInterface<
 	Membership,

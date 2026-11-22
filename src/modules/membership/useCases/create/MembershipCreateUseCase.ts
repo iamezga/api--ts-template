@@ -1,0 +1,126 @@
+import { UseCase } from '@/lib/UseCase'
+import { DependencyContainer } from '@/types/core/dependencyContainer'
+import { JobInterface } from '@/types/job/JobInterface'
+import { UseCasePermissionValidationData } from '@/types/useCase/UseCasePermissionValidationData'
+import { UseCaseResponseInterface } from '@/types/useCase/UseCaseResponseInterface'
+import { Membership } from '../../entities/Membership'
+import { MembershipCreateJobInterface } from './MembershipCreateJobInterface'
+
+/**
+ * @class MembershipCreateUseCase
+ * @description Handles the creation of a new membership connecting a user to an organization.
+ * Supports both self-assignment (for organization owners creating their own membership) and
+ * admin invitations (for adding users to existing organizations).
+ * Validates that user, organization, and role exist before creating the membership.
+ * @permission membership.create
+ */
+export class MembershipCreateUseCase extends UseCase<MembershipCreateJobInterface> {
+	static readonly permission: string = 'membership.create'
+
+	constructor(container: DependencyContainer) {
+		super(container)
+	}
+
+	/**
+	 * Provides the validation schema and data for the `membership.create` permission check.
+	 * @param {JobInterface} job - The job object containing the user context and request metadata.
+	 * @param {DependencyContainer} container - The application's dependency container.
+	 * @returns {Promise<UseCasePermissionValidationData>} A promise that resolves to the schema and data for validation.
+	 */
+	static async getPermissionValidationData(
+		job: JobInterface,
+		_container: DependencyContainer
+	): Promise<UseCasePermissionValidationData> {
+		return this.buildPermissionSchema(this.permission, job)
+	}
+
+	/**
+	 * Executes the business logic for creating a new membership.
+	 * Validates that user, organization, and role exist, then creates the membership.
+	 * @param {MembershipCreateJobInterface} job - The Job object containing the membership data.
+	 * @returns {Promise<UseCaseResponseInterface<Membership>>} A promise that resolves to the created membership entity.
+	 * @throws {Error} If user, organization, or role is not found, or if membership already exists.
+	 */
+	public async run(
+		job: MembershipCreateJobInterface
+	): Promise<UseCaseResponseInterface<Membership>> {
+		const { userId, organizationId, roleId, isOwner, status, config } =
+			job.getData()
+
+		// Validate that user exists
+		const user = await this.container.repositoryManager.get('user').findById(userId)
+		if (!user) {
+			job.logger.warn(`Membership creation failed: user ${userId} not found`)
+			throw new Error('User not found')
+		}
+
+		// Validate that organization exists
+		const organization = await this.container.repositoryManager
+			.get('organization')
+			.findById(organizationId)
+		if (!organization) {
+			job.logger.warn(
+				`Membership creation failed: organization ${organizationId} not found`
+			)
+			throw new Error('Organization not found')
+		}
+
+		// Validate that role exists in the organization
+		const role = await this.container.repositoryManager.get('role').findById(roleId)
+		if (!role) {
+			job.logger.warn(`Membership creation failed: role ${roleId} not found`)
+			throw new Error('Role not found')
+		}
+
+		// Check if role belongs to the organization
+		if (role.organizationId !== organizationId) {
+			job.logger.warn(
+				`Membership creation failed: role ${roleId} does not belong to organization ${organizationId}`
+			)
+			throw new Error('Role does not belong to this organization')
+		}
+
+		// Check if membership already exists
+		const existingMemberships = await this.container.repositoryManager
+			.get('membership')
+			.findAllByUser(userId)
+		const existingMembership = existingMemberships.find(
+			m => m.organization.id === organizationId
+		)
+		if (existingMembership) {
+			job.logger.warn(
+				`Membership creation failed: user ${userId} already has membership in organization ${organizationId}`
+			)
+			throw new Error('User already has a membership in this organization')
+		}
+
+		// Prepare membership data
+		const membershipData = {
+			userId,
+			organizationId,
+			roleId,
+			isOwner: isOwner || false,
+			status: status || 'pending',
+			config: config || {},
+			invitedAt: isOwner ? new Date() : null,
+			joinedAt: status === 'active' ? new Date() : null
+		}
+
+		// Create membership
+		const createdMembership = await this.container.repositoryManager
+			.get('membership')
+			.create(membershipData)
+
+		job.logger.info(
+			`Membership created: user ${userId} -> organization ${organizationId} with role ${roleId}`
+		)
+
+		return {
+			data: createdMembership,
+			metadata: {
+				attempts: job.getAttempts(),
+				message: 'Membership created successfully.'
+			}
+		}
+	}
+}
