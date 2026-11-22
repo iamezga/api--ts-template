@@ -14,6 +14,8 @@ export interface Organization {
 	timezone: string
 	scope: 'TENANT' | 'SYSTEM'
 	config: Record<string, unknown>
+	organizationType?: string | null // "personal", "small", "medium", "enterprise"
+	planType?: string | null // "free", "starter", "pro", "enterprise"
 	createdAt: Date
 	updatedAt: Date
 	deletedAt: Date | null
@@ -37,12 +39,14 @@ export interface OrganizationBasicInfo {
  */
 export interface OrganizationCreateInput {
 	name: string
-	slug: string
+	slug?: string
 	email?: string | null
 	phone?: string | null
 	address?: string | null
 	timezone?: string
 	config?: Record<string, unknown>
+	organizationType?: string | null // "personal", "small", "medium", "enterprise"
+	planType?: string | null // "free", "starter", "pro", "enterprise"
 }
 
 /**
