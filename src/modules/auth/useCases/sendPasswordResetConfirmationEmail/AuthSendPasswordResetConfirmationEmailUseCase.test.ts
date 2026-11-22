@@ -1,5 +1,7 @@
+import { Logger } from 'pino'
 import { vi } from 'vitest'
 import type { DependencyContainer } from '../../../../types/core/dependencyContainer'
+import { AuthSendPasswordResetConfirmationEmailJobInterface } from './AuthSendPasswordResetConfirmationEmailJobInterface'
 import { AuthSendPasswordResetConfirmationEmailUseCase } from './AuthSendPasswordResetConfirmationEmailUseCase'
 
 describe('AuthSendPasswordResetConfirmationEmailUseCase', () => {
@@ -11,29 +13,47 @@ describe('AuthSendPasswordResetConfirmationEmailUseCase', () => {
 	let mockConfig: {
 		get: ReturnType<typeof vi.fn>
 	}
-	let mockJob: {
-		getData: ReturnType<typeof vi.fn>
-		logger: {
-			info: ReturnType<typeof vi.fn>
-			error: ReturnType<typeof vi.fn>
-			warn: ReturnType<typeof vi.fn>
-			debug: ReturnType<typeof vi.fn>
-		}
-	}
-	let mockLogger: {
-		info: ReturnType<typeof vi.fn>
-		error: ReturnType<typeof vi.fn>
-		warn: ReturnType<typeof vi.fn>
-		debug: ReturnType<typeof vi.fn>
-	}
 
+	let mockLogger = {
+		info: vi.fn(),
+		warn: vi.fn(),
+		error: vi.fn()
+	} as unknown as Logger
+
+	const makeJob = (
+		data: Record<string, unknown>
+	): AuthSendPasswordResetConfirmationEmailJobInterface =>
+		({
+			getData: () => data,
+			logger: mockLogger,
+			getAttempts: () => 1,
+			getUser: () => ({
+				id: 'user-123',
+				email: 'user@example.com',
+				name: 'Test User',
+				membership: {
+					permissions: {
+						'membership.create': true,
+						'membership.read': true
+					}
+				}
+			})
+		}) as unknown as AuthSendPasswordResetConfirmationEmailJobInterface
+	let mockJob = makeJob({
+		email: '[email protected]',
+		name: 'Test User'
+	})
 	beforeEach(() => {
 		mockLogger = {
 			info: vi.fn(),
-			error: vi.fn(),
 			warn: vi.fn(),
-			debug: vi.fn()
-		}
+			error: vi.fn()
+		} as unknown as Logger
+
+		mockJob = makeJob({
+			email: '[email protected]',
+			name: 'Test User'
+		})
 
 		mockEmailService = {
 			send: vi.fn().mockResolvedValue(undefined)
@@ -49,11 +69,6 @@ describe('AuthSendPasswordResetConfirmationEmailUseCase', () => {
 			})
 		}
 
-		mockJob = {
-			getData: vi.fn(),
-			logger: mockLogger
-		}
-
 		mockContainer = {
 			services: {
 				emailService: mockEmailService
@@ -64,88 +79,86 @@ describe('AuthSendPasswordResetConfirmationEmailUseCase', () => {
 		useCase = new AuthSendPasswordResetConfirmationEmailUseCase(mockContainer)
 	})
 
-	describe('run', () => {
-		it('should send password reset confirmation email with correct template data', async () => {
-			mockJob.getData.mockReturnValue({
-				email: '[email protected]',
-				name: 'John Doe'
-			})
-
-			const result = await useCase.run(mockJob)
-
-			expect(mockEmailService.send).toHaveBeenCalledTimes(1)
-			expect(mockEmailService.send).toHaveBeenCalledWith({
-				to: '[email protected]',
-				templateId: 'password-reset-confirmation',
-				templateData: {
-					name: 'John Doe',
-					appName: 'TestApp',
-					supportEmail: '[email protected]'
-				}
-			})
-
-			expect(result).toEqual({
-				data: {
-					sent: true
-				},
-				metadata: {
-					message:
-						'Password reset confirmation email dispatched to [email protected].'
-				}
-			})
+	it('should send password reset confirmation email with correct template data', async () => {
+		const mockJob = makeJob({
+			email: '[email protected]',
+			name: 'John Doe'
 		})
 
-		it('should handle email service errors', async () => {
-			const emailError = new Error('SMTP server unavailable')
-			mockEmailService.send.mockRejectedValue(emailError)
+		const result = await useCase.run(mockJob)
 
-			mockJob.getData.mockReturnValue({
-				email: '[email protected]',
-				name: 'Jane Smith'
-			})
-
-			await expect(useCase.run(mockJob)).rejects.toThrow(
-				'SMTP server unavailable'
-			)
-
-			expect(mockEmailService.send).toHaveBeenCalledTimes(1)
+		expect(mockEmailService.send).toHaveBeenCalledTimes(1)
+		expect(mockEmailService.send).toHaveBeenCalledWith({
+			to: '[email protected]',
+			templateId: 'password-reset-confirmation',
+			templateData: {
+				name: 'John Doe',
+				appName: 'TestApp',
+				supportEmail: '[email protected]'
+			}
 		})
 
-		it('should retrieve config values correctly', async () => {
-			mockJob.getData.mockReturnValue({
-				email: '[email protected]',
-				name: 'Test User'
-			})
+		expect(result).toEqual({
+			data: {
+				sent: true
+			},
+			metadata: {
+				message:
+					'Password reset confirmation email dispatched to [email protected].'
+			}
+		})
+	})
 
-			await useCase.run(mockJob)
+	it('should handle email service errors', async () => {
+		const emailError = new Error('SMTP server unavailable')
+		mockEmailService.send.mockRejectedValue(emailError)
 
-			expect(mockConfig.get).toHaveBeenCalledWith('appName')
-			expect(mockConfig.get).toHaveBeenCalledWith('email.supportEmail')
+		mockJob = makeJob({
+			email: '[email protected]',
+			name: 'Jane Smith'
 		})
 
-		it('should pass email and name to template data', async () => {
-			mockJob.getData.mockReturnValue({
-				email: '[email protected]',
-				name: 'Another User'
-			})
+		await expect(useCase.run(mockJob)).rejects.toThrow(
+			'SMTP server unavailable'
+		)
 
-			await useCase.run(mockJob)
+		expect(mockEmailService.send).toHaveBeenCalledTimes(1)
+	})
 
-			const sendCall = mockEmailService.send.mock.calls[0][0]
-			expect(sendCall.to).toBe('[email protected]')
-			expect(sendCall.templateData.name).toBe('Another User')
+	it('should retrieve config values correctly', async () => {
+		mockJob = makeJob({
+			email: '[email protected]',
+			name: 'Test User'
 		})
 
-		it('should use password-reset-confirmation template', async () => {
-			mockJob.getData.mockReturnValue({
-				email: '[email protected]',
-				name: 'Template Test'
-			})
+		await useCase.run(mockJob)
 
-			await useCase.run(mockJob)
+		expect(mockConfig.get).toHaveBeenCalledWith('appName')
+		expect(mockConfig.get).toHaveBeenCalledWith('email.supportEmail')
+	})
 
-			const sendCall = mockEmailService.send.mock.calls[0][0]
-			expect(sendCall.templateId).toBe('password-reset-confirmation')
+	it('should pass email and name to template data', async () => {
+		mockJob = makeJob({
+			email: '[email protected]',
+			name: 'Another User'
 		})
+
+		await useCase.run(mockJob)
+
+		const sendCall = mockEmailService.send.mock.calls[0][0]
+		expect(sendCall.to).toBe('[email protected]')
+		expect(sendCall.templateData.name).toBe('Another User')
+	})
+
+	it('should use password-reset-confirmation template', async () => {
+		mockJob = makeJob({
+			email: '[email protected]',
+			name: 'Template Test'
+		})
+
+		await useCase.run(mockJob)
+
+		const sendCall = mockEmailService.send.mock.calls[0][0]
+		expect(sendCall.templateId).toBe('password-reset-confirmation')
 	})
 })
