@@ -1,0 +1,240 @@
+import { RepositoryManager } from '@/core/repositoryManager'
+import { DatabaseManager } from '@/infrastructure/databaseManager'
+import { Job } from '@/lib/Job'
+import { DependencyContainer } from '@/types/core/dependencyContainer'
+import { Argon2 } from '@/types/libs'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { AuthSignupJobInterface } from '../..'
+import { AuthSignupUseCase } from './AuthSignupUseCase'
+
+describe('AuthSignupUseCase', () => {
+	// Create mock logger
+	const mockLogger = {
+		info: vi.fn(),
+		error: vi.fn(),
+		warn: vi.fn(),
+		debug: vi.fn(),
+		child: vi.fn(() => mockLogger)
+	}
+
+	// Create mock user repository
+	const userRepository = {
+		findByEmail: vi.fn(),
+		create: vi.fn(),
+		update: vi.fn(),
+		findById: vi.fn()
+	}
+	// Create mock verification token repository
+	const signUpVerificationTokenRepository = {
+		createToken: vi.fn(
+			async (userId: string) => `test-verification-token-${userId}`
+		)
+	}
+
+	// Create mock repository manager
+	const mockRepositoryManager = {
+		get: vi.fn((repoName: string) => {
+			if (repoName === 'signUpVerificationToken') {
+				return signUpVerificationTokenRepository
+			}
+			if (repoName === 'user') {
+				return userRepository
+			}
+			return {}
+		}),
+		getAll: vi.fn(() => ({}))
+	}
+
+	// Create mock database manager
+	const mockDatabaseManager = {
+		initialize: vi.fn(),
+		shutdown: vi.fn(),
+		get: vi.fn(),
+		getAll: vi.fn(() => ({})),
+		getInitialized: vi.fn(() => ({})),
+		getStatus: vi.fn()
+	}
+	// Create mock job service
+	const mockJobService = {
+		dispatchUseCase: vi.fn(async () => undefined),
+		dispatch: vi.fn(async () => undefined)
+	}
+
+	const makeContainer = (): DependencyContainer =>
+		({
+			logger: mockLogger,
+			repositoryManager: mockRepositoryManager as unknown as RepositoryManager,
+			databaseManager: mockDatabaseManager as unknown as DatabaseManager,
+			services: {
+				jobService: mockJobService
+			},
+			libs: {
+				argon2: {
+					hash: vi.fn(async (password: string) => `hashed_${password}`)
+				} as unknown as Argon2,
+				crypto: {
+					randomBytes: vi.fn((size: number) => Buffer.alloc(size))
+				} as unknown as typeof import('crypto')
+			} as unknown as DependencyContainer['libs']
+		}) as unknown as DependencyContainer
+	let mockContainer: DependencyContainer
+
+	beforeEach(() => {
+		// Create mock container
+
+		mockContainer = makeContainer()
+	})
+
+	afterEach(() => {
+		vi.clearAllMocks()
+	})
+
+	it('should create a new user with pending status on successful signup', async () => {
+		const container = makeContainer()
+		const useCase = new AuthSignupUseCase(container)
+
+		const job = new Job({
+			id: 'test-job-id',
+			attempts: 1,
+			logger: container.logger
+		})
+		job.setData({
+			name: 'John',
+			surname: 'Doe',
+			email: 'john.doe@example.com',
+			password: 'SecurePassword123'
+		})
+
+		// Mock repository methods
+		userRepository.findByEmail.mockResolvedValue(null)
+
+		const mockCreate = vi.fn().mockResolvedValue({
+			id: 'new-user-id',
+			email: 'john.doe@example.com',
+			status: 'pending'
+		})
+		userRepository.create.mockImplementation(mockCreate)
+
+		const result = await useCase.run(job as unknown as AuthSignupJobInterface)
+
+		expect(result.data.message).toContain('Signup successful')
+		expect(result.metadata?.status).toBe('pending')
+		expect(mockCreate).toHaveBeenCalledWith(
+			expect.objectContaining({
+				email: 'john.doe@example.com',
+				status: 'pending',
+				config: {}
+			})
+		)
+	})
+
+	it('should throw error if email is already in use', async () => {
+		const container = mockContainer
+		const useCase = new AuthSignupUseCase(container)
+
+		const job = new Job({
+			id: 'test-job-id',
+			attempts: 1,
+			logger: container.logger
+		})
+		job.setData({
+			name: 'John',
+			email: 'existing@example.com',
+			password: 'SecurePassword123'
+		})
+
+		// Mock the repository to return an existing user
+		userRepository.findByEmail.mockResolvedValue({ id: 'existing-user-id' })
+
+		await expect(
+			useCase.run(job as unknown as AuthSignupJobInterface)
+		).rejects.toThrow('Email already in use')
+	})
+
+	it('should generate verification token via repository', async () => {
+		const container = makeContainer()
+		const useCase = new AuthSignupUseCase(container)
+
+		const job = new Job({
+			id: 'test-job-id',
+			attempts: 1,
+			logger: container.logger
+		})
+		job.setData({
+			name: 'Jane',
+			email: 'jane@example.com',
+			password: 'SecurePassword123'
+		})
+
+		// Mock the repository create method to capture the created user
+		const mockCreate = vi.fn().mockImplementation(data => ({
+			...data,
+			id: 'new-user-id'
+		}))
+		userRepository.findByEmail.mockResolvedValue(null)
+		userRepository.create.mockImplementation(mockCreate)
+
+		const result = await useCase.run(job as unknown as AuthSignupJobInterface)
+
+		// Verify that user was created with empty config
+		expect(mockCreate).toHaveBeenCalledWith(
+			expect.objectContaining({
+				email: 'jane@example.com',
+				status: 'pending',
+				config: {}
+			})
+		)
+
+		// Verify that verification token was created via repository with the created user's ID
+		expect(signUpVerificationTokenRepository.createToken).toHaveBeenCalledWith(
+			'new-user-id'
+		)
+
+		// Verify response
+		expect(result.data.message).toContain('Signup successful')
+		expect(result.metadata?.email).toBe('jane@example.com')
+	})
+
+	it('should return empty permission validation data', async () => {
+		const result = await AuthSignupUseCase.getPermissionValidationData(
+			{} as unknown as AuthSignupJobInterface,
+			{} as unknown as DependencyContainer
+		)
+
+		expect(result).toEqual({
+			data: {},
+			schema: {}
+		})
+	})
+
+	it('should retrieve repositories from repository manager correctly', async () => {
+		const container = makeContainer()
+		const useCase = new AuthSignupUseCase(container)
+
+		const job = new Job({
+			id: 'test-job-id',
+			attempts: 1,
+			logger: container.logger
+		})
+		job.setData({
+			name: 'Test',
+			email: 'test@example.com',
+			password: 'SecurePassword123'
+		})
+
+		userRepository.findByEmail.mockResolvedValue(null)
+		userRepository.create.mockResolvedValue({
+			id: 'user-123',
+			email: 'test@example.com',
+			status: 'pending'
+		})
+
+		await useCase.run(job as unknown as AuthSignupJobInterface)
+
+		// Verify that both 'user' and 'signUpVerificationToken' repositories were requested
+		expect(mockRepositoryManager.get).toHaveBeenCalledWith('user')
+		expect(mockRepositoryManager.get).toHaveBeenCalledWith(
+			'signUpVerificationToken'
+		)
+	})
+})

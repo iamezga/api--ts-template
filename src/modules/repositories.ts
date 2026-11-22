@@ -1,6 +1,7 @@
 import { MongoAuditRepository, PostgresAuditRepository } from './audit'
 import { AuditRepositoryInterface } from './audit/entities/AuditRepositoryInterface'
 import { PasswordRecoveryTokenRepository } from './auth/repository/PasswordRecoveryTokenRepository'
+import { SignUpVerificationTokenRepository } from './auth/repository/SignUpVerificationTokenRepository'
 import { MembershipRepository } from './membership'
 import { OrganizationRepository } from './organization'
 import { PermissionRepository } from './permission'
@@ -17,7 +18,8 @@ export const repositories = {
 	MongoAuditRepository,
 	PostgresAuditRepository,
 	MembershipRepository,
-	PasswordRecoveryTokenRepository
+	PasswordRecoveryTokenRepository,
+	SignUpVerificationTokenRepository
 }
 
 /**
