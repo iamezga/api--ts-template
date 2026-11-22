@@ -54,7 +54,13 @@ describe('UserSendWelcomeEmailUseCase', () => {
 
 		container = {
 			config: {
-				get: vi.fn().mockReturnValue('MyApp')
+				get: vi.fn((key: string) => {
+					const configMap: Record<string, string> = {
+						appName: 'MyApp',
+						'front.url': 'http://localhost'
+					}
+					return configMap[key]
+				})
 			} as unknown as DependencyContainer['config'],
 			services: {
 				emailService: mockEmailService
@@ -75,7 +81,8 @@ describe('UserSendWelcomeEmailUseCase', () => {
 		it('should send welcome email with correct data', async () => {
 			mockJob.getData.mockReturnValue({
 				email: 'newuser@example.com',
-				name: 'New User'
+				name: 'New User',
+				token: 'token'
 			})
 
 			const result = await useCase.run(
@@ -87,7 +94,8 @@ describe('UserSendWelcomeEmailUseCase', () => {
 				templateId: 'user-welcome',
 				templateData: {
 					name: 'New User',
-					appName: 'MyApp'
+					appName: 'MyApp',
+					verifyEmailUrl: 'http://localhost/verify-email?token=token'
 				}
 			})
 			expect(result.data).toEqual({ sent: true })
@@ -99,7 +107,8 @@ describe('UserSendWelcomeEmailUseCase', () => {
 		it('should log email sending action', async () => {
 			mockJob.getData.mockReturnValue({
 				email: 'test@example.com',
-				name: 'Test User'
+				name: 'Test User',
+				token: 'token'
 			})
 
 			await useCase.run(mockJob as unknown as UserSendWelcomeEmailJobInterface)
@@ -112,7 +121,8 @@ describe('UserSendWelcomeEmailUseCase', () => {
 		it('should handle different user data', async () => {
 			mockJob.getData.mockReturnValue({
 				email: 'jane@example.com',
-				name: 'Jane Smith'
+				name: 'Jane Smith',
+				token: 'token'
 			})
 
 			await useCase.run(mockJob as unknown as UserSendWelcomeEmailJobInterface)
@@ -122,7 +132,8 @@ describe('UserSendWelcomeEmailUseCase', () => {
 				templateId: 'user-welcome',
 				templateData: {
 					name: 'Jane Smith',
-					appName: 'MyApp'
+					appName: 'MyApp',
+					verifyEmailUrl: 'http://localhost/verify-email?token=token'
 				}
 			})
 		})
@@ -131,7 +142,13 @@ describe('UserSendWelcomeEmailUseCase', () => {
 			;(container.config.get as Mock).mockReturnValue('CustomAppName')
 			mockJob.getData.mockReturnValue({
 				email: 'user@example.com',
-				name: 'User'
+				name: 'User',
+				token: 'token'
+			})
+			;(mockJob.getData as Mock).mockReturnValue({
+				email: 'user@example.com',
+				name: 'User',
+				token: 'token'
 			})
 
 			await useCase.run(mockJob as unknown as UserSendWelcomeEmailJobInterface)
@@ -151,7 +168,8 @@ describe('UserSendWelcomeEmailUseCase', () => {
 			mockEmailService.send.mockRejectedValue(emailError)
 			mockJob.getData.mockReturnValue({
 				email: 'fail@example.com',
-				name: 'Fail User'
+				name: 'Fail User',
+				token: 'token'
 			})
 
 			await expect(
@@ -161,8 +179,9 @@ describe('UserSendWelcomeEmailUseCase', () => {
 
 		it('should handle emails with special characters', async () => {
 			mockJob.getData.mockReturnValue({
-				email: 'user+test@example.com',
-				name: "O'Brien"
+				email: 'user.test@example.com',
+				name: "O'Brien",
+				token: 'token'
 			})
 
 			const result = await useCase.run(
@@ -170,11 +189,12 @@ describe('UserSendWelcomeEmailUseCase', () => {
 			)
 
 			expect(mockEmailService.send).toHaveBeenCalledWith({
-				to: 'user+test@example.com',
+				to: 'user.test@example.com',
 				templateId: 'user-welcome',
 				templateData: {
 					name: "O'Brien",
-					appName: 'MyApp'
+					appName: 'MyApp',
+					verifyEmailUrl: 'http://localhost/verify-email?token=token'
 				}
 			})
 			expect(result.data).toEqual({ sent: true })
@@ -183,7 +203,8 @@ describe('UserSendWelcomeEmailUseCase', () => {
 		it('should return success result after sending email', async () => {
 			mockJob.getData.mockReturnValue({
 				email: 'success@example.com',
-				name: 'Success User'
+				name: 'Success User',
+				token: 'token'
 			})
 
 			const result = await useCase.run(

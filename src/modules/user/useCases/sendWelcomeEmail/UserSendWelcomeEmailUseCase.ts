@@ -38,14 +38,16 @@ export class UserSendWelcomeEmailUseCase extends UseCase<UserSendWelcomeEmailJob
 	async run(
 		job: UserSendWelcomeEmailJobInterface
 	): Promise<UseCaseResponseInterface> {
-		const { email, name } = job.getData()
+		const { email, name, token } = job.getData()
 		const appName = this.container.config.get('appName')
 
 		job.logger.info(`Sending welcome email to ${email}`)
+		const verifyEmailUrl = `${this.container.config.get('front.url')}/verify-email?token=${token}`
+
 		await this.container.services.emailService.send({
 			to: email,
 			templateId: 'user-welcome',
-			templateData: { name, appName }
+			templateData: { name, appName, verifyEmailUrl }
 		})
 
 		return {
