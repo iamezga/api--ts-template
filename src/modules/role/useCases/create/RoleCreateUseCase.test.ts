@@ -33,7 +33,10 @@ describe('RoleCreateUseCase', () => {
 			logger
 		}) as unknown as DependencyContainer
 
-	const makeJob = (data: Record<string, unknown>): RoleCreateJobInterface =>
+	const makeJob = (
+		data: Record<string, unknown>,
+		orgId = 'org-123'
+	): RoleCreateJobInterface =>
 		({
 			getData: () => data,
 			logger,
@@ -43,10 +46,31 @@ describe('RoleCreateUseCase', () => {
 				email: 'user@example.com',
 				name: 'Test User',
 				membership: {
+					id: 'membership-abc',
+					organization: { id: orgId, name: 'Acme', timezone: 'UTC', scope: 'TENANT' },
+					role: { id: 'role-abc', name: 'owner', label: 'Owner', scope: 'TENANT' },
 					permissions: {
 						'role.create': true,
 						'role.read': true
 					}
+				}
+			})
+		}) as unknown as RoleCreateJobInterface
+
+	const makeSystemJob = (data: Record<string, unknown>): RoleCreateJobInterface =>
+		({
+			getData: () => data,
+			logger,
+			getAttempts: () => 1,
+			getUser: () => ({
+				id: 'user-system',
+				email: 'system@example.com',
+				name: 'System User',
+				membership: {
+					id: 'membership-sys',
+					organization: { id: 'org-system', name: 'System', timezone: 'UTC', scope: 'TENANT' },
+					role: { id: 'role-sys', name: 'superAdmin', label: 'Super Admin', scope: 'SYSTEM' },
+					permissions: { 'role.create': true }
 				}
 			})
 		}) as unknown as RoleCreateJobInterface
@@ -578,5 +602,35 @@ describe('RoleCreateUseCase', () => {
 				permissionKeys: manyPermissions
 			})
 		)
+	})
+
+	it('should throw ForbiddenError when TENANT user targets a different organization', async () => {
+		const container = makeContainer()
+		const useCase = new RoleCreateUseCase(container)
+
+		const job = makeJob({ organizationId: 'org-456', name: 'admin', label: 'Admin' }, 'org-123')
+
+		await expect(useCase.run(job)).rejects.toThrow('Access to organization resources is forbidden')
+
+		expect(organizationRepo.findById).not.toHaveBeenCalled()
+	})
+
+	it('should allow SYSTEM user to create a role in any organization', async () => {
+		const container = makeContainer()
+		const useCase = new RoleCreateUseCase(container)
+
+		organizationRepo.findById.mockResolvedValue(mockOrganization)
+		roleRepo.findByName.mockResolvedValue(null)
+		roleRepo.create.mockResolvedValue(mockRole)
+
+		const job = makeSystemJob({
+			organizationId: 'org-123',
+			name: 'admin',
+			label: 'Administrator'
+		})
+
+		const result = await useCase.run(job)
+
+		expect(result.data).toEqual(mockRole)
 	})
 })

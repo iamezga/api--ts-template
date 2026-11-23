@@ -1,3 +1,4 @@
+import { assertTenantScope } from '@/lib/assertTenantScope'
 import { UseCase } from '@/lib/UseCase'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { JobInterface } from '@/types/job/JobInterface'
@@ -46,6 +47,8 @@ export class MembershipCreateUseCase extends UseCase<MembershipCreateJobInterfac
 	): Promise<UseCaseResponseInterface<Membership>> {
 		const { userId, organizationId, roleId, isOwner, status, config } =
 			job.getData()
+
+		assertTenantScope(job, organizationId)
 
 		// Validate that user exists
 		const user = await this.container.repositoryManager.get('user').findById(userId)

@@ -255,7 +255,7 @@ describe('AuditFindUseCase', () => {
 				actorType: undefined,
 				sessionId: undefined,
 				membershipId: undefined,
-				organizationId: undefined,
+				organizationId: 'org-id',
 				roleId: undefined,
 				resourceType: undefined,
 				resourceId: undefined,
@@ -276,7 +276,7 @@ describe('AuditFindUseCase', () => {
 		expect(result.metadata).toBeDefined()
 		expect(result.metadata).toHaveProperty('queriedAt')
 		expect(result.metadata).toHaveProperty('appliedFilters')
-		expect(result.metadata!.appliedFilters).toEqual([])
+		expect(result.metadata!.appliedFilters).toEqual(['organizationId'])
 		expect(result.metadata).toHaveProperty('pagination')
 		expect(result.metadata!.pagination).toEqual(mockResponse.pagination)
 
@@ -371,7 +371,7 @@ describe('AuditFindUseCase', () => {
 
 		expect(result.data).toEqual([mockAudit1, mockAudit2])
 		expect(result.metadata).toBeDefined()
-		expect(result.metadata!.appliedFilters).toEqual(['userId'])
+		expect(result.metadata!.appliedFilters).toEqual(['userId', 'organizationId'])
 	})
 
 	it('should filter audit records by multiple criteria', async () => {
@@ -406,7 +406,7 @@ describe('AuditFindUseCase', () => {
 		expect(auditRepo.find).toHaveBeenCalledWith(
 			expect.objectContaining({
 				action: 'user.create',
-				organizationId: 'org-2',
+				organizationId: 'org-id',
 				resourceType: 'user'
 			}),
 			expect.any(Object)
@@ -459,7 +459,7 @@ describe('AuditFindUseCase', () => {
 
 		expect(result.data).toEqual([mockAudit2, mockAudit3])
 		expect(result.metadata).toBeDefined()
-		expect(result.metadata!.appliedFilters).toEqual(['startDate', 'endDate'])
+		expect(result.metadata!.appliedFilters).toEqual(['organizationId', 'startDate', 'endDate'])
 	})
 
 	it('should return empty array when no records match filters', async () => {
@@ -551,7 +551,7 @@ describe('AuditFindUseCase', () => {
 				jobId: 'job-1',
 				userId: 'user-1',
 				userEmail: 'user1@example.com',
-				organizationId: 'org-1',
+				organizationId: 'org-id',
 				resourceType: 'user',
 				resourceId: 'resource-1',
 				ip: '192.168.1.1',

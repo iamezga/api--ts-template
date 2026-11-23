@@ -3,7 +3,7 @@
 > Concise reference of all business domains: registered repositories, use cases, HTTP routes, and inter-use-case orchestration.
 >
 > **Route prefixes:** all routes under `/api/v1/`.
-> **Legend:** 🌐 public route · 🔒 private route (JWT) · 🔒✅ private + permissionMiddleware · ⚙️ worker-only (no HTTP route) · 🚫 no route yet
+> **Legend:** 🌐 public route · 🔒 private route (JWT) · 🔒✅ private + permissionMiddleware · ⚙️ worker-only (no HTTP route) · 🚫 no route yet · 🛡️ calls `assertTenantScope` (TENANT-scoped users cannot operate on a different org's resources)
 
 ---
 
@@ -43,7 +43,7 @@
 | Use Case | Route | Repos accessed | Dispatches (worker) |
 |---|---|---|---|
 | `MembershipSelectUseCase` | 🔒✅ `GET /membership/select/:id` · perm: `membership.select` | `membership`, `session` | — |
-| `MembershipCreateUseCase` | 🚫 no route · perm: `membership.create` | `user`, `role` | — |
+| `MembershipCreateUseCase` | 🚫🛡️ no route · perm: `membership.create` | `user`, `role` | — |
 
 ---
 
@@ -63,7 +63,7 @@
 
 | Use Case | Route | Repos accessed | Dispatches (worker) |
 |---|---|---|---|
-| `RoleCreateUseCase` | 🚫 no route · perm: `role.create` | `organization`, `role` | — |
+| `RoleCreateUseCase` | 🚫🛡️ no route · perm: `role.create` | `organization`, `role` | — |
 
 ---
 
@@ -92,4 +92,4 @@ Only the one matching `AUDIT_PROVIDER` env var is activated. Both register as `s
 | Use Case | Route | Repos accessed |
 |---|---|---|
 | `AuditGetUseCase` | 🚫 no route · perm: `audit.get` | `audit` |
-| `AuditFindUseCase` | 🚫 no route · perm: `audit.find` | `audit` |
+| `AuditFindUseCase` | 🚫🛡️ no route · perm: `audit.find` | `audit` |

@@ -19,7 +19,7 @@ Before writing code, read `docs/domain-map.md` (if it exists) to check which rep
 2. **Create the structure in `src/modules/{domain}/useCases/{action}/`:**
    - `{Domain}{Action}JobInterface.ts`: Extends `JobInterface` by strictly typing `data` (and `user` if private).
    - `{domain}{Action}UseCaseRules.ts`: Exports the rules from `fastest-validator` (name must end in `Rules`).
-   - `{Domain}{Action}UseCase.ts`: Extends `UseCase<{Domain}{Action}JobInterface>` (name must end in `UseCase`). Orchestrate repositories via `this.container.repositoryManager.get(...)` and dispatch background jobs if applicable.
+   - `{Domain}{Action}UseCase.ts`: Extends `UseCase<{Domain}{Action}JobInterface>` (name must end in `UseCase`). Orchestrate repositories via `this.container.repositoryManager.get(...)` and dispatch background jobs if applicable. **If the use case operates on a resource owned by an organization (i.e., it receives an `organizationId` that scopes a write or mutation), call `assertTenantScope(job, organizationId)` from `@/lib/assertTenantScope` as the first statement in `run()`, before any repository access.** For read use cases with an optional `organizationId` filter, derive the effective value from `job.getUser().membership?.organization.id` for TENANT users (see `AuditFindUseCase` as the reference implementation).
    - `index.ts`: Export the three previous pieces.
 
 3. **Register exports:**
@@ -28,6 +28,6 @@ Before writing code, read `docs/domain-map.md` (if it exists) to check which rep
 
 4.**Update documentation and verify:**
 
-- Add the new use case, its trigger and its effects in `docs/domain-map.md`.
+- Add the new use case, its trigger, its effects and whether it carries 🛡️ (`assertTenantScope`) in `docs/domain-map.md`.
 - Run `npm run typecheck` and `npm run build` to check types.
 - When finished, instruct the user to call `@tester` to generate the unit tests.

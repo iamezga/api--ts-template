@@ -177,6 +177,7 @@ Valid queue names come from `QUEUE_NAMES` in [`src/infrastructure/providers/Bull
 
 - All tenant entities carry `organizationId`; repositories filter by it automatically.
 - `Organization` and `Role` have a `scope` field: `SYSTEM` (platform-level) vs `TENANT`.
+- **`assertTenantScope(job, organizationId)` must be called as the first statement in `run()` for every use case that accepts an `organizationId` as a resource scope** (not an optional filter). It is in `src/lib/assertTenantScope.ts`. SYSTEM-scoped roles bypass the check; TENANT-scoped roles are restricted to their own organization. For read use cases with an optional `organizationId` filter, derive the effective value from `job.getUser().membership?.organization.id` for TENANT users instead of trusting the request body.
 - `AUDIT_PROVIDER` must be in `DATABASE_PROVIDERS` (startup config validator enforces this).
 - `JWT_SECRET` and `JWT_EXPIRES_IN` must be set or startup fails.
 
@@ -198,7 +199,8 @@ Private routes: prefix router applies `authMiddleware → authLoggerMiddleware �
    - `{Domain}{Action}UseCase.ts` (must end in `UseCase`; include `static permission` AND `static getPermissionValidationData` if private)
    - `index.ts` exporting all of the above, re-exported in `src/modules/index.ts`.
 4. **Route:** Wire middleware chain in the corresponding router (never attach `permissionMiddleware` to public use cases).
-5. **Verification:** Run `npx vitest run <path-to-test>` and `npm run typecheck` and `npm run build` before finishing.
+5. **Tenant scope guard:** If the use case operates on a resource owned by an organization (i.e., it receives an `organizationId` that identifies whose resource to touch), call `assertTenantScope(job, organizationId)` from `src/lib/assertTenantScope.ts` as the **first statement** in `run()`, before any repository access. SYSTEM-scoped users bypass the check automatically; TENANT-scoped users are blocked if the requested org differs from their token's org. For read use cases with an optional `organizationId` filter, derive the effective value from `membership?.organization.id` for TENANT users instead of using the request body directly — see `AuditFindUseCase` as reference.
+6. **Verification:** Run `npx vitest run <path-to-test>` and `npm run typecheck` and `npm run build` before finishing.
 
 ## Agent Workflow & Token Optimization
 
@@ -215,4 +217,4 @@ Private routes: prefix router applies `authMiddleware → authLoggerMiddleware �
 - **Multi-tenant isolation:** Every database query on tenant-scoped entities MUST enforce `organizationId` filtering through the repository layer—never bypass repositories from a Use Case.
 - **Code style:** Follow Prettier rules strictly (tabs, no semicolons, single quotes, no trailing commas) so `npm run lint` passes on the first try.
 - **Type checking & Build:** Always run `npm run typecheck` and `npm run build` (which checks both `tsconfig.vitest.json` and `tsconfig.build.json`) and fix all type errors before finishing a task or pushing.
-- **Language:** Always write code and comments in English to maintain consistency across the project.
+- **Language:** Always write code, docs and comments in English to maintain consistency across the project.

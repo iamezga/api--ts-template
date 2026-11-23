@@ -44,7 +44,8 @@ describe('MembershipCreateUseCase', () => {
 		}) as unknown as DependencyContainer
 
 	const makeJob = (
-		data: Record<string, unknown>
+		data: Record<string, unknown>,
+		orgId = 'org-123'
 	): MembershipCreateJobInterface =>
 		({
 			getData: () => data,
@@ -55,10 +56,31 @@ describe('MembershipCreateUseCase', () => {
 				email: 'user@example.com',
 				name: 'Test User',
 				membership: {
+					id: 'membership-abc',
+					organization: { id: orgId, name: 'Acme', timezone: 'UTC', scope: 'TENANT' },
+					role: { id: 'role-abc', name: 'owner', label: 'Owner', scope: 'TENANT' },
 					permissions: {
 						'membership.create': true,
 						'membership.read': true
 					}
+				}
+			})
+		}) as unknown as MembershipCreateJobInterface
+
+	const makeSystemJob = (data: Record<string, unknown>): MembershipCreateJobInterface =>
+		({
+			getData: () => data,
+			logger,
+			getAttempts: () => 1,
+			getUser: () => ({
+				id: 'user-system',
+				email: 'system@example.com',
+				name: 'System User',
+				membership: {
+					id: 'membership-sys',
+					organization: { id: 'org-system', name: 'System', timezone: 'UTC', scope: 'TENANT' },
+					role: { id: 'role-sys', name: 'superAdmin', label: 'Super Admin', scope: 'SYSTEM' },
+					permissions: { 'membership.create': true }
 				}
 			})
 		}) as unknown as MembershipCreateJobInterface
@@ -690,7 +712,7 @@ describe('MembershipCreateUseCase', () => {
 			userId: 'user-1',
 			organizationId: 'org-1',
 			roleId: 'role-1'
-		})
+		}, 'org-1')
 
 		const result1 = await useCase.run(job1)
 		expect(result1.data).toEqual(mockMembership)
@@ -707,9 +729,45 @@ describe('MembershipCreateUseCase', () => {
 			userId: 'user-2',
 			organizationId: 'org-2',
 			roleId: 'role-2'
-		})
+		}, 'org-2')
 
 		const result2 = await useCase.run(job2)
 		expect(result2.data).toEqual(mockMembership)
+	})
+
+	it('should throw ForbiddenError when TENANT user targets a different organization', async () => {
+		const container = makeContainer()
+		const useCase = new MembershipCreateUseCase(container)
+
+		const job = makeJob({
+			userId: 'user-123',
+			organizationId: 'org-456',
+			roleId: 'role-123'
+		}, 'org-123')
+
+		await expect(useCase.run(job)).rejects.toThrow('Access to organization resources is forbidden')
+
+		expect(userRepo.findById).not.toHaveBeenCalled()
+	})
+
+	it('should allow SYSTEM user to create a membership in any organization', async () => {
+		const container = makeContainer()
+		const useCase = new MembershipCreateUseCase(container)
+
+		userRepo.findById.mockResolvedValue(mockUser)
+		organizationRepo.findById.mockResolvedValue(mockOrganization)
+		roleRepo.findById.mockResolvedValue(mockRole)
+		membershipRepo.findAllByUser.mockResolvedValue([])
+		membershipRepo.create.mockResolvedValue(mockMembership)
+
+		const job = makeSystemJob({
+			userId: 'user-123',
+			organizationId: 'org-123',
+			roleId: 'role-123'
+		})
+
+		const result = await useCase.run(job)
+
+		expect(result.data).toEqual(mockMembership)
 	})
 })

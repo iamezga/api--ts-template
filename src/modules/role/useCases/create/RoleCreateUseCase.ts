@@ -1,3 +1,4 @@
+import { assertTenantScope } from '@/lib/assertTenantScope'
 import { UseCase } from '@/lib/UseCase'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { JobInterface } from '@/types/job/JobInterface'
@@ -53,6 +54,8 @@ export class RoleCreateUseCase extends UseCase<RoleCreateJobInterface> {
 			config,
 			permissionKeys
 		} = job.getData()
+
+		assertTenantScope(job, organizationId)
 
 		// Validate that organization exists
 		const organization = await this.container.repositoryManager

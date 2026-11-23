@@ -63,8 +63,15 @@ export class AuditFindUseCase extends UseCase<AuditFindJobInterface> {
 		job: AuditFindJobInterface
 	): Promise<UseCaseResponseInterface<Audit[]>> {
 		const data = job.getData()
+		const { membership } = job.getUser()
 
 		job.logger.info({ filters: data }, 'Finding audit records')
+
+		// TENANT-scoped users are always restricted to their own organization's audit logs.
+		const organizationId =
+			membership && membership.role.scope === 'TENANT'
+				? membership.organization.id
+				: data.organizationId
 
 		const filters: AuditFilters = {
 			category: data.category,
@@ -78,7 +85,7 @@ export class AuditFindUseCase extends UseCase<AuditFindJobInterface> {
 			actorType: data.actorType,
 			sessionId: data.sessionId,
 			membershipId: data.membershipId,
-			organizationId: data.organizationId,
+			organizationId,
 			roleId: data.roleId,
 			resourceType: data.resourceType,
 			resourceId: data.resourceId,
