@@ -1,0 +1,218 @@
+# Project Instructions
+
+TypeScript/Express API template using Clean Architecture for multi-tenant applications. Node 22+, npm.
+
+## Commands
+
+```bash
+cp .env.example .env           # Required first step — dev/worker scripts wrap with dotenv -e .env --
+npx prisma generate            # Required after cloning or changing prisma/schema.prisma
+npm run dev                    # Start API server (hot-reload via ts-node-dev)
+npm run worker emails          # Start background worker (pass queue names as args; only 'emails' exists)
+npm test                       # Run all tests (~7s, no external services needed)
+npx vitest run src/path/Foo.test.ts  # Run a single test file
+npm run test:coverage          # Run tests with coverage report
+npm run typecheck              # Run type checking for both source and test files (tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.vitest.json)
+npm run build                  # Type-check src/ and compile to dist/
+npm run lint                   # ESLint (pre-push hook only runs lint, not tests or build)
+npm run format                 # Prettier (tabs, no semicolons, single quotes, no trailing commas)
+npx ts-node prisma/seed.ts     # Seed database (loads .env itself; no npm script)
+```
+
+**Important quirks:**
+
+- Tests are discovered only under `src/**/*.test.ts`. A `test/` directory is not watched.
+- `resetContainer()` / `resetRepositoryManager()` must be called in tests that touch those singletons.
+- `EmailService.integration.test.ts` is skipped by default; never set `RUN_EMAIL_INTEGRATION_TESTS=true` during automated runs as it sends real emails.
+
+## Architecture
+
+### Request Lifecycle
+
+Every HTTP request flows through a fixed middleware chain:
+
+```
+requestDataMiddleware → jobMiddleware → [authMiddleware] → [rateLimiterMiddleware]
+  → requestPayloadMiddleware → [permissionMiddleware] → validationMiddleware
+  → useCaseMiddleware → sendJsonMiddleware
+                      ↓ (on error)
+               errorMiddleware
+```
+
+The [**`Job`**](src/lib/Job.ts) object is the central per-request context. Created by `jobMiddleware`, it carries:
+
+- `data` — sanitized payload (body, query, params merged by `requestPayloadMiddleware`)
+- `meta` — IP, URL, method, request ID, rate-limit info
+- `user` — `AuthenticatedUser`, set by `authMiddleware` (private routes only)
+- `logger` — Pino child logger tagged with request ID for full traceability
+
+Use cases receive a `Job`, never Express `req`/`res`. All `get*()` methods return deep clones.
+
+### Module Structure
+
+Each business domain lives in `src/modules/{domain}/` with this layout:
+
+```
+{domain}/
+├── entities/           # Domain entities, interfaces, DTOs
+├── repository/         # Concrete repository implementation
+└── useCases/
+    └── {action}/
+        ├── {Domain}{Action}UseCase.ts       # Extends UseCase<JobInterface>
+        ├── {Domain}{Action}JobInterface.ts  # Typed Job for this use case
+        ├── {domain}{Action}UseCaseRules.ts  # fastest-validator schema
+        └── index.ts
+```
+
+[`src/modules/index.ts`](src/modules/index.ts) auto-discovers exports by suffix: names ending in `UseCase` → `useCases` map; names ending in `Rules` → `rules` map. **If you rename or forget to export these, the wiring breaks silently.**
+
+### Use Cases
+
+Extend `UseCase` from [`src/lib/UseCase.ts`](src/lib/UseCase.ts):
+
+```ts
+export class UserCreateUseCase extends UseCase<UserCreateJobInterface> {
+	static readonly permission: string = 'user.create' // omit for public use cases
+
+	static async getPermissionValidationData(
+		job,
+		container
+	): Promise<UseCasePermissionValidationData> {
+		return this.buildPermissionSchema(this.permission, job)
+	}
+
+	public async run(
+		job: UserCreateJobInterface
+	): Promise<UseCaseResponseInterface<User>> {
+		// pure business logic — access repos via this.container.repositoryManager.get('user')
+		// dispatch background jobs via this.container.services.jobService.dispatchUseCase(...)
+		return {
+			data: result,
+			metadata: { attempts: job.getAttempts(), message: '...' }
+		}
+	}
+}
+```
+
+**Startup validator** (`useCaseValidator`) fails fast: a use case with `static permission` MUST also have `static getPermissionValidationData()`. Public use cases declare neither.
+
+### Validation
+
+Rules files export a `UseCaseRules` object with keys `data`, `user`, `attempts`, `recaptchaResponse` — each being a `fastest-validator` schema validated against the matching `Job` property:
+
+```ts
+export const userCreateUseCaseRules: UseCaseRules = {
+	data: {
+		name: { type: 'string', empty: false, trim: true },
+		email: { type: 'email', normalize: true },
+		password: { type: 'password' } // custom alias: 12–128 chars, upper+lower+digit+special
+	}
+}
+```
+
+Custom aliases (`password`, `compare`, `multiAll`) live in [`src/services/validationAliases/`](src/services/validationAliases). The compiled validator instance is a singleton in [`src/services/validationService.ts`](src/services/validationService.ts) with internal schema caching.
+
+### Repository Wiring
+
+Repositories are registered via their **static properties**, not by filename:
+
+```ts
+export class UserRepository implements UserRepositoryInterface {
+	static name = 'user' as const // key used by repositoryManager.get('user')
+	static provider: keyof DatabaseClientsMap = 'postgres'
+}
+```
+
+[`src/modules/repositories.ts`](src/modules/repositories.ts) lists all repository classes. `createRepositoryManager` in [`src/core/repositoryManager.ts`](src/core/repositoryManager.ts) instantiates them from `DatabaseClientsMap`. The `audit` repository has two implementations (`MongoAuditRepository`, `PostgresAuditRepository`) — only the one matching `AUDIT_PROVIDER` env var is activated.
+
+### Dependency Container
+
+[`src/core/dependencyContainer.ts`](src/core/dependencyContainer.ts) is a singleton with this shape:
+
+```ts
+container = {
+	config, // convict schema (validated at import in src/services/config.ts)
+	validator, // fastest-validator instance
+	logger, // pino logger
+	databaseManager, // postgres, redis, mongo clients
+	repositoryManager, // .get('user'), .get('audit'), etc.
+	utils,
+	services: { auditService, jobService, emailService, dayjs },
+	libs: { argon2, jwt, ms, dayjs, crypto }
+}
+```
+
+### Error Handling
+
+Throw subclasses of `AppError` from [`src/errors/`](src/errors/):
+
+| Class                  | HTTP Status | Use when                                               |
+| ---------------------- | ----------- | ------------------------------------------------------ |
+| `BadRequestError`      | 400         | Invalid input (passes `ValidationError[]` to response) |
+| `UnauthorizedError`    | 401         | Missing/invalid authentication                         |
+| `ForbiddenError`       | 403         | Authenticated but lacks permission                     |
+| `NotFoundError`        | 404         | Resource not found                                     |
+| `TooManyRequestsError` | 429         | Rate limit exceeded                                    |
+| `AppError`             | any         | Base class for custom codes                            |
+
+`errorMiddleware` catches all errors, logs with Pino, reports 500s to Sentry (if configured), writes audit events for security errors, and marks the Job as failed. Non-`AppError` throws are treated as 500s.
+
+### Background Jobs
+
+Dispatch from a use case via:
+
+```ts
+await this.container.services.jobService.dispatchUseCase(
+	'emails',
+	'UserSendWelcomeEmailUseCase',
+	job
+)
+```
+
+The worker ([`src/worker.ts`](src/worker.ts)) routes by `jobType` in the payload: `'useCase'` → `useCaseFactory`, `'jobScript'` → `jobScriptFactory`, `'simpleTask'` → inline handler.
+
+Valid queue names come from `QUEUE_NAMES` in [`src/infrastructure/providers/Bullmq.ts`](src/infrastructure/providers/Bullmq.ts). Currently only `['emails']`.
+
+### Multi-Tenancy
+
+- All tenant entities carry `organizationId`; repositories filter by it automatically.
+- `Organization` and `Role` have a `scope` field: `SYSTEM` (platform-level) vs `TENANT`.
+- `AUDIT_PROVIDER` must be in `DATABASE_PROVIDERS` (startup config validator enforces this).
+- `JWT_SECRET` and `JWT_EXPIRES_IN` must be set or startup fails.
+
+### Route Conventions
+
+Public routes: `requestPayloadMiddleware → rateLimiterMiddleware → validationMiddleware → useCaseMiddleware`
+
+Private routes: prefix router applies `authMiddleware → authLoggerMiddleware → rateLimiterMiddleware`, then per-route adds `requestPayloadMiddleware → permissionMiddleware → validationMiddleware → useCaseMiddleware`
+
+**`permissionMiddleware` must only be used on use cases that declare `static permission`** — applying it to a public use case throws at runtime.
+
+## Checklist for Adding a New Feature / Use Case
+
+1. **Entities & DTOs:** Define interfaces in `src/modules/{domain}/entities/`.
+2. **Repository (if new):** Implement interface with `static name` and `static provider`, and register it in `src/modules/repositories.ts`.
+3. **Use Case folder (`src/modules/{domain}/useCases/{action}/`):**
+   - `{Domain}{Action}JobInterface.ts`
+   - `{domain}{Action}UseCaseRules.ts` (must end in `Rules` for auto-discovery)
+   - `{Domain}{Action}UseCase.ts` (must end in `UseCase`; include `static permission` AND `static getPermissionValidationData` if private)
+   - `index.ts` exporting all of the above, re-exported in `src/modules/index.ts`.
+4. **Route:** Wire middleware chain in the corresponding router (never attach `permissionMiddleware` to public use cases).
+5. **Verification:** Run `npx vitest run <path-to-test>` and `npm run typecheck` and `npm run build` before finishing.
+
+## Agent Workflow & Token Optimization
+
+- **Do not scan the whole repository:** Before searching globally, check `src/modules/index.ts`, `src/modules/repositories.ts`, and `prisma/schema.prisma` to understand available domains and models.
+- For architectural exploration, impact analysis, or tracing call chains across modules, prefer `codebase-memory` MCP tools over reading multiple files manually: `trace_path` (call chains), `search_graph` / `search_code` (semantic search), `detect_changes` (impact analysis), `get_architecture` (high-level view), `query_graph` (Cypher queries).
+- **Before creating new business logic or querying multiple repositories**, read `docs/domain-map.md` to check existing Use Cases that can be reused or composed.
+- **Ignore heavy paths:** Never read `node_modules/`, `dist/`, `coverage/`, or historical files in `prisma/migrations/`.
+- **Minimal diffs:** When modifying existing files, output only the relevant changes or targeted edits rather than rewriting entire files unless creating a new module.
+- **No unsolicited refactoring:** Only modify files directly related to the requested task, unless fixing type errors required for `npm run typecheck` and `npm run build` to pass.
+
+## TypeScript & Database Conventions
+
+- **Strict typing:** Never use `any` or `@ts-ignore`. Reuse Prisma generated types (`@/generated/prisma/client`; never import from `@prisma/client`) or domain entities instead of duplicating interfaces.
+- **Multi-tenant isolation:** Every database query on tenant-scoped entities MUST enforce `organizationId` filtering through the repository layer—never bypass repositories from a Use Case.
+- **Code style:** Follow Prettier rules strictly (tabs, no semicolons, single quotes, no trailing commas) so `npm run lint` passes on the first try.
+- **Type checking & Build:** Always run `npm run typecheck` and `npm run build` (which checks both `tsconfig.vitest.json` and `tsconfig.build.json`) and fix all type errors before finishing a task or pushing.
+- **Language:** Always write code and comments in English to maintain consistency across the project.
