@@ -27,18 +27,6 @@ export interface JobScriptJobPayload {
 }
 
 /**
- * Defines the payload structure for a simple, ad-hoc background task.
- */
-export interface SimpleTaskJobPayload {
-	id: string
-	jobType: 'simpleTask'
-	jobData: Record<string, unknown>
-}
-
-/**
  * A union type representing all possible job payload structures that the worker can process.
  */
-export type AnyJobPayload =
-	| UseCaseJobPayload
-	| JobScriptJobPayload
-	| SimpleTaskJobPayload
+export type AnyJobPayload = UseCaseJobPayload | JobScriptJobPayload

@@ -6,7 +6,6 @@ import { JobInterface } from '@/types/job/JobInterface'
 import {
 	AnyJobPayload,
 	JobScriptJobPayload,
-	SimpleTaskJobPayload,
 	UseCaseJobPayload
 } from '@/types/jobScript/JobPayload'
 import { JobServiceInterface } from '@/types/jobService/JobServiceInterface'
@@ -59,28 +58,6 @@ export class JobService implements JobServiceInterface {
 			}
 		}
 		return this.dispatch(queueName, useCaseName, payload, options)
-	}
-
-	/**
-	 * Dispatches a simple task job to the specified queue.
-	 * @param queueName
-	 * @param taskName
-	 * @param job
-	 * @param options?
-	 * @returns
-	 */
-	dispatchSimpleTask(
-		queueName: QueueName,
-		taskName: string,
-		job: JobInterface,
-		options: JobsOptions = {}
-	) {
-		const payload: SimpleTaskJobPayload = {
-			id: job.getId(),
-			jobType: 'simpleTask',
-			jobData: job.getData()
-		}
-		return this.dispatch(queueName, taskName, payload, options)
 	}
 
 	/**

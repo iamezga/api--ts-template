@@ -39,12 +39,6 @@ export class Job<
 	private user?: AuthenticatedUser
 	public logger: Logger
 
-	// Event Callbacks
-	private onFailCallback?: (errorId: string, err: Error, job: Job) => void
-	private onCompleteCallback?: (job: Job) => void
-	private onProgressCallback?: (progress: number, job: Job) => void
-	private onUpdateProgressCallback?: (progress: number, job: Job) => void
-
 	/**
 	 * Creates an instance of a Job.
 	 * @param {JobOptions} options - The initial options for the job, including data, user, and metadata.
@@ -172,39 +166,7 @@ export class Job<
 	}
 
 	/**
-	 * Registers a callback to be executed when the job fails.
-	 * @param {(errorId: string, err: Error, job: Job) => void} cb - The callback function.
-	 */
-	onFail(cb: (errorId: string, err: Error, job: Job) => void): void {
-		this.onFailCallback = cb
-	}
-
-	/**
-	 * Registers a callback to be executed when the job completes successfully.
-	 * @param {(job: Job) => void} cb - The callback function.
-	 */
-	onComplete(cb: (job: Job) => void): void {
-		this.onCompleteCallback = cb
-	}
-
-	/**
-	 * Registers a callback to be executed when the job's progress starts.
-	 * @param {(progress: number, job: Job) => void} cb - The callback function.
-	 */
-	onProgress(cb: (progress: number, job: Job) => void): void {
-		this.onProgressCallback = cb
-	}
-
-	/**
-	 * Registers a callback to be executed when the job's progress is updated.
-	 * @param {(progress: number, job: Job) => void} cb - The callback function.
-	 */
-	onUpdateProgress(cb: (progress: number, job: Job) => void): void {
-		this.onUpdateProgressCallback = cb
-	}
-
-	/**
-	 * Marks the job as failed, updates its metadata, logs the error, and triggers the onFail callback.
+	 * Marks the job as failed, updates its metadata, logs the error.
 	 * @param {string} errorId - A unique identifier for the error.
 	 * @param {Error} err - The error object.
 	 */
@@ -219,11 +181,10 @@ export class Job<
 		this.logger.error(
 			`[Job ${this.id}] Failed (${errorId}): ${err.name} - ${err.message}`
 		)
-		this.onFailCallback?.(errorId, err, this)
 	}
 
 	/**
-	 * Marks the job as completed, updates its metadata, and triggers the onComplete callback.
+	 * Marks the job as completed, updates its metadata.
 	 */
 	markCompleted(): void {
 		this.updateMeta({
@@ -231,11 +192,10 @@ export class Job<
 			completedAt: new Date().toISOString()
 		})
 		this.logger.info(`[Job ${this.id}] Completed`)
-		this.onCompleteCallback?.(this)
 	}
 
 	/**
-	 * Marks the job as in progress, optionally updates the progress percentage, and triggers the onProgress callback.
+	 * Marks the job as in progress, optionally updates the progress percentage.
 	 * @param {number} [progress] - The initial progress percentage.
 	 */
 	markInProgress(progress?: number): void {
@@ -248,17 +208,14 @@ export class Job<
 		})
 
 		this.logger.info(`[Job ${this.id}] Progress: ${this.progress}%`)
-
-		this.onProgressCallback?.(this.progress, this)
 	}
 
 	/**
-	 * Updates the job's progress percentage and triggers the onUpdateProgress callback.
+	 * Updates the job's progress percentage.
 	 * @param {number} progress - The new progress percentage.
 	 */
 	updateProgress(progress: number): void {
 		this.progress = progress
-		this.onUpdateProgressCallback?.(progress, this)
 	}
 
 	/**

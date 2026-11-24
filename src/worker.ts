@@ -141,15 +141,6 @@ async function main() {
 						}
 					}
 
-					case 'simpleTask': {
-						// Example of a simple task that doesn't need the full UseCase context.
-						// Type safety: jobPayload is now correctly inferred as SimpleTaskJobPayload
-						const { jobData } = jobPayload
-						logger.info({ jobData }, 'Executing a simple background task.')
-						await new Promise(resolve => setTimeout(resolve, 1000)) // Simulate work
-						return { success: true, message: 'Simple task finished.' }
-					}
-
 					default:
 						throw new AppError(`Unknown job type: ${jobType}`, 500)
 				}

@@ -31,8 +31,9 @@ describe('JobService', () => {
 		const queueName: QueueName = 'emails'
 		const jobName = 'UserSendWelcomeEmailUseCase'
 		const payload = {
-			id: 'simple-1',
-			jobType: 'simpleTask' as const,
+			id: 'script-1',
+			jobType: 'jobScript' as const,
+			scriptName: 'CleanUpOldSessionsJob' as JobScriptKeys,
 			jobData: { some: 'data' }
 		}
 		const options = { delay: 1000 }
@@ -120,45 +121,6 @@ describe('JobService', () => {
 
 			expect(mockQueue.add).toHaveBeenCalledWith(
 				'TestUseCase',
-				expect.any(Object),
-				{}
-			)
-		})
-	})
-
-	describe('dispatchSimpleTask', () => {
-		it('should dispatch a simple task job correctly', async () => {
-			const mockJob = {
-				getId: vi.fn().mockReturnValue('task-001'),
-				getData: vi.fn().mockReturnValue({ taskData: 'value' })
-			} as unknown as JobInterface
-
-			await jobService.dispatchSimpleTask('emails', 'simpleTaskName', mockJob, {
-				delay: 5000
-			})
-
-			expect(mockQueueManager.get).toHaveBeenCalledWith('emails')
-			expect(mockQueue.add).toHaveBeenCalledWith(
-				'simpleTaskName',
-				{
-					id: 'task-001',
-					jobType: 'simpleTask',
-					jobData: { taskData: 'value' }
-				},
-				{ delay: 5000 }
-			)
-		})
-
-		it('should use default options when not provided', async () => {
-			const mockJob = {
-				getId: vi.fn().mockReturnValue('task-002'),
-				getData: vi.fn().mockReturnValue({ test: 'data' })
-			} as unknown as JobInterface
-
-			await jobService.dispatchSimpleTask('emails', 'emailTask', mockJob)
-
-			expect(mockQueue.add).toHaveBeenCalledWith(
-				'emailTask',
 				expect.any(Object),
 				{}
 			)
