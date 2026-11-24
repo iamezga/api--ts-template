@@ -1,4 +1,4 @@
-import { AppError, HttpStatusCode, NotFoundError } from '@/errors'
+import { NotFoundError } from '@/errors'
 import { Prisma } from '@/generated/prisma/client'
 import { DatabaseClientsMap } from '@/infrastructure/databaseManager'
 import { Permission } from '@/modules/permission/entities/Permission'
@@ -10,6 +10,15 @@ import {
 	MembershipUpdateInput
 } from '../entities/Membership'
 import { MembershipRepositoryInterface } from '../entities/MembershipRepositoryInterface'
+
+const membershipInclude = {
+	organization: {
+		select: { id: true, name: true, timezone: true, scope: true }
+	},
+	role: {
+		select: { id: true, name: true, label: true, scope: true }
+	}
+} as const
 
 export class MembershipRepository implements MembershipRepositoryInterface {
 	static name = 'membership' as const
@@ -26,11 +35,53 @@ export class MembershipRepository implements MembershipRepositoryInterface {
 		this.logger.info(`Repository initialized: ${MembershipRepository.name}`)
 	}
 
-	findAll(_organizationId?: string): Promise<Membership[]> {
-		throw new AppError(
-			'Method not implemented.',
-			HttpStatusCode.INTERNAL_SERVER_ERROR
-		)
+	private mapToEntity(member: {
+		id: string
+		organization: { id: string; name: string; timezone: string; scope: string }
+		role: { id: string; name: string; label: string; scope: string }
+		status: string
+		isOwner: boolean
+		config: unknown
+		invitedAt: Date | null
+		joinedAt: Date | null
+		createdAt: Date
+		updatedAt: Date
+		deletedAt: Date | null
+	}): Membership {
+		return {
+			id: member.id,
+			organization: {
+				id: member.organization.id,
+				name: member.organization.name,
+				timezone: member.organization.timezone,
+				scope: member.organization.scope as 'TENANT' | 'SYSTEM'
+			},
+			role: {
+				id: member.role.id,
+				name: member.role.name,
+				label: member.role.label,
+				scope: member.role.scope as 'TENANT' | 'SYSTEM'
+			},
+			status: member.status,
+			isOwner: member.isOwner,
+			config: member.config as Record<string, unknown>,
+			invitedAt: member.invitedAt,
+			joinedAt: member.joinedAt,
+			createdAt: member.createdAt,
+			updatedAt: member.updatedAt,
+			deletedAt: member.deletedAt
+		}
+	}
+
+	async findAll(organizationId?: string): Promise<Membership[]> {
+		const members = await this.db.membership.findMany({
+			where: {
+				...(organizationId ? { organizationId } : {}),
+				deletedAt: null
+			},
+			include: membershipInclude
+		})
+		return members.map(m => this.mapToEntity(m))
 	}
 
 	async create(data: MembershipCreateInput): Promise<Membership> {
@@ -62,18 +113,46 @@ export class MembershipRepository implements MembershipRepositoryInterface {
 		return membership as unknown as Membership
 	}
 
-	update(_id: string, _data: MembershipUpdateInput): Promise<Membership> {
-		throw new AppError(
-			'Method not implemented.',
-			HttpStatusCode.INTERNAL_SERVER_ERROR
-		)
+	async update(
+		id: string,
+		data: MembershipUpdateInput,
+		organizationId?: string
+	): Promise<Membership> {
+		const whereClause: Prisma.MembershipWhereUniqueInput = { id }
+		if (organizationId) {
+			whereClause.organizationId = organizationId
+		}
+
+		const { roleId, ...rest } = data
+		const updateData: Prisma.MembershipUpdateInput = {
+			...rest,
+			...(roleId ? { role: { connect: { id: roleId } } } : {}),
+			config:
+				rest.config !== undefined
+					? (rest.config as Prisma.InputJsonValue)
+					: undefined
+		}
+
+		const member = await this.db.membership.update({
+			where: whereClause,
+			data: updateData,
+			include: membershipInclude
+		})
+		return this.mapToEntity(member)
 	}
 
-	delete(_id: string): Promise<boolean> {
-		throw new AppError(
-			'Method not implemented.',
-			HttpStatusCode.INTERNAL_SERVER_ERROR
-		)
+	async delete(id: string, organizationId?: string): Promise<boolean> {
+		const whereClause: Prisma.MembershipWhereUniqueInput = { id }
+		if (organizationId) {
+			whereClause.organizationId = organizationId
+		}
+
+		await this.db.membership.update({
+			where: whereClause,
+			data: { deletedAt: new Date() },
+			select: { id: true }
+		})
+		return true
 	}
 
 	/**
@@ -87,45 +166,10 @@ export class MembershipRepository implements MembershipRepositoryInterface {
 				status: 'active', // Ensure the membership is active
 				user: { deletedAt: null, status: 'active' } // Ensure the user is active
 			},
-			include: {
-				organization: {
-					select: { id: true, name: true, timezone: true, scope: true }
-				},
-				role: {
-					select: {
-						id: true,
-						name: true,
-						label: true,
-						scope: true
-					}
-				}
-			}
+			include: membershipInclude
 		})
 		if (!member) return null
-
-		return {
-			id: member.id,
-			organization: {
-				id: member.organization.id,
-				name: member.organization.name,
-				timezone: member.organization.timezone,
-				scope: member.organization.scope as 'TENANT' | 'SYSTEM'
-			},
-			role: {
-				id: member.role.id,
-				name: member.role.name,
-				label: member.role.label,
-				scope: member.role.scope as 'TENANT' | 'SYSTEM'
-			},
-			status: member.status,
-			isOwner: member.isOwner,
-			config: member.config as Record<string, unknown>,
-			invitedAt: member.invitedAt,
-			joinedAt: member.joinedAt,
-			createdAt: member.createdAt,
-			updatedAt: member.updatedAt,
-			deletedAt: member.deletedAt
-		}
+		return this.mapToEntity(member)
 	}
 
 	/**
@@ -134,36 +178,9 @@ export class MembershipRepository implements MembershipRepositoryInterface {
 	async findAllByUser(userId: string): Promise<Membership[]> {
 		const members = await this.db.membership.findMany({
 			where: { userId, deletedAt: null },
-			include: {
-				organization: {
-					select: { id: true, name: true, timezone: true, scope: true }
-				},
-				role: { select: { id: true, name: true, label: true, scope: true } }
-			}
+			include: membershipInclude
 		})
-		return members.map(member => ({
-			id: member.id,
-			organization: {
-				id: member.organization.id,
-				name: member.organization.name,
-				timezone: member.organization.timezone,
-				scope: member.organization.scope as 'TENANT' | 'SYSTEM'
-			},
-			role: {
-				id: member.role.id,
-				name: member.role.name,
-				label: member.role.label,
-				scope: member.role.scope as 'TENANT' | 'SYSTEM'
-			},
-			status: member.status,
-			isOwner: member.isOwner,
-			config: member.config as Record<string, unknown>,
-			invitedAt: member.invitedAt,
-			joinedAt: member.joinedAt,
-			createdAt: member.createdAt,
-			updatedAt: member.updatedAt,
-			deletedAt: member.deletedAt
-		}))
+		return members.map(m => this.mapToEntity(m))
 	}
 
 	async getPermissions(id: string): Promise<Record<string, Permission>> {
