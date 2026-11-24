@@ -150,6 +150,10 @@ describe('AuthSignupUseCase', () => {
 		await expect(
 			useCase.run(job as unknown as AuthSignupJobInterface)
 		).rejects.toThrow('Email already in use')
+
+		await expect(
+			useCase.run(job as unknown as AuthSignupJobInterface)
+		).rejects.toMatchObject({ statusCode: 400 })
 	})
 
 	it('should generate verification token via repository', async () => {

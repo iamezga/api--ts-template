@@ -1,3 +1,4 @@
+import { BadRequestError, NotFoundError } from '@/errors'
 import { assertTenantScope } from '@/lib/assertTenantScope'
 import { UseCase } from '@/lib/UseCase'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
@@ -40,7 +41,8 @@ export class RoleCreateUseCase extends UseCase<RoleCreateJobInterface> {
 	 * Validates that organization exists, role name is unique within organization, and creates the role.
 	 * @param {RoleCreateJobInterface} job - The Job object containing the role data.
 	 * @returns {Promise<UseCaseResponseInterface<Role>>} A promise that resolves to the created role entity.
-	 * @throws {Error} If organization is not found, role name already exists, or permission keys are invalid.
+	 * @throws {NotFoundError} If organization is not found.
+	 * @throws {BadRequestError} If the role name already exists in the organization.
 	 */
 	public async run(
 		job: RoleCreateJobInterface
@@ -65,7 +67,7 @@ export class RoleCreateUseCase extends UseCase<RoleCreateJobInterface> {
 			job.logger.warn(
 				`Role creation failed: organization ${organizationId} not found`
 			)
-			throw new Error('Organization not found')
+			throw new NotFoundError('Organization not found')
 		}
 
 		// Check if role name already exists in the organization
@@ -76,7 +78,7 @@ export class RoleCreateUseCase extends UseCase<RoleCreateJobInterface> {
 			job.logger.warn(
 				`Role creation failed: role ${name} already exists in organization ${organizationId}`
 			)
-			throw new Error('Role name already exists in this organization')
+			throw new BadRequestError('Role name already exists in this organization')
 		}
 
 		// Prepare role data

@@ -1,3 +1,4 @@
+import { BadRequestError, NotFoundError } from '@/errors'
 import { assertTenantScope } from '@/lib/assertTenantScope'
 import { UseCase } from '@/lib/UseCase'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
@@ -40,7 +41,8 @@ export class MembershipCreateUseCase extends UseCase<MembershipCreateJobInterfac
 	 * Validates that user, organization, and role exist, then creates the membership.
 	 * @param {MembershipCreateJobInterface} job - The Job object containing the membership data.
 	 * @returns {Promise<UseCaseResponseInterface<Membership>>} A promise that resolves to the created membership entity.
-	 * @throws {Error} If user, organization, or role is not found, or if membership already exists.
+	 * @throws {NotFoundError} If user, organization, or role is not found.
+	 * @throws {BadRequestError} If the role doesn't belong to the organization or if membership already exists.
 	 */
 	public async run(
 		job: MembershipCreateJobInterface
@@ -54,7 +56,7 @@ export class MembershipCreateUseCase extends UseCase<MembershipCreateJobInterfac
 		const user = await this.container.repositoryManager.get('user').findById(userId)
 		if (!user) {
 			job.logger.warn(`Membership creation failed: user ${userId} not found`)
-			throw new Error('User not found')
+			throw new NotFoundError('User not found')
 		}
 
 		// Validate that organization exists
@@ -65,14 +67,14 @@ export class MembershipCreateUseCase extends UseCase<MembershipCreateJobInterfac
 			job.logger.warn(
 				`Membership creation failed: organization ${organizationId} not found`
 			)
-			throw new Error('Organization not found')
+			throw new NotFoundError('Organization not found')
 		}
 
 		// Validate that role exists in the organization
 		const role = await this.container.repositoryManager.get('role').findById(roleId)
 		if (!role) {
 			job.logger.warn(`Membership creation failed: role ${roleId} not found`)
-			throw new Error('Role not found')
+			throw new NotFoundError('Role not found')
 		}
 
 		// Check if role belongs to the organization
@@ -80,7 +82,7 @@ export class MembershipCreateUseCase extends UseCase<MembershipCreateJobInterfac
 			job.logger.warn(
 				`Membership creation failed: role ${roleId} does not belong to organization ${organizationId}`
 			)
-			throw new Error('Role does not belong to this organization')
+			throw new BadRequestError('Role does not belong to this organization')
 		}
 
 		// Check if membership already exists
@@ -94,7 +96,7 @@ export class MembershipCreateUseCase extends UseCase<MembershipCreateJobInterfac
 			job.logger.warn(
 				`Membership creation failed: user ${userId} already has membership in organization ${organizationId}`
 			)
-			throw new Error('User already has a membership in this organization')
+			throw new BadRequestError('User already has a membership in this organization')
 		}
 
 		// Prepare membership data

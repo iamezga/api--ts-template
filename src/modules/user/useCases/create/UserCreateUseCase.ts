@@ -1,3 +1,4 @@
+import { BadRequestError } from '@/errors'
 import { UseCase } from '@/lib/UseCase'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { JobInterface } from '@/types/job/JobInterface'
@@ -40,7 +41,6 @@ export class UserCreateUseCase extends UseCase<UserCreateJobInterface> {
 	 * @param {UserCreateJobInterface} job - The Job object containing the new user's data.
 	 * @returns {Promise<UseCaseResponseInterface<User>>} A promise that resolves to the created user entity.
 	 * @throws {BadRequestError} If the email is already in use.
-	 * @throws {Error} For unexpected internal errors during user creation.
 	 */
 	public async run(
 		job: UserCreateJobInterface
@@ -53,7 +53,7 @@ export class UserCreateUseCase extends UseCase<UserCreateJobInterface> {
 			.findByEmail(email)
 		if (existingUser) {
 			job.logger.warn(`User creation failed: email ${email} already in use`)
-			throw new Error('Email already in use')
+			throw new BadRequestError('Email already in use')
 		}
 
 		// Hash password

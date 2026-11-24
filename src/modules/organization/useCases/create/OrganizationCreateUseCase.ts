@@ -1,3 +1,4 @@
+import { BadRequestError } from '@/errors'
 import { UseCase } from '@/lib/UseCase'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { JobInterface } from '@/types/job/JobInterface'
@@ -39,7 +40,7 @@ export class OrganizationCreateUseCase extends UseCase<OrganizationCreateJobInte
 	 * Auto-generates slug if not provided, validates uniqueness, and creates the organization.
 	 * @param {OrganizationCreateJobInterface} job - The Job object containing the organization data.
 	 * @returns {Promise<UseCaseResponseInterface<Organization>>} A promise that resolves to the created organization entity.
-	 * @throws {Error} If the slug is already in use or if creation fails.
+	 * @throws {BadRequestError} If the slug is already in use or if creation fails.
 	 */
 	public async run(
 		job: OrganizationCreateJobInterface
@@ -65,7 +66,7 @@ export class OrganizationCreateUseCase extends UseCase<OrganizationCreateJobInte
 			.findBySlug(slug)
 		if (existingOrg) {
 			job.logger.warn(`Organization creation failed: slug ${slug} already in use`)
-			throw new Error('Organization slug already in use')
+			throw new BadRequestError('Organization slug already in use')
 		}
 
 		// Prepare organization data

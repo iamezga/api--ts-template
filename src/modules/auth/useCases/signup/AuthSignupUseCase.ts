@@ -1,3 +1,4 @@
+import { BadRequestError } from '@/errors'
 import { UseCase } from '@/lib/UseCase'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { JobInterface } from '@/types/job/JobInterface'
@@ -43,7 +44,7 @@ export class AuthSignupUseCase extends UseCase<AuthSignupJobInterface> {
 	 *
 	 * @param {AuthSignupJobInterface} job - The Job object containing the signup data.
 	 * @returns {Promise<UseCaseResponseInterface<{ message: string }>>} A promise that resolves to success message.
-	 * @throws {Error} If the email is already in use or if token creation fails.
+	 * @throws {BadRequestError} If the email is already in use or if token creation fails.
 	 */
 	public async run(
 		job: AuthSignupJobInterface
@@ -55,7 +56,7 @@ export class AuthSignupUseCase extends UseCase<AuthSignupJobInterface> {
 		const existingUser = await userRepo.findByEmail(email)
 		if (existingUser) {
 			job.logger.warn(`Signup failed: email ${email} already in use`)
-			throw new Error('Email already in use')
+			throw new BadRequestError('Email already in use')
 		}
 
 		// Hash password

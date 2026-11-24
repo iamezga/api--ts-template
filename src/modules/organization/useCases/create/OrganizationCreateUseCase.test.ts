@@ -177,6 +177,7 @@ describe('OrganizationCreateUseCase', () => {
 		await expect(useCase.run(job)).rejects.toThrow(
 			'Organization slug already in use'
 		)
+		await expect(useCase.run(job)).rejects.toMatchObject({ statusCode: 400 })
 
 		expect(logger.warn).toHaveBeenCalled()
 		expect(organizationRepo.create).not.toHaveBeenCalled()
@@ -196,6 +197,7 @@ describe('OrganizationCreateUseCase', () => {
 		await expect(useCase.run(job)).rejects.toThrow(
 			'Organization slug already in use'
 		)
+		await expect(useCase.run(job)).rejects.toMatchObject({ statusCode: 400 })
 
 		expect(organizationRepo.create).not.toHaveBeenCalled()
 	})
