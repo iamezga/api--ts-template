@@ -22,7 +22,8 @@ describe('AuthSignupUseCase', () => {
 		findByEmail: vi.fn(),
 		create: vi.fn(),
 		update: vi.fn(),
-		findById: vi.fn()
+		findById: vi.fn(),
+		hardDelete: vi.fn()
 	}
 	// Create mock verification token repository
 	const signUpVerificationTokenRepository = {
@@ -236,5 +237,39 @@ describe('AuthSignupUseCase', () => {
 		expect(mockRepositoryManager.get).toHaveBeenCalledWith(
 			'signUpVerificationToken'
 		)
+	})
+
+	it('should hard-delete the user (rollback) when token creation fails', async () => {
+		const container = makeContainer()
+		const useCase = new AuthSignupUseCase(container)
+
+		const job = new Job({
+			id: 'test-job-id',
+			attempts: 1,
+			logger: container.logger
+		})
+		job.setData({
+			name: 'Bob',
+			email: 'bob@example.com',
+			password: 'SecurePassword123'
+		})
+
+		userRepository.findByEmail.mockResolvedValue(null)
+		userRepository.create.mockResolvedValue({
+			id: 'new-user-id',
+			email: 'bob@example.com',
+			status: 'pending'
+		})
+		userRepository.hardDelete.mockResolvedValue(true)
+
+		const tokenError = new Error('Redis unavailable')
+		signUpVerificationTokenRepository.createToken.mockRejectedValue(tokenError)
+
+		await expect(
+			useCase.run(job as unknown as AuthSignupJobInterface)
+		).rejects.toThrow('Redis unavailable')
+
+		// Compensating action must have been called with the created user's id
+		expect(userRepository.hardDelete).toHaveBeenCalledWith('new-user-id')
 	})
 })

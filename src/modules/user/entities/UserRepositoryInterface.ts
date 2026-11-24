@@ -42,4 +42,14 @@ export interface UserRepositoryInterface extends RepositoryInterface<
 	 * @returns {Promise<UserStatus | null>} The user status if found, null otherwise
 	 */
 	findStatusById(id: string): Promise<UserStatus | null>
+
+	/**
+	 * Permanently removes a user record from the database (hard delete).
+	 * Reserved for compensating transactions — use the soft-delete `delete` for
+	 * normal user removal flows.
+	 *
+	 * @param {string} id - The user ID
+	 * @returns {Promise<boolean>} True if the record was removed
+	 */
+	hardDelete(id: string): Promise<boolean>
 }

@@ -36,9 +36,14 @@ export class AuthSignupUseCase extends UseCase<AuthSignupJobInterface> {
 	/**
 	 * Executes the business logic for user signup.
 	 * Creates a user with pending status, generates an email verification token, and sends verification email.
+	 *
+	 * Atomicity: `userRepo.create` (Postgres) and `signUpVerificationTokenRepo.createToken` (Redis)
+	 * cannot share a single ACID transaction. A compensating transaction is used instead:
+	 * if token creation fails, the user record is hard-deleted so no orphan is left.
+	 *
 	 * @param {AuthSignupJobInterface} job - The Job object containing the signup data.
 	 * @returns {Promise<UseCaseResponseInterface<{ message: string }>>} A promise that resolves to success message.
-	 * @throws {Error} If the email is already in use or if email sending fails.
+	 * @throws {Error} If the email is already in use or if token creation fails.
 	 */
 	public async run(
 		job: AuthSignupJobInterface
@@ -56,7 +61,6 @@ export class AuthSignupUseCase extends UseCase<AuthSignupJobInterface> {
 		// Hash password
 		const passwordHash = await this.container.libs.argon2.hash(password)
 
-		// Prepare user data with pending status and verification token in config
 		const newUserData = {
 			name,
 			surname: surname || null,
@@ -71,13 +75,30 @@ export class AuthSignupUseCase extends UseCase<AuthSignupJobInterface> {
 
 		job.logger.info(`User ${createdUser.email} signed up successfully.`)
 
-		// create verification token in the repository
 		const signUpVerificationTokenRepo = this.container.repositoryManager.get(
 			'signUpVerificationToken'
 		)
-		const verificationToken = await signUpVerificationTokenRepo.createToken(
-			createdUser.id
-		)
+
+		// Compensating transaction: if token creation fails, hard-delete the user
+		// so no orphan record is left in the database.
+		let verificationToken: string
+		try {
+			verificationToken = await signUpVerificationTokenRepo.createToken(
+				createdUser.id
+			)
+		} catch (tokenError) {
+			job.logger.error(
+				{ error: tokenError, userId: createdUser.id },
+				`Verification token creation failed for ${createdUser.email}; rolling back user creation`
+			)
+			await userRepo.hardDelete(createdUser.id).catch(deleteErr => {
+				job.logger.error(
+					{ error: deleteErr, userId: createdUser.id },
+					`Failed to rollback user creation for ${createdUser.email}`
+				)
+			})
+			throw tokenError
+		}
 
 		// Dispatch the background job to send the welcome email
 		await this.container.services.jobService.dispatchUseCase(

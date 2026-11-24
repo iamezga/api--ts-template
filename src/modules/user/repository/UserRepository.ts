@@ -196,4 +196,15 @@ export class UserRepository implements UserRepositoryInterface {
 		})
 		return this.userStatusMapper.mapOrNull(user)
 	}
+
+	/**
+	 * Permanently removes a user record from the database (hard delete).
+	 * Reserved for compensating transactions — use `delete` for normal soft-delete flows.
+	 * @param id - The user ID to remove.
+	 * @returns {Promise<boolean>} True if the record was removed.
+	 */
+	async hardDelete(id: string): Promise<boolean> {
+		const user = await this.db.user.delete({ where: { id } })
+		return !!user
+	}
 }
