@@ -3,18 +3,11 @@ import {
 	RepositoryManager,
 	setDependencyContainerForRepositoryManager
 } from '@/core/repositoryManager'
+import { buildAuditService } from '@/core/factories/auditServiceFactory'
+import { buildEmailService } from '@/core/factories/emailServiceFactory'
 import { databaseManager } from '@/infrastructure/databaseManager'
-import { AuditService } from '@/services/auditService'
 import { config } from '@/services/config'
 import { dayjs } from '@/services/dayjs'
-import { EmailService } from '@/services/email/EmailService'
-import { InMemoryEmailTemplateRegistry } from '@/services/email/EmailTemplateRegistry'
-import { LogEmailProvider } from '@/services/email/providers/LogEmailProvider'
-import {
-	NodemailerConfig,
-	NodemailerProvider
-} from '@/services/email/providers/NodemailerProvider'
-import { defaultEmailTemplates } from '@/services/email/templates'
 import { JobService } from '@/services/jobService'
 import logger from '@/services/logger'
 import { validator } from '@/services/validationService'
@@ -72,8 +65,8 @@ export const getContainer = (): DependencyContainer => {
 	repositoryManager = getRepositoryManager()
 
 	// Step 4: Build services that depend on repositories
-	const auditServiceInstance = new AuditService(repositoryManager.get('audit'))
-	const emailService = buildEmailService()
+	const auditServiceInstance = buildAuditService(repositoryManager.get('audit'))
+	const emailService = buildEmailService(config, logger)
 
 	const services = {
 		dayjs,
@@ -95,33 +88,6 @@ export const getContainer = (): DependencyContainer => {
 	}
 
 	return dependencyContainer
-}
-
-const buildEmailService = (): EmailService => {
-	const emailConfig = config.get('email')
-	const baseLogger = logger.child({ service: 'email' })
-
-	const provider =
-		emailConfig.provider === 'nodemailer'
-			? new NodemailerProvider(
-					{
-						host: emailConfig.nodemailer.host,
-						port: emailConfig.nodemailer.port,
-						secure: emailConfig.nodemailer.secure,
-						auth: {
-							user: emailConfig.nodemailer.auth.user,
-							pass: emailConfig.nodemailer.auth.pass
-						},
-						from: emailConfig.nodemailer.from
-					} as NodemailerConfig,
-					baseLogger.child({ provider: 'nodemailer' })
-				)
-			: new LogEmailProvider(baseLogger.child({ provider: 'log' }))
-
-	const registry = new InMemoryEmailTemplateRegistry()
-	defaultEmailTemplates.forEach(template => registry.register(template))
-
-	return new EmailService(provider, baseLogger, registry)
 }
 
 /**
