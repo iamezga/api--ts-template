@@ -6,6 +6,14 @@ import { Router } from 'express'
 
 const router = Router()
 
+router.post(
+	'/',
+	requestPayloadMiddleware(),
+	validationMiddleware('membershipCreateUseCaseRules'),
+	permissionMiddleware('MembershipCreateUseCase'),
+	useCaseMiddleware('MembershipCreateUseCase')
+)
+
 router.get(
 	'/select/:id',
 	requestPayloadMiddleware(),

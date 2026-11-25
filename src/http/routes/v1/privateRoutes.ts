@@ -3,8 +3,10 @@ import { authMiddleware } from '@/http/middlewares/authMiddleware'
 import { rateLimiterMiddleware } from '@/http/middlewares/rateLimiterMiddleware'
 import { Router } from 'express'
 import { authPrivateRoutes } from './auth'
+import { auditPrivateRoutes } from './audit'
 import { membershipPrivateRoutes } from './membership'
 import { organizationPrivateRoutes } from './organization'
+import { rolePrivateRoutes } from './role'
 import { userPrivateRoutes } from './user'
 
 const router = Router()
@@ -27,5 +29,7 @@ router.use('/auth', authPrivateRoutes)
 router.use('/user', userPrivateRoutes)
 router.use('/membership', membershipPrivateRoutes)
 router.use('/organization', organizationPrivateRoutes)
+router.use('/role', rolePrivateRoutes)
+router.use('/audit', auditPrivateRoutes)
 
 export { router as privateRoutes }
