@@ -4,6 +4,7 @@ import {
 	PermissionCreateInput,
 	PermissionUpdateInput
 } from './Permission'
+import { PermissionFilters } from './PermissionFilters'
 
 /**
  * @interface PermissionRepositoryInterface
@@ -19,7 +20,8 @@ export interface PermissionRepositoryInterface
 	extends RepositoryInterface<
 		Permission,
 		PermissionCreateInput,
-		PermissionUpdateInput
+		PermissionUpdateInput,
+		PermissionFilters
 	> {
 	/**
 	 * Finds a permission by its ID.

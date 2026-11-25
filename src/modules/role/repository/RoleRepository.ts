@@ -3,7 +3,12 @@ import { BadRequestError, NotFoundError } from '@/errors'
 import { Prisma } from '@/generated/prisma/client'
 import { DatabaseClientsMap } from '@/infrastructure/databaseManager'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
+import {
+	NormalizedPaginationInput,
+	PaginatedResponse
+} from '@/types/pagination'
 import { RoleMapper, RoleWithPermissionsMapper } from '@/utils/mappers'
+import { buildPaginationMeta } from '@/utils/pagination'
 import { Logger } from 'pino'
 import {
 	Role,
@@ -11,6 +16,7 @@ import {
 	RoleUpdateInput,
 	RoleWithPermissions
 } from '../entities/Role'
+import { RoleFilters } from '../entities/RoleFilters'
 import { RoleRepositoryInterface } from '../entities/RoleRepositoryInterface'
 
 const roleWithPermissionsInclude = {
@@ -248,6 +254,29 @@ export class RoleRepository implements RoleRepositoryInterface {
 			where: whereClause
 		})
 		return this.roleMapper.mapArrayToDomain(prismaRoles)
+	}
+
+	async findMany(
+		filters: RoleFilters,
+		pagination: NormalizedPaginationInput
+	): Promise<PaginatedResponse<Role>> {
+		const where: Prisma.RoleWhereInput = { active: true, deletedAt: null }
+		if (filters.organizationId) where.organizationId = filters.organizationId
+		if (filters.scope) where.scope = filters.scope
+		if (filters.name) where.name = { contains: filters.name, mode: 'insensitive' }
+
+		const totalItems = await this.db.role.count({ where })
+		const records = await this.db.role.findMany({
+			where,
+			skip: pagination.skip,
+			take: pagination.limit,
+			orderBy: { [pagination.sortBy]: pagination.sortOrder }
+		})
+
+		return {
+			items: this.roleMapper.mapArrayToDomain(records),
+			pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit)
+		}
 	}
 
 	/**

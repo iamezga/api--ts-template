@@ -3,12 +3,18 @@ import { Prisma } from '@/generated/prisma/client'
 import { DatabaseClientsMap } from '@/infrastructure/databaseManager'
 import { Permission } from '@/modules/permission/entities/Permission'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
+import {
+	NormalizedPaginationInput,
+	PaginatedResponse
+} from '@/types/pagination'
+import { buildPaginationMeta } from '@/utils/pagination'
 import { Logger } from 'pino'
 import {
 	Membership,
 	MembershipCreateInput,
 	MembershipUpdateInput
 } from '../entities/Membership'
+import { MembershipFilters } from '../entities/MembershipFilters'
 import { MembershipRepositoryInterface } from '../entities/MembershipRepositoryInterface'
 
 const membershipInclude = {
@@ -82,6 +88,31 @@ export class MembershipRepository implements MembershipRepositoryInterface {
 			include: membershipInclude
 		})
 		return members.map(m => this.mapToEntity(m))
+	}
+
+	async findMany(
+		filters: MembershipFilters,
+		pagination: NormalizedPaginationInput
+	): Promise<PaginatedResponse<Membership>> {
+		const where: Prisma.MembershipWhereInput = { deletedAt: null }
+		if (filters.organizationId) where.organizationId = filters.organizationId
+		if (filters.userId) where.userId = filters.userId
+		if (filters.roleId) where.roleId = filters.roleId
+		if (filters.status) where.status = filters.status
+
+		const totalItems = await this.db.membership.count({ where })
+		const records = await this.db.membership.findMany({
+			where,
+			skip: pagination.skip,
+			take: pagination.limit,
+			orderBy: { [pagination.sortBy]: pagination.sortOrder },
+			include: membershipInclude
+		})
+
+		return {
+			items: records.map(m => this.mapToEntity(m)),
+			pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit)
+		}
 	}
 
 	async create(data: MembershipCreateInput): Promise<Membership> {

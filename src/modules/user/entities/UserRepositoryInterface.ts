@@ -1,6 +1,7 @@
 import { UserAuthDetails } from '@/modules/auth/entities/AuthDataTypes'
 import { RepositoryInterface } from '@/types/repository/RepositoryInterface'
 import { User, UserCreateInput, UserStatus, UserUpdateInput } from './User'
+import { UserFilters } from './UserFilters'
 
 /**
  * @interface UserRepositoryInterface
@@ -16,7 +17,8 @@ import { User, UserCreateInput, UserStatus, UserUpdateInput } from './User'
 export interface UserRepositoryInterface extends RepositoryInterface<
 	User,
 	UserCreateInput,
-	UserUpdateInput
+	UserUpdateInput,
+	UserFilters
 > {
 	/**
 	 * Finds a user by their email

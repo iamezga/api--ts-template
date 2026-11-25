@@ -4,6 +4,7 @@ import {
 	OrganizationCreateInput,
 	OrganizationUpdateInput
 } from './Organization'
+import { OrganizationFilters } from './OrganizationFilters'
 
 /**
  * @interface OrganizationRepositoryInterface
@@ -19,7 +20,8 @@ export interface OrganizationRepositoryInterface
 	extends RepositoryInterface<
 		Organization,
 		OrganizationCreateInput,
-		OrganizationUpdateInput
+		OrganizationUpdateInput,
+		OrganizationFilters
 	> {
 	/**
 	 * Finds an organization by its name.

@@ -5,6 +5,7 @@ import {
 	RoleUpdateInput,
 	RoleWithPermissions
 } from './Role'
+import { RoleFilters } from './RoleFilters'
 
 /**
  * @interface RoleRepositoryInterface
@@ -18,7 +19,7 @@ import {
  * methods to retrieve role configurations and permissions.
  */
 export interface RoleRepositoryInterface
-	extends RepositoryInterface<Role, RoleCreateInput, RoleUpdateInput> {
+	extends RepositoryInterface<Role, RoleCreateInput, RoleUpdateInput, RoleFilters> {
 	/**
 	 * Retrieves a role with all its associated permissions.
 	 * Includes permission configuration and metadata.

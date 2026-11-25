@@ -5,11 +5,13 @@ import {
 	MembershipCreateInput,
 	MembershipUpdateInput
 } from './Membership'
+import { MembershipFilters } from './MembershipFilters'
 
 export interface MembershipRepositoryInterface extends RepositoryInterface<
 	Membership,
 	MembershipCreateInput,
-	MembershipUpdateInput
+	MembershipUpdateInput,
+	MembershipFilters
 > {
 	findById(id: string): Promise<Membership | null>
 	findAllByUser(userId: string): Promise<Membership[]>

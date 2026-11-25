@@ -1,13 +1,19 @@
 import { Prisma } from '@/generated/prisma/client'
 import { DatabaseClientsMap } from '@/infrastructure/databaseManager'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
+import {
+	NormalizedPaginationInput,
+	PaginatedResponse
+} from '@/types/pagination'
 import { OrganizationMapper } from '@/utils/mappers'
+import { buildPaginationMeta } from '@/utils/pagination'
 import { Logger } from 'pino'
 import {
 	Organization,
 	OrganizationCreateInput,
 	OrganizationUpdateInput
 } from '../entities/Organization'
+import { OrganizationFilters } from '../entities/OrganizationFilters'
 import { OrganizationRepositoryInterface } from '../entities/OrganizationRepositoryInterface'
 
 /**
@@ -120,6 +126,28 @@ export class OrganizationRepository implements OrganizationRepositoryInterface {
 			}
 		})
 		return this.organizationMapper.mapArrayToDomain(prismaOrganizations)
+	}
+
+	async findMany(
+		filters: OrganizationFilters,
+		pagination: NormalizedPaginationInput
+	): Promise<PaginatedResponse<Organization>> {
+		const where: Prisma.OrganizationWhereInput = { deletedAt: null }
+		if (filters.scope) where.scope = filters.scope
+		if (filters.name) where.name = { contains: filters.name, mode: 'insensitive' }
+
+		const totalItems = await this.db.organization.count({ where })
+		const records = await this.db.organization.findMany({
+			where,
+			skip: pagination.skip,
+			take: pagination.limit,
+			orderBy: { [pagination.sortBy]: pagination.sortOrder }
+		})
+
+		return {
+			items: this.organizationMapper.mapArrayToDomain(records),
+			pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit)
+		}
 	}
 
 	/**

@@ -1,13 +1,19 @@
 import { Prisma } from '@/generated/prisma/client'
 import { DatabaseClientsMap } from '@/infrastructure/databaseManager'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
+import {
+	NormalizedPaginationInput,
+	PaginatedResponse
+} from '@/types/pagination'
 import { PermissionMapper } from '@/utils/mappers'
+import { buildPaginationMeta } from '@/utils/pagination'
 import { Logger } from 'pino'
 import {
 	Permission,
 	PermissionCreateInput,
 	PermissionUpdateInput
 } from '../entities/Permission'
+import { PermissionFilters } from '../entities/PermissionFilters'
 import { PermissionRepositoryInterface } from '../entities/PermissionRepositoryInterface'
 
 /**
@@ -116,6 +122,28 @@ export class PermissionRepository implements PermissionRepositoryInterface {
 			}
 		})
 		return this.permissionMapper.mapArrayToDomain(prismaPermissions)
+	}
+
+	async findMany(
+		filters: PermissionFilters,
+		pagination: NormalizedPaginationInput
+	): Promise<PaginatedResponse<Permission>> {
+		const where: Prisma.PermissionWhereInput = { deletedAt: null }
+		if (filters.active !== undefined) where.active = filters.active
+		if (filters.key) where.key = { contains: filters.key, mode: 'insensitive' }
+
+		const totalItems = await this.db.permission.count({ where })
+		const records = await this.db.permission.findMany({
+			where,
+			skip: pagination.skip,
+			take: pagination.limit,
+			orderBy: { [pagination.sortBy]: pagination.sortOrder }
+		})
+
+		return {
+			items: this.permissionMapper.mapArrayToDomain(records),
+			pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit)
+		}
 	}
 
 	/**

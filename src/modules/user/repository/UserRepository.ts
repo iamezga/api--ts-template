@@ -4,10 +4,15 @@ import { UserAuthDetails } from '@/modules/auth/entities/AuthDataTypes'
 import { UserRepositoryInterface } from '@/modules/user/entities/UserRepositoryInterface'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import {
+	NormalizedPaginationInput,
+	PaginatedResponse
+} from '@/types/pagination'
+import {
 	UserAuthDetailsMapper,
 	UserMapper,
 	UserStatusMapper
 } from '@/utils/mappers'
+import { buildPaginationMeta } from '@/utils/pagination'
 import { Logger } from 'pino'
 import {
 	User,
@@ -15,6 +20,7 @@ import {
 	UserStatus,
 	UserUpdateInput
 } from '../entities/User'
+import { UserFilters } from '../entities/UserFilters'
 
 // This type ensures that the permissions and the related permission data are loaded.
 const userAuthDetailsInclude = {
@@ -145,6 +151,28 @@ export class UserRepository implements UserRepositoryInterface {
 			where: { deletedAt: null }
 		})
 		return this.userMapper.mapArrayToDomain(prismaUsers)
+	}
+
+	async findMany(
+		filters: UserFilters,
+		pagination: NormalizedPaginationInput
+	): Promise<PaginatedResponse<User>> {
+		const where: Prisma.UserWhereInput = { deletedAt: null }
+		if (filters.status) where.status = filters.status
+		if (filters.email) where.email = { contains: filters.email, mode: 'insensitive' }
+
+		const totalItems = await this.db.user.count({ where })
+		const records = await this.db.user.findMany({
+			where,
+			skip: pagination.skip,
+			take: pagination.limit,
+			orderBy: { [pagination.sortBy]: pagination.sortOrder }
+		})
+
+		return {
+			items: this.userMapper.mapArrayToDomain(records),
+			pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit)
+		}
 	}
 
 	/**
