@@ -13,7 +13,6 @@ import { AuditFindUseCase } from './AuditFindUseCase'
 type AuditFindResponseMetadata = {
 	queriedAt: string
 	appliedFilters: string[]
-	pagination: PaginatedResponse<Audit>['pagination']
 }
 
 const makeJob = (
@@ -238,7 +237,7 @@ describe('AuditFindUseCase', () => {
 		const job = makeJob({})
 
 		const result = (await useCase.run(job)) as UseCaseResponseInterface<
-			Audit[],
+			PaginatedResponse<Audit>,
 			AuditFindResponseMetadata
 		>
 
@@ -272,13 +271,13 @@ describe('AuditFindUseCase', () => {
 			}
 		)
 
-		expect(result.data).toEqual([mockAudit1, mockAudit2])
+		expect(result.data.items).toEqual([mockAudit1, mockAudit2])
+		expect(result.data.pagination).toEqual(mockResponse.pagination)
 		expect(result.metadata).toBeDefined()
 		expect(result.metadata).toHaveProperty('queriedAt')
 		expect(result.metadata).toHaveProperty('appliedFilters')
 		expect(result.metadata!.appliedFilters).toEqual(['organizationId'])
-		expect(result.metadata).toHaveProperty('pagination')
-		expect(result.metadata!.pagination).toEqual(mockResponse.pagination)
+		expect(result.metadata).not.toHaveProperty('pagination')
 
 		expect(job.logger.info).toHaveBeenCalledWith(
 			{ filters: {} },
@@ -320,7 +319,7 @@ describe('AuditFindUseCase', () => {
 		})
 
 		const result = (await useCase.run(job)) as UseCaseResponseInterface<
-			Audit[],
+			PaginatedResponse<Audit>,
 			AuditFindResponseMetadata
 		>
 
@@ -332,9 +331,9 @@ describe('AuditFindUseCase', () => {
 			skip: 10
 		})
 
-		expect(result.data).toEqual([mockAudit2, mockAudit3])
+		expect(result.data.items).toEqual([mockAudit2, mockAudit3])
+		expect(result.data.pagination).toEqual(mockResponse.pagination)
 		expect(result.metadata).toBeDefined()
-		expect(result.metadata!.pagination).toEqual(mockResponse.pagination)
 	})
 
 	it('should filter audit records by userId', async () => {
@@ -358,7 +357,7 @@ describe('AuditFindUseCase', () => {
 		const job = makeJob({ userId: 'user-1' })
 
 		const result = (await useCase.run(job)) as UseCaseResponseInterface<
-			Audit[],
+			PaginatedResponse<Audit>,
 			AuditFindResponseMetadata
 		>
 
@@ -369,7 +368,7 @@ describe('AuditFindUseCase', () => {
 			expect.any(Object)
 		)
 
-		expect(result.data).toEqual([mockAudit1, mockAudit2])
+		expect(result.data.items).toEqual([mockAudit1, mockAudit2])
 		expect(result.metadata).toBeDefined()
 		expect(result.metadata!.appliedFilters).toEqual(['userId', 'organizationId'])
 	})
@@ -399,7 +398,7 @@ describe('AuditFindUseCase', () => {
 		})
 
 		const result = (await useCase.run(job)) as UseCaseResponseInterface<
-			Audit[],
+			PaginatedResponse<Audit>,
 			AuditFindResponseMetadata
 		>
 
@@ -412,7 +411,7 @@ describe('AuditFindUseCase', () => {
 			expect.any(Object)
 		)
 
-		expect(result.data).toEqual([mockAudit3])
+		expect(result.data.items).toEqual([mockAudit3])
 		expect(result.metadata).toBeDefined()
 		expect(result.metadata!.appliedFilters).toEqual([
 			'action',
@@ -445,7 +444,7 @@ describe('AuditFindUseCase', () => {
 		})
 
 		const result = (await useCase.run(job)) as UseCaseResponseInterface<
-			Audit[],
+			PaginatedResponse<Audit>,
 			AuditFindResponseMetadata
 		>
 
@@ -457,7 +456,7 @@ describe('AuditFindUseCase', () => {
 			expect.any(Object)
 		)
 
-		expect(result.data).toEqual([mockAudit2, mockAudit3])
+		expect(result.data.items).toEqual([mockAudit2, mockAudit3])
 		expect(result.metadata).toBeDefined()
 		expect(result.metadata!.appliedFilters).toEqual(['organizationId', 'startDate', 'endDate'])
 	})
@@ -483,14 +482,14 @@ describe('AuditFindUseCase', () => {
 		const job = makeJob({ userId: 'nonexistent-user' })
 
 		const result = (await useCase.run(job)) as UseCaseResponseInterface<
-			Audit[],
+			PaginatedResponse<Audit>,
 			AuditFindResponseMetadata
 		>
 
-		expect(result.data).toEqual([])
+		expect(result.data.items).toEqual([])
+		expect(result.data.pagination).toBeDefined()
+		expect(result.data.pagination.totalItems).toBe(0)
 		expect(result.metadata).toBeDefined()
-		expect(result.metadata!.pagination).toBeDefined()
-		expect(result.metadata!.pagination.totalItems).toBe(0)
 	})
 
 	it('should propagate repository errors', async () => {
@@ -540,7 +539,7 @@ describe('AuditFindUseCase', () => {
 		})
 
 		const result = (await useCase.run(job)) as UseCaseResponseInterface<
-			Audit[],
+			PaginatedResponse<Audit>,
 			AuditFindResponseMetadata
 		>
 

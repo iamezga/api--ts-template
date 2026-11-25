@@ -1,6 +1,7 @@
 import { UseCase } from '@/lib/UseCase'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { JobInterface } from '@/types/job/JobInterface'
+import { PaginatedResponse } from '@/types/pagination'
 import { UseCasePermissionValidationData } from '@/types/useCase/UseCasePermissionValidationData'
 import { UseCaseResponseInterface } from '@/types/useCase/UseCaseResponseInterface'
 import { normalizePagination } from '@/utils/pagination'
@@ -61,7 +62,7 @@ export class AuditFindUseCase extends UseCase<AuditFindJobInterface> {
 	 */
 	async run(
 		job: AuditFindJobInterface
-	): Promise<UseCaseResponseInterface<Audit[]>> {
+	): Promise<UseCaseResponseInterface<PaginatedResponse<Audit>>> {
 		const data = job.getData()
 		const { membership } = job.getUser()
 
@@ -117,13 +118,15 @@ export class AuditFindUseCase extends UseCase<AuditFindJobInterface> {
 		)
 
 		return {
-			data: result.items,
+			data: {
+				items: result.items,
+				pagination: result.pagination
+			},
 			metadata: {
 				queriedAt: new Date().toISOString(),
 				appliedFilters: Object.keys(filters).filter(
 					key => filters[key as keyof AuditFilters] !== undefined
-				),
-				pagination: result.pagination
+				)
 			}
 		}
 	}
