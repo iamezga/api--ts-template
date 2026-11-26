@@ -8,7 +8,11 @@ describe('logger', () => {
 	async function loadLoggerForEnv(env: 'production' | 'development' | 'test') {
 		vi.doMock('@/services/config', () => ({
 			config: {
-				get: (key: string) => (key === 'env' ? env : undefined)
+				get: (key: string) => {
+					if (key === 'env') return env
+					if (key === 'log.level') return 'debug'
+					return undefined
+				}
 			}
 		}))
 

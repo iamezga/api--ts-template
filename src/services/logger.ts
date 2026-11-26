@@ -2,7 +2,7 @@ import { config } from '@/services/config'
 import pino from 'pino'
 
 const pinoConfig: pino.LoggerOptions = {
-	level: config.get('env') === 'production' ? 'info' : 'debug',
+	level: config.get('log.level'),
 
 	transport:
 		config.get('env') === 'development' || config.get('env') === 'test'

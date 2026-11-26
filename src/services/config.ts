@@ -17,6 +17,14 @@ export const config = convict({
 		env: 'PORT',
 		arg: 'port'
 	},
+	log: {
+		level: {
+			doc: 'Pino log level. Defaults to info; overridden to debug outside production when LOG_LEVEL is unset.',
+			format: ['fatal', 'error', 'warn', 'info', 'debug', 'trace'],
+			default: 'info',
+			env: 'LOG_LEVEL'
+		}
+	},
 	front: {
 		url: {
 			doc: 'Frontend application URL for emails and redirects',
@@ -200,5 +208,9 @@ export const config = convict({
 })
 
 config.validate({ allowed: 'strict' })
+
+if (!process.env.LOG_LEVEL && config.get('env') !== 'production') {
+	config.set('log.level', 'debug')
+}
 
 export type Config = typeof config
