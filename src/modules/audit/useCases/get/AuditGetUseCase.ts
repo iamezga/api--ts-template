@@ -1,4 +1,5 @@
-import { NotFoundError } from '@/errors'
+import { ForbiddenError, NotFoundError } from '@/errors'
+import { assertTenantScope } from '@/lib/assertTenantScope'
 import { UseCase } from '@/lib/UseCase'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { JobInterface } from '@/types/job/JobInterface'
@@ -9,14 +10,8 @@ import { AuditGetJobInterface } from './AuditGetJobInterface'
 
 /**
  * @class AuditGetUseCase
- * @description Retrieves a single audit record by ID.
- *
- * Use Case Flow:
- * 1. Validate input (id required)
- * 2. Check user has 'audit.get' permission
- * 3. Retrieve audit record from repository
- * 4. Return audit record or throw NotFoundError
- *
+ * @description Retrieves a single audit record by ID, scoped to the actor's organization.
+ * TENANT users can only access audit records that belong to their own organization.
  * @permission audit.get
  */
 export class AuditGetUseCase extends UseCase<AuditGetJobInterface> {
@@ -26,12 +21,6 @@ export class AuditGetUseCase extends UseCase<AuditGetJobInterface> {
 		super(container)
 	}
 
-	/**
-	 * Provides the validation schema and data for the `audit.get` permission check.
-	 * @param {JobInterface} job - The job object containing the user context and request metadata.
-	 * @param {DependencyContainer} container - The application's dependency container.
-	 * @returns {Promise<UseCasePermissionValidationData>} A promise that resolves to the schema and data for validation.
-	 */
 	static async getPermissionValidationData(
 		job: JobInterface,
 		_container: DependencyContainer
@@ -43,18 +32,25 @@ export class AuditGetUseCase extends UseCase<AuditGetJobInterface> {
 		job: AuditGetJobInterface
 	): Promise<UseCaseResponseInterface<Audit>> {
 		const { id } = job.getData()
+		const { membership } = job.getUser()
+		const organizationId = membership!.organization.id
+		assertTenantScope(job, organizationId)
 
 		job.logger.info({ id }, 'Retrieving audit record')
 
-		// Get audit repository
 		const auditRepository = this.container.repositoryManager.get('audit')
-
-		// Find audit record by ID
 		const audit = await auditRepository.findById(id)
 
-		// Throw NotFoundError if audit record doesn't exist
 		if (!audit) {
 			throw new NotFoundError(`Audit record with ID '${id}' not found`)
+		}
+
+		// TENANT users can only access audit records from their own organization
+		if (
+			membership!.role.scope !== 'SYSTEM' &&
+			audit.user.organizationId !== organizationId
+		) {
+			throw new ForbiddenError('Access to this audit record is forbidden')
 		}
 
 		job.logger.info(
@@ -70,3 +66,4 @@ export class AuditGetUseCase extends UseCase<AuditGetJobInterface> {
 		}
 	}
 }
+

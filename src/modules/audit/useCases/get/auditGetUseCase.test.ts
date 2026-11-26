@@ -88,7 +88,7 @@ describe('AuditGetUseCase', () => {
 			userEmail: 'user@example.com',
 			sessionId: 'session-123',
 			membershipId: 'membership-123',
-			organizationId: 'org-789',
+			organizationId: 'org-id',
 			roleId: 'role-123'
 		},
 		classification: {
@@ -212,5 +212,46 @@ describe('AuditGetUseCase', () => {
 		await expect(useCase.run(job)).rejects.toThrow('Database connection failed')
 
 		expect(auditRepo.findById).toHaveBeenCalledWith('audit-123')
+	})
+
+	it('should throw ForbiddenError when TENANT user accesses another org audit record', async () => {
+		const container = makeContainer()
+		const useCase = new AuditGetUseCase(container)
+
+		auditRepo.findById.mockResolvedValue({
+			...mockAudit,
+			user: { ...mockAudit.user, organizationId: 'other-org' }
+		})
+
+		const job = makeJob({ id: 'audit-123' })
+
+		await expect(useCase.run(job)).rejects.toMatchObject({ statusCode: 403 })
+	})
+
+	it('should allow SYSTEM user to access any org audit record', async () => {
+		const container = makeContainer()
+		const useCase = new AuditGetUseCase(container)
+
+		auditRepo.findById.mockResolvedValue({
+			...mockAudit,
+			user: { ...mockAudit.user, organizationId: 'other-org' }
+		})
+
+		const job = makeJob(
+			{ id: 'audit-123' },
+			{
+				user: {
+					membership: {
+						id: 'membership-id',
+						organization: { id: 'org-id', name: 'Org', timezone: 'UTC', scope: 'SYSTEM' },
+						role: { id: 'role-id', name: 'superAdmin', label: 'Super Admin', scope: 'SYSTEM' },
+						permissions: {}
+					}
+				}
+			}
+		)
+
+		const result = await useCase.run(job)
+		expect(result.data).toBeDefined()
 	})
 })

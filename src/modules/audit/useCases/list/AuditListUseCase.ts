@@ -1,3 +1,4 @@
+import { assertTenantScope } from '@/lib/assertTenantScope'
 import { UseCase } from '@/lib/UseCase'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { JobInterface } from '@/types/job/JobInterface'
@@ -65,13 +66,15 @@ export class AuditListUseCase extends UseCase<AuditListJobInterface> {
 	): Promise<UseCaseResponseInterface<PaginatedResponse<Audit>>> {
 		const data = job.getData()
 		const { membership } = job.getUser()
+		const membershipOrgId = membership!.organization.id
+		assertTenantScope(job, membershipOrgId)
 
 		job.logger.info({ filters: data }, 'Finding audit records')
 
 		// TENANT-scoped users are always restricted to their own organization's audit logs.
 		const organizationId =
-			membership && membership.role.scope === 'TENANT'
-				? membership.organization.id
+			membership!.role.scope === 'TENANT'
+				? membershipOrgId
 				: data.organizationId
 
 		const filters: AuditFilters = {
