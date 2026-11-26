@@ -133,7 +133,7 @@ describe('AuditGetUseCase', () => {
 						},
 						permissions: {
 							'audit.get': {} as Permission,
-							'audit.find': {} as Permission
+							'audit.list': {} as Permission
 						}
 					}
 				}
@@ -150,7 +150,7 @@ describe('AuditGetUseCase', () => {
 			schema: {
 				permission: {
 					type: 'enum',
-					values: ['audit.get', 'audit.find']
+					values: ['audit.get', 'audit.list']
 				}
 			}
 		})

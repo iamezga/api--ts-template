@@ -7,10 +7,10 @@ import { UseCaseResponseInterface } from '../../../../types/useCase/UseCaseRespo
 import { Permission } from '../../../permission/entities/Permission'
 import { AuthenticatedUser } from '../../../user/entities/User'
 import { Audit } from '../../entities'
-import { AuditFindJobInterface } from './AuditFindJobInterface'
-import { AuditFindUseCase } from './AuditFindUseCase'
+import { AuditListJobInterface } from './AuditListJobInterface'
+import { AuditListUseCase } from './AuditListUseCase'
 
-type AuditFindResponseMetadata = {
+type AuditListResponseMetadata = {
 	queriedAt: string
 	appliedFilters: string[]
 }
@@ -56,9 +56,9 @@ const makeJob = (
 			error: vi.fn(),
 			child: vi.fn().mockReturnThis()
 		} as unknown as Logger
-	}) as unknown as AuditFindJobInterface & JobInterface & { logger: Logger }
+	}) as unknown as AuditListJobInterface & JobInterface & { logger: Logger }
 
-describe('AuditFindUseCase', () => {
+describe('AuditListUseCase', () => {
 	const auditRepo = {
 		findById: vi.fn(),
 		find: vi.fn(),
@@ -169,7 +169,7 @@ describe('AuditFindUseCase', () => {
 	})
 
 	it('should have a static permission defined', () => {
-		expect(AuditFindUseCase.permission).toBe('audit.find')
+		expect(AuditListUseCase.permission).toBe('audit.list')
 	})
 
 	it('should build permission validation schema and data correctly', async () => {
@@ -193,24 +193,24 @@ describe('AuditFindUseCase', () => {
 						},
 						permissions: {
 							'audit.get': {} as Permission,
-							'audit.find': {} as Permission
+							'audit.list': {} as Permission
 						}
 					}
 				}
 			}
 		)
 
-		const result = await AuditFindUseCase.getPermissionValidationData(
+		const result = await AuditListUseCase.getPermissionValidationData(
 			job,
 			{} as unknown as DependencyContainer
 		)
 
 		expect(result).toEqual({
-			data: { permission: 'audit.find' },
+			data: { permission: 'audit.list' },
 			schema: {
 				permission: {
 					type: 'enum',
-					values: ['audit.get', 'audit.find']
+					values: ['audit.get', 'audit.list']
 				}
 			}
 		})
@@ -218,7 +218,7 @@ describe('AuditFindUseCase', () => {
 
 	it('should retrieve audit records with default pagination', async () => {
 		const container = makeContainer()
-		const useCase = new AuditFindUseCase(container)
+		const useCase = new AuditListUseCase(container)
 
 		const mockResponse: PaginatedResponse<Audit> = {
 			items: [mockAudit1, mockAudit2],
@@ -238,7 +238,7 @@ describe('AuditFindUseCase', () => {
 
 		const result = (await useCase.run(job)) as UseCaseResponseInterface<
 			PaginatedResponse<Audit>,
-			AuditFindResponseMetadata
+			AuditListResponseMetadata
 		>
 
 		expect(auditRepo.find).toHaveBeenCalledWith(
@@ -295,7 +295,7 @@ describe('AuditFindUseCase', () => {
 
 	it('should retrieve audit records with custom pagination', async () => {
 		const container = makeContainer()
-		const useCase = new AuditFindUseCase(container)
+		const useCase = new AuditListUseCase(container)
 
 		const mockResponse: PaginatedResponse<Audit> = {
 			items: [mockAudit2, mockAudit3],
@@ -320,7 +320,7 @@ describe('AuditFindUseCase', () => {
 
 		const result = (await useCase.run(job)) as UseCaseResponseInterface<
 			PaginatedResponse<Audit>,
-			AuditFindResponseMetadata
+			AuditListResponseMetadata
 		>
 
 		expect(auditRepo.find).toHaveBeenCalledWith(expect.any(Object), {
@@ -338,7 +338,7 @@ describe('AuditFindUseCase', () => {
 
 	it('should filter audit records by userId', async () => {
 		const container = makeContainer()
-		const useCase = new AuditFindUseCase(container)
+		const useCase = new AuditListUseCase(container)
 
 		const mockResponse: PaginatedResponse<Audit> = {
 			items: [mockAudit1, mockAudit2],
@@ -358,7 +358,7 @@ describe('AuditFindUseCase', () => {
 
 		const result = (await useCase.run(job)) as UseCaseResponseInterface<
 			PaginatedResponse<Audit>,
-			AuditFindResponseMetadata
+			AuditListResponseMetadata
 		>
 
 		expect(auditRepo.find).toHaveBeenCalledWith(
@@ -370,12 +370,15 @@ describe('AuditFindUseCase', () => {
 
 		expect(result.data.items).toEqual([mockAudit1, mockAudit2])
 		expect(result.metadata).toBeDefined()
-		expect(result.metadata!.appliedFilters).toEqual(['userId', 'organizationId'])
+		expect(result.metadata!.appliedFilters).toEqual([
+			'userId',
+			'organizationId'
+		])
 	})
 
 	it('should filter audit records by multiple criteria', async () => {
 		const container = makeContainer()
-		const useCase = new AuditFindUseCase(container)
+		const useCase = new AuditListUseCase(container)
 
 		const mockResponse: PaginatedResponse<Audit> = {
 			items: [mockAudit3],
@@ -399,7 +402,7 @@ describe('AuditFindUseCase', () => {
 
 		const result = (await useCase.run(job)) as UseCaseResponseInterface<
 			PaginatedResponse<Audit>,
-			AuditFindResponseMetadata
+			AuditListResponseMetadata
 		>
 
 		expect(auditRepo.find).toHaveBeenCalledWith(
@@ -422,7 +425,7 @@ describe('AuditFindUseCase', () => {
 
 	it('should filter audit records by date range', async () => {
 		const container = makeContainer()
-		const useCase = new AuditFindUseCase(container)
+		const useCase = new AuditListUseCase(container)
 
 		const mockResponse: PaginatedResponse<Audit> = {
 			items: [mockAudit2, mockAudit3],
@@ -445,7 +448,7 @@ describe('AuditFindUseCase', () => {
 
 		const result = (await useCase.run(job)) as UseCaseResponseInterface<
 			PaginatedResponse<Audit>,
-			AuditFindResponseMetadata
+			AuditListResponseMetadata
 		>
 
 		expect(auditRepo.find).toHaveBeenCalledWith(
@@ -458,12 +461,16 @@ describe('AuditFindUseCase', () => {
 
 		expect(result.data.items).toEqual([mockAudit2, mockAudit3])
 		expect(result.metadata).toBeDefined()
-		expect(result.metadata!.appliedFilters).toEqual(['organizationId', 'startDate', 'endDate'])
+		expect(result.metadata!.appliedFilters).toEqual([
+			'organizationId',
+			'startDate',
+			'endDate'
+		])
 	})
 
 	it('should return empty array when no records match filters', async () => {
 		const container = makeContainer()
-		const useCase = new AuditFindUseCase(container)
+		const useCase = new AuditListUseCase(container)
 
 		const mockResponse: PaginatedResponse<Audit> = {
 			items: [],
@@ -483,7 +490,7 @@ describe('AuditFindUseCase', () => {
 
 		const result = (await useCase.run(job)) as UseCaseResponseInterface<
 			PaginatedResponse<Audit>,
-			AuditFindResponseMetadata
+			AuditListResponseMetadata
 		>
 
 		expect(result.data.items).toEqual([])
@@ -494,7 +501,7 @@ describe('AuditFindUseCase', () => {
 
 	it('should propagate repository errors', async () => {
 		const container = makeContainer()
-		const useCase = new AuditFindUseCase(container)
+		const useCase = new AuditListUseCase(container)
 
 		const repositoryError = new Error('Database connection failed')
 		auditRepo.find.mockRejectedValue(repositoryError)
@@ -508,7 +515,7 @@ describe('AuditFindUseCase', () => {
 
 	it('should filter by all available criteria', async () => {
 		const container = makeContainer()
-		const useCase = new AuditFindUseCase(container)
+		const useCase = new AuditListUseCase(container)
 
 		const mockResponse: PaginatedResponse<Audit> = {
 			items: [mockAudit1],
@@ -540,7 +547,7 @@ describe('AuditFindUseCase', () => {
 
 		const result = (await useCase.run(job)) as UseCaseResponseInterface<
 			PaginatedResponse<Audit>,
-			AuditFindResponseMetadata
+			AuditListResponseMetadata
 		>
 
 		expect(auditRepo.find).toHaveBeenCalledWith(

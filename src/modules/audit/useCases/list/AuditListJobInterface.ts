@@ -1,6 +1,6 @@
 import { JobInterface } from '@/types/job/JobInterface'
 
-export interface AuditFindJobInterface extends JobInterface {
+export interface AuditListJobInterface extends JobInterface {
 	getData(): {
 		category?: string
 		severity?: string

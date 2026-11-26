@@ -6,15 +6,15 @@ import { UseCasePermissionValidationData } from '@/types/useCase/UseCasePermissi
 import { UseCaseResponseInterface } from '@/types/useCase/UseCaseResponseInterface'
 import { normalizePagination } from '@/utils/pagination'
 import { Audit, AuditFilters } from '../../entities'
-import { AuditFindJobInterface } from './AuditFindJobInterface'
+import { AuditListJobInterface } from './AuditListJobInterface'
 
 /**
- * @class AuditFindUseCase
+ * @class AuditListUseCase
  * @description Searches and retrieves audit logs with advanced filtering and pagination.
  *
  * Use Case Flow:
  * 1. Extract filter criteria from request data
- * 2. Validate user has 'audit.find' permission
+ * 2. Validate user has 'audit.list' permission
  * 3. Normalize pagination parameters (page, limit, sortBy, sortOrder)
  * 4. Query audit repository with filters and pagination
  * 5. Return audit records with pagination metadata
@@ -33,8 +33,8 @@ import { AuditFindJobInterface } from './AuditFindJobInterface'
  *
  * @permission audit.find
  */
-export class AuditFindUseCase extends UseCase<AuditFindJobInterface> {
-	static readonly permission: string = 'audit.find'
+export class AuditListUseCase extends UseCase<AuditListJobInterface> {
+	static readonly permission: string = 'audit.list'
 
 	constructor(container: DependencyContainer) {
 		super(container)
@@ -57,11 +57,11 @@ export class AuditFindUseCase extends UseCase<AuditFindJobInterface> {
 	/**
 	 * Executes the use case to find audit records based on provided filters and pagination options.
 	 * It interacts with the audit repository to retrieve the data and returns it along with metadata about the query.
-	 * @param {AuditFindJobInterface} job - The Job object containing filter criteria and pagination options.
+	 * @param {AuditListJobInterface} job - The Job object containing filter criteria and pagination options.
 	 * @returns {Promise<UseCaseResponseInterface<Audit[]>>} A promise that resolves to an array of audit records with metadata.
 	 */
 	async run(
-		job: AuditFindJobInterface
+		job: AuditListJobInterface
 	): Promise<UseCaseResponseInterface<PaginatedResponse<Audit>>> {
 		const data = job.getData()
 		const { membership } = job.getUser()

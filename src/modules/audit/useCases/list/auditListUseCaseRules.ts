@@ -1,7 +1,7 @@
 import { UseCaseRules } from '@/types/useCase/UseCaseRulesInterface'
 import { PAGINATION_DEFAULTS } from '@/utils/pagination'
 
-export const auditFindUseCaseRules: UseCaseRules = {
+export const auditListUseCaseRules: UseCaseRules = {
 	data: {
 		category: {
 			type: 'string',

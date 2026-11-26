@@ -90,8 +90,8 @@ describe('Use case wiring (R-DISC-01)', () => {
 
 	it('the full set of discovered use cases matches the expected list', () => {
 		expect(discoveredKeys).toEqual([
-			'AuditFindUseCase',
 			'AuditGetUseCase',
+			'AuditListUseCase',
 			'AuthLoginUseCase',
 			'AuthLogoutUseCase',
 			'AuthPasswordRecoveryRequestUseCase',

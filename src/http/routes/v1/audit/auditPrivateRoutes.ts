@@ -9,9 +9,9 @@ const router = Router()
 router.get(
 	'/',
 	requestPayloadMiddleware(),
-	validationMiddleware('auditFindUseCaseRules'),
-	permissionMiddleware('AuditFindUseCase'),
-	useCaseMiddleware('AuditFindUseCase')
+	validationMiddleware('auditListUseCaseRules'),
+	permissionMiddleware('AuditListUseCase'),
+	useCaseMiddleware('AuditListUseCase')
 )
 
 router.get(
