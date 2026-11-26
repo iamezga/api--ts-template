@@ -43,40 +43,40 @@ async function main(): Promise<void> {
 
 	// --- CREATE ORGANIZATIONS ---
 	console.log('\n--- Creating Organizations ---')
-	const systemOrganization: Organization = await prisma.organization.upsert({
-		where: { id: '00000000-0000-0000-0000-000000000001' },
-		update: {},
-		create: {
-			name: 'System Administration',
-			slug: 'system',
-			timezone: 'UTC', // System organization always uses UTC
-			scope: OrganizationScope.SYSTEM
-		}
-	})
+	const systemOrganization: Organization =
+		(await prisma.organization.findUnique({ where: { slug: 'system' } })) ??
+		(await prisma.organization.create({
+			data: {
+				name: 'System Administration',
+				slug: 'system',
+				timezone: 'UTC',
+				scope: OrganizationScope.SYSTEM
+			}
+		}))
 	console.log(
 		`System Organization created/updated: ${systemOrganization.name} (ID: ${systemOrganization.id})`
 	)
 
-	const tenantOrg1: Organization = await prisma.organization.upsert({
-		where: { id: '00000000-0000-0000-0000-000000000002' },
-		update: { name: 'Innovatech Solutions' },
-		create: {
-			name: 'Innovatech Solutions',
-			slug: 'innovatech',
-			timezone: 'Europe/Madrid', // Spanish company timezone
-			scope: OrganizationScope.TENANT
-		}
-	})
-	const tenantOrg2: Organization = await prisma.organization.upsert({
-		where: { id: '00000000-0000-0000-0000-000000000003' },
-		update: {},
-		create: {
-			name: 'Quantum Dynamics',
-			slug: 'quantum',
-			timezone: 'America/New_York', // US company timezone
-			scope: OrganizationScope.TENANT
-		}
-	})
+	const tenantOrg1: Organization =
+		(await prisma.organization.findUnique({ where: { slug: 'innovatech' } })) ??
+		(await prisma.organization.create({
+			data: {
+				name: 'Innovatech Solutions',
+				slug: 'innovatech',
+				timezone: 'Europe/Madrid',
+				scope: OrganizationScope.TENANT
+			}
+		}))
+	const tenantOrg2: Organization =
+		(await prisma.organization.findUnique({ where: { slug: 'quantum' } })) ??
+		(await prisma.organization.create({
+			data: {
+				name: 'Quantum Dynamics',
+				slug: 'quantum',
+				timezone: 'America/New_York',
+				scope: OrganizationScope.TENANT
+			}
+		}))
 	console.log(
 		`Tenant organizations created/updated: ${tenantOrg1.name}, ${tenantOrg2.name}`
 	)
@@ -87,7 +87,9 @@ async function main(): Promise<void> {
 		{ key: 'users', label: 'User Management' },
 		{ key: 'roles', label: 'Role Management' },
 		{ key: 'permissions', label: 'Permission Management' },
-		{ key: 'organizations', label: 'Organization Management' }
+		{ key: 'organizations', label: 'Organization Management' },
+		{ key: 'memberships', label: 'Membership Management' },
+		{ key: 'audit', label: 'Audit Log' }
 	]
 
 	const createdModules: Module[] = []
@@ -112,6 +114,12 @@ async function main(): Promise<void> {
 	)
 	const organizationsModule: Module | undefined = createdModules.find(
 		m => m.key === 'organizations'
+	)
+	const membershipsModule: Module | undefined = createdModules.find(
+		m => m.key === 'memberships'
+	)
+	const auditModule: Module | undefined = createdModules.find(
+		m => m.key === 'audit'
 	)
 
 	// --- CREATE PERMISSIONS ---
@@ -287,6 +295,118 @@ async function main(): Promise<void> {
 			scope: PermissionScope.MODULE,
 			moduleId: permissionsModule?.id,
 			active: true
+		},
+
+		// M2 — user (granular)
+		{
+			key: 'user.get',
+			label: 'Get User',
+			description: 'Allows retrieving a single user by ID.',
+			scope: PermissionScope.MODULE,
+			moduleId: usersModule?.id,
+			active: true
+		},
+		{
+			key: 'user.list',
+			label: 'List Users',
+			description: 'Allows listing users with pagination and filters.',
+			scope: PermissionScope.MODULE,
+			moduleId: usersModule?.id,
+			active: true
+		},
+
+		// M2 — role (granular)
+		{
+			key: 'role.get',
+			label: 'Get Role',
+			description: 'Allows retrieving a single role by ID.',
+			scope: PermissionScope.MODULE,
+			moduleId: rolesModule?.id,
+			active: true
+		},
+		{
+			key: 'role.list',
+			label: 'List Roles',
+			description: 'Allows listing roles with pagination and filters.',
+			scope: PermissionScope.MODULE,
+			moduleId: rolesModule?.id,
+			active: true
+		},
+
+		// M2 — organization (granular)
+		{
+			key: 'organization.create',
+			label: 'Create Organizations',
+			description: 'Allows creating new tenant organizations.',
+			scope: PermissionScope.SYSTEM,
+			active: true
+		},
+		{
+			key: 'organization.get',
+			label: 'Get Organization',
+			description: 'Allows retrieving a single organization by ID.',
+			scope: PermissionScope.MODULE,
+			moduleId: organizationsModule?.id,
+			active: true
+		},
+		{
+			key: 'organization.list',
+			label: 'List Organizations',
+			description: 'Allows listing organizations with pagination and filters.',
+			scope: PermissionScope.MODULE,
+			moduleId: organizationsModule?.id,
+			active: true
+		},
+
+		// M2 — membership
+		{
+			key: 'membership.create',
+			label: 'Create Membership',
+			description: 'Allows adding a user to an organization.',
+			scope: PermissionScope.MODULE,
+			moduleId: membershipsModule?.id,
+			active: true
+		},
+		{
+			key: 'membership.get',
+			label: 'Get Membership',
+			description: 'Allows retrieving a single membership by ID.',
+			scope: PermissionScope.MODULE,
+			moduleId: membershipsModule?.id,
+			active: true
+		},
+		{
+			key: 'membership.list',
+			label: 'List Memberships',
+			description: 'Allows listing memberships with pagination and filters.',
+			scope: PermissionScope.MODULE,
+			moduleId: membershipsModule?.id,
+			active: true
+		},
+		{
+			key: 'membership.select',
+			label: 'Select Active Membership',
+			description: 'Allows a user to switch their active organization context.',
+			scope: PermissionScope.GLOBAL,
+			active: true
+		},
+
+		// M2 — audit
+		{
+			key: 'audit.get',
+			label: 'Get Audit Entry',
+			description: 'Allows retrieving a single audit log entry.',
+			scope: PermissionScope.MODULE,
+			moduleId: auditModule?.id,
+			active: true
+		},
+		{
+			key: 'audit.list',
+			label: 'List Audit Entries',
+			description: 'Allows listing audit log entries with pagination and filters.',
+			scope: PermissionScope.MODULE,
+			moduleId: auditModule?.id,
+			active: true
 		}
 	]
 
@@ -420,22 +540,44 @@ async function main(): Promise<void> {
 		'dashboard.read',
 		'user.create',
 		'user.read',
+		'user.get',
+		'user.list',
 		'user.update',
 		'user.delete',
 		'role.create',
 		'role.read',
+		'role.get',
+		'role.list',
 		'role.update',
 		'role.delete',
-		'organization.read',
+		'organization.get',
+		'organization.list',
 		'organization.update',
-		'permission.read'
+		'membership.create',
+		'membership.get',
+		'membership.list',
+		'membership.select',
+		'permission.read',
+		'audit.get',
+		'audit.list'
 	]
-	const editorPermissions = ['auth.login', 'dashboard.read', 'user.read']
+	const editorPermissions = [
+		'auth.login',
+		'dashboard.read',
+		'user.read',
+		'user.get',
+		'user.list',
+		'membership.select'
+	]
 	const viewerPermissions = [
 		'auth.login',
 		'dashboard.read',
 		'user.read',
-		'role.read'
+		'user.get',
+		'role.read',
+		'role.get',
+		'role.list',
+		'membership.select'
 	]
 
 	for (const org of [tenantOrg1, tenantOrg2]) {
@@ -563,8 +705,15 @@ async function main(): Promise<void> {
 			status: 'active'
 		}
 	})
-	await prisma.membership.create({
-		data: {
+	await prisma.membership.upsert({
+		where: {
+			userId_organizationId: {
+				userId: superAdminUser.id,
+				organizationId: systemOrganization.id
+			}
+		},
+		update: { roleId: superAdminRole.id, status: 'active', isOwner: true },
+		create: {
 			userId: superAdminUser.id,
 			organizationId: systemOrganization.id,
 			roleId: superAdminRole.id,
@@ -629,8 +778,15 @@ async function main(): Promise<void> {
 						: {}
 			}
 		})
-		await prisma.membership.create({
-			data: {
+		await prisma.membership.upsert({
+			where: {
+				userId_organizationId: {
+					userId: adminUser.id,
+					organizationId: org.id
+				}
+			},
+			update: { roleId: roles.admin.id, status: 'active', isOwner: true },
+			create: {
 				userId: adminUser.id,
 				organizationId: org.id,
 				roleId: roles.admin.id,
@@ -690,8 +846,15 @@ async function main(): Promise<void> {
 						: {}
 			}
 		})
-		await prisma.membership.create({
-			data: {
+		await prisma.membership.upsert({
+			where: {
+				userId_organizationId: {
+					userId: editorUser.id,
+					organizationId: org.id
+				}
+			},
+			update: { roleId: roles.editor.id, status: 'active' },
+			create: {
 				userId: editorUser.id,
 				organizationId: org.id,
 				roleId: roles.editor.id,
@@ -715,8 +878,15 @@ async function main(): Promise<void> {
 				status: 'active'
 			}
 		})
-		await prisma.membership.create({
-			data: {
+		await prisma.membership.upsert({
+			where: {
+				userId_organizationId: {
+					userId: viewerUser.id,
+					organizationId: org.id
+				}
+			},
+			update: { roleId: roles.viewer.id, status: 'active' },
+			create: {
 				userId: viewerUser.id,
 				organizationId: org.id,
 				roleId: roles.viewer.id,
