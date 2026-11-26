@@ -55,7 +55,6 @@ export class MembershipCreateUseCase extends UseCase<MembershipCreateJobInterfac
 		// Validate that user exists
 		const user = await this.container.repositoryManager.get('user').findById(userId)
 		if (!user) {
-			job.logger.warn(`Membership creation failed: user ${userId} not found`)
 			throw new NotFoundError('User not found')
 		}
 
@@ -64,24 +63,17 @@ export class MembershipCreateUseCase extends UseCase<MembershipCreateJobInterfac
 			.get('organization')
 			.findById(organizationId)
 		if (!organization) {
-			job.logger.warn(
-				`Membership creation failed: organization ${organizationId} not found`
-			)
 			throw new NotFoundError('Organization not found')
 		}
 
 		// Validate that role exists in the organization
 		const role = await this.container.repositoryManager.get('role').findById(roleId)
 		if (!role) {
-			job.logger.warn(`Membership creation failed: role ${roleId} not found`)
 			throw new NotFoundError('Role not found')
 		}
 
 		// Check if role belongs to the organization
 		if (role.organizationId !== organizationId) {
-			job.logger.warn(
-				`Membership creation failed: role ${roleId} does not belong to organization ${organizationId}`
-			)
 			throw new BadRequestError('Role does not belong to this organization')
 		}
 
@@ -93,9 +85,6 @@ export class MembershipCreateUseCase extends UseCase<MembershipCreateJobInterfac
 			m => m.organization.id === organizationId
 		)
 		if (existingMembership) {
-			job.logger.warn(
-				`Membership creation failed: user ${userId} already has membership in organization ${organizationId}`
-			)
 			throw new BadRequestError('User already has a membership in this organization')
 		}
 

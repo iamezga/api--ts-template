@@ -179,7 +179,6 @@ describe('OrganizationCreateUseCase', () => {
 		)
 		await expect(useCase.run(job)).rejects.toMatchObject({ statusCode: 400 })
 
-		expect(logger.warn).toHaveBeenCalled()
 		expect(organizationRepo.create).not.toHaveBeenCalled()
 	})
 

@@ -192,7 +192,6 @@ describe('RoleCreateUseCase', () => {
 		await expect(useCase.run(job)).rejects.toThrow('Organization not found')
 		await expect(useCase.run(job)).rejects.toMatchObject({ statusCode: 404 })
 
-		expect(logger.warn).toHaveBeenCalled()
 		expect(roleRepo.findByName).not.toHaveBeenCalled()
 		expect(roleRepo.create).not.toHaveBeenCalled()
 	})
@@ -215,7 +214,6 @@ describe('RoleCreateUseCase', () => {
 		)
 		await expect(useCase.run(job)).rejects.toMatchObject({ statusCode: 400 })
 
-		expect(logger.warn).toHaveBeenCalled()
 		expect(roleRepo.create).not.toHaveBeenCalled()
 	})
 

@@ -105,12 +105,6 @@ describe('AuthPasswordRecoveryVerifyUseCase', () => {
 
 		await expect(useCase.run(job)).rejects.toThrow(BadRequestError)
 		await expect(useCase.run(job)).rejects.toThrow('Invalid or expired')
-
-		// Should log warning
-		expect(logger.warn).toHaveBeenCalledWith(
-			expect.objectContaining({ tokenLength: validToken.length }),
-			'Invalid or expired token'
-		)
 	})
 
 	it('should throw BadRequestError for expired token', async () => {

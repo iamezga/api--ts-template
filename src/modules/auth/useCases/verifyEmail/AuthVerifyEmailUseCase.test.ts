@@ -124,8 +124,6 @@ describe('AuthVerifyEmailUseCase', () => {
 		await expect(useCase.run(job)).rejects.toThrow(BadRequestError)
 		await expect(useCase.run(job)).rejects.toThrow('Invalid verification token')
 
-		// Should log warning
-		expect(logger.warn).toHaveBeenCalled()
 		expect(userRepo.findById).not.toHaveBeenCalled()
 	})
 
@@ -140,21 +138,6 @@ describe('AuthVerifyEmailUseCase', () => {
 		await expect(useCase.run(job)).rejects.toThrow(BadRequestError)
 	})
 
-	it('should log warning for invalid token', async () => {
-		const container = makeContainer()
-		const useCase = new AuthVerifyEmailUseCase(container)
-
-		signUpVerificationTokenRepo.verifyAndGetUserId.mockResolvedValue(null)
-
-		const job = makeJob({ token: validToken })
-
-		await expect(useCase.run(job)).rejects.toThrow(BadRequestError)
-
-		expect(logger.warn).toHaveBeenCalledWith(
-			'Email verification failed: invalid token'
-		)
-	})
-
 	it('should throw BadRequestError if user not found', async () => {
 		const container = makeContainer()
 		const useCase = new AuthVerifyEmailUseCase(container)
@@ -167,26 +150,7 @@ describe('AuthVerifyEmailUseCase', () => {
 		await expect(useCase.run(job)).rejects.toThrow(BadRequestError)
 		await expect(useCase.run(job)).rejects.toThrow('User not found')
 
-		expect(logger.warn).toHaveBeenCalledWith(
-			expect.stringContaining('not found')
-		)
 		expect(userRepo.update).not.toHaveBeenCalled()
-	})
-
-	it('should log warning when user not found after valid token', async () => {
-		const container = makeContainer()
-		const useCase = new AuthVerifyEmailUseCase(container)
-
-		signUpVerificationTokenRepo.verifyAndGetUserId.mockResolvedValue('user-123')
-		userRepo.findById.mockResolvedValue(null)
-
-		const job = makeJob({ token: validToken })
-
-		await expect(useCase.run(job)).rejects.toThrow(BadRequestError)
-
-		expect(logger.warn).toHaveBeenCalledWith(
-			'Email verification failed: user user-123 not found'
-		)
 	})
 
 	it('should return success message if user is already active', async () => {

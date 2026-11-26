@@ -64,9 +64,6 @@ export class RoleCreateUseCase extends UseCase<RoleCreateJobInterface> {
 			.get('organization')
 			.findById(organizationId)
 		if (!organization) {
-			job.logger.warn(
-				`Role creation failed: organization ${organizationId} not found`
-			)
 			throw new NotFoundError('Organization not found')
 		}
 
@@ -75,9 +72,6 @@ export class RoleCreateUseCase extends UseCase<RoleCreateJobInterface> {
 			.get('role')
 			.findByName(name, organizationId)
 		if (existingRole) {
-			job.logger.warn(
-				`Role creation failed: role ${name} already exists in organization ${organizationId}`
-			)
 			throw new BadRequestError('Role name already exists in this organization')
 		}
 

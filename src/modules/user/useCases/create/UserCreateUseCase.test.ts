@@ -109,7 +109,6 @@ describe('UserCreateUseCase', () => {
 		await expect(useCase.run(job)).rejects.toThrow('Email already in use')
 		await expect(useCase.run(job)).rejects.toMatchObject({ statusCode: 400 })
 
-		expect(logger.warn).toHaveBeenCalled()
 		expect(userRepo.create).not.toHaveBeenCalled()
 	})
 })

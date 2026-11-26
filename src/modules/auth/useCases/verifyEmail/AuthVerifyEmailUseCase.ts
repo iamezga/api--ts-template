@@ -51,7 +51,6 @@ export class AuthVerifyEmailUseCase extends UseCase<AuthVerifyEmailJobInterface>
 		const userId =
 			await signupEmailVerificationRepository.verifyAndGetUserId(token)
 		if (!userId) {
-			job.logger.warn(`Email verification failed: invalid token`)
 			throw new BadRequestError('Invalid verification token')
 		}
 
@@ -60,7 +59,6 @@ export class AuthVerifyEmailUseCase extends UseCase<AuthVerifyEmailJobInterface>
 			.get('user')
 			.findById(userId)
 		if (!user) {
-			job.logger.warn(`Email verification failed: user ${userId} not found`)
 			throw new BadRequestError('User not found')
 		}
 

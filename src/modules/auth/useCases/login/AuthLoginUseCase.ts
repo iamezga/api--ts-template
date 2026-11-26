@@ -58,9 +58,6 @@ export class AuthLoginUseCase extends UseCase<AuthLoginJobInterface> {
 		const rawUserAuthDetails =
 			await userRepository.findUserAuthDetailsByEmail(email)
 		if (!rawUserAuthDetails || rawUserAuthDetails.deletedAt) {
-			job.logger.warn(
-				`Login attempt for inactive or non-existent user: ${email}`
-			)
 			throw new BadRequestError('Incorrect credentials', [
 				{
 					field: 'credentials',
@@ -75,9 +72,6 @@ export class AuthLoginUseCase extends UseCase<AuthLoginJobInterface> {
 			password
 		)
 		if (!passwordMatch) {
-			job.logger.warn(
-				`Failed login attempt for user: ${email} (incorrect password)`
-			)
 			throw new BadRequestError('Incorrect credentials', [
 				{
 					field: 'credentials',

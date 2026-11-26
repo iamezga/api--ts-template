@@ -1,6 +1,5 @@
 import { TooManyRequestsError } from '@/errors'
 import { databaseManager } from '@/infrastructure/databaseManager'
-import logger from '@/services/logger'
 import { NextFunction, Request, Response } from 'express'
 import { Mock, vi } from 'vitest'
 import { RATE_LIMITS, rateLimiterMiddleware } from './rateLimiterMiddleware'
@@ -26,17 +25,6 @@ vi.mock('rate-limiter-flexible', () => {
 vi.mock('@/infrastructure/databaseManager', () => ({
 	databaseManager: {
 		get: vi.fn()
-	}
-}))
-
-// Mock de logger
-vi.mock('@/services/logger', () => ({
-	__esModule: true,
-	default: {
-		warn: vi.fn(),
-		info: vi.fn(),
-		error: vi.fn(),
-		debug: vi.fn()
 	}
 }))
 
@@ -134,7 +122,7 @@ describe('rateLimiterMiddleware', () => {
 		expect(next).toHaveBeenCalledWith()
 	})
 
-	it('should set Retry-After, log warning, and throw TooManyRequestsError when rate limit exceeded (with user)', async () => {
+	it('should set Retry-After and throw TooManyRequestsError when rate limit exceeded (with user)', async () => {
 		const middleware = rateLimiterMiddleware(5, 10)
 		const { req, res, next } = makeReqResNext(true, true)
 
@@ -143,13 +131,10 @@ describe('rateLimiterMiddleware', () => {
 		await middleware(req, res, next)
 
 		expect(res.set).toHaveBeenCalledWith('Retry-After', '5')
-		expect(logger.warn).toHaveBeenCalledWith(
-			'Rate limit exceeded for user: user-123. Retry after 5s (5 requests per 10s)'
-		)
 		expect(next).toHaveBeenCalledWith(expect.any(TooManyRequestsError))
 	})
 
-	it('should set Retry-After, log warning with IP, and throw TooManyRequestsError when rate limit exceeded (with IP)', async () => {
+	it('should set Retry-After and throw TooManyRequestsError when rate limit exceeded (with IP)', async () => {
 		const middleware = rateLimiterMiddleware(3, 60)
 		const { req, res, next, job } = makeReqResNext(true, false)
 
@@ -159,9 +144,6 @@ describe('rateLimiterMiddleware', () => {
 		await middleware(req, res, next)
 
 		expect(res.set).toHaveBeenCalledWith('Retry-After', '10')
-		expect(logger.warn).toHaveBeenCalledWith(
-			'Rate limit exceeded for IP: 127.0.0.1. Retry after 10s (3 requests per 60s)'
-		)
 		expect(next).toHaveBeenCalledWith(expect.any(TooManyRequestsError))
 	})
 
@@ -181,9 +163,6 @@ describe('rateLimiterMiddleware', () => {
 		await middleware(req, res, next)
 
 		expect(res.set).toHaveBeenCalledWith('Retry-After', '10')
-		expect(logger.warn).toHaveBeenCalledWith(
-			'Rate limit exceeded for IP: unknown. Retry after 10s (3 requests per 60s)'
-		)
 		expect(next).toHaveBeenCalledWith(expect.any(TooManyRequestsError))
 	})
 

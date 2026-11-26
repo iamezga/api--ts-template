@@ -152,10 +152,6 @@ describe('Job', () => {
 		const meta = job.getMeta()
 		expect(meta.status).toBe('failed')
 		expect(meta.errorId).toBe('E123')
-		expect(logger.error).toHaveBeenCalledTimes(1)
-		expect(logger.error).toHaveBeenCalledWith(
-			expect.stringContaining('[Job job-1] Failed (E123): Error - boom')
-		)
 	})
 
 	it('should update meta on markCompleted', () => {

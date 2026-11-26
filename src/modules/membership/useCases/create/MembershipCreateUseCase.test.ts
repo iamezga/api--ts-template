@@ -227,7 +227,6 @@ describe('MembershipCreateUseCase', () => {
 		await expect(useCase.run(job)).rejects.toThrow('User not found')
 		await expect(useCase.run(job)).rejects.toMatchObject({ statusCode: 404 })
 
-		expect(logger.warn).toHaveBeenCalled()
 		expect(organizationRepo.findById).not.toHaveBeenCalled()
 	})
 
@@ -247,7 +246,6 @@ describe('MembershipCreateUseCase', () => {
 		await expect(useCase.run(job)).rejects.toThrow('Organization not found')
 		await expect(useCase.run(job)).rejects.toMatchObject({ statusCode: 404 })
 
-		expect(logger.warn).toHaveBeenCalled()
 		expect(roleRepo.findById).not.toHaveBeenCalled()
 	})
 
@@ -268,7 +266,6 @@ describe('MembershipCreateUseCase', () => {
 		await expect(useCase.run(job)).rejects.toThrow('Role not found')
 		await expect(useCase.run(job)).rejects.toMatchObject({ statusCode: 404 })
 
-		expect(logger.warn).toHaveBeenCalled()
 		expect(membershipRepo.findAllByUser).not.toHaveBeenCalled()
 	})
 
@@ -296,7 +293,6 @@ describe('MembershipCreateUseCase', () => {
 		)
 		await expect(useCase.run(job)).rejects.toMatchObject({ statusCode: 400 })
 
-		expect(logger.warn).toHaveBeenCalled()
 		expect(membershipRepo.findAllByUser).not.toHaveBeenCalled()
 	})
 
@@ -325,7 +321,6 @@ describe('MembershipCreateUseCase', () => {
 		)
 		await expect(useCase.run(job)).rejects.toMatchObject({ statusCode: 400 })
 
-		expect(logger.warn).toHaveBeenCalled()
 		expect(membershipRepo.create).not.toHaveBeenCalled()
 	})
 

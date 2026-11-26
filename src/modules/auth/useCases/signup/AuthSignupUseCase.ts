@@ -55,7 +55,6 @@ export class AuthSignupUseCase extends UseCase<AuthSignupJobInterface> {
 		// Check if email is already in use globally
 		const existingUser = await userRepo.findByEmail(email)
 		if (existingUser) {
-			job.logger.warn(`Signup failed: email ${email} already in use`)
 			throw new BadRequestError('Email already in use')
 		}
 

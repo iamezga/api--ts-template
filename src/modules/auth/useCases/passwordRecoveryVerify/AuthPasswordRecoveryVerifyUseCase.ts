@@ -61,7 +61,6 @@ export class AuthPasswordRecoveryVerifyUseCase extends UseCase<AuthPasswordRecov
 			await passwordRecoveryTokenRepository.verifyAndGetUserId(token)
 
 		if (!userId) {
-			job.logger.warn({ tokenLength: token.length }, 'Invalid or expired token')
 			throw new BadRequestError('Invalid or expired recovery token', [
 				{
 					field: 'token',
@@ -78,10 +77,6 @@ export class AuthPasswordRecoveryVerifyUseCase extends UseCase<AuthPasswordRecov
 		const user = await userRepository.findById(userId)
 
 		if (!user || user.status !== 'active' || user.deletedAt) {
-			job.logger.warn(
-				{ userId, userActive: user?.status },
-				'Token valid but user inactive or deleted'
-			)
 			throw new BadRequestError('User account is not active', [
 				{
 					field: 'token',

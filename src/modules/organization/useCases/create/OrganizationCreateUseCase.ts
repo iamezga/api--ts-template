@@ -65,7 +65,6 @@ export class OrganizationCreateUseCase extends UseCase<OrganizationCreateJobInte
 			.get('organization')
 			.findBySlug(slug)
 		if (existingOrg) {
-			job.logger.warn(`Organization creation failed: slug ${slug} already in use`)
 			throw new BadRequestError('Organization slug already in use')
 		}
 

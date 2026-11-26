@@ -64,10 +64,6 @@ export class AuthPasswordResetUseCase extends UseCase<AuthPasswordResetJobInterf
 			await passwordRecoveryTokenRepository.verifyAndGetUserId(token)
 
 		if (!userId) {
-			job.logger.warn(
-				{ tokenLength: token.length },
-				'Invalid or expired recovery token'
-			)
 			throw new BadRequestError('Invalid or expired recovery token', [
 				{
 					field: 'token',
@@ -85,10 +81,6 @@ export class AuthPasswordResetUseCase extends UseCase<AuthPasswordResetJobInterf
 		const user = await userRepository.findById(userId)
 
 		if (!user || user.status != 'active' || user.deletedAt) {
-			job.logger.warn(
-				{ userId, userStatus: user?.status },
-				'Password reset attempted for inactive or deleted user'
-			)
 			throw new BadRequestError('User account is not active', [
 				{
 					field: 'token',
@@ -118,11 +110,6 @@ export class AuthPasswordResetUseCase extends UseCase<AuthPasswordResetJobInterf
 		)
 
 		if (isPasswordReuse) {
-			job.logger.warn(
-				{ userId },
-				'Password reset rejected because password was reused'
-			)
-
 			throw new BadRequestError(
 				'New password must be different from your current password',
 				[

@@ -178,9 +178,6 @@ export class Job<
 			errorMessage: err.message,
 			failedAt: new Date().toISOString()
 		})
-		this.logger.error(
-			`[Job ${this.id}] Failed (${errorId}): ${err.name} - ${err.message}`
-		)
 	}
 
 	/**

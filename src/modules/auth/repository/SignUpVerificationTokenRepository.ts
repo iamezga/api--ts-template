@@ -96,7 +96,7 @@ export class SignUpVerificationTokenRepository implements SignupVerificationToke
 		const userId = await this.db.get(tokenKey)
 
 		if (!userId) {
-			this.logger.warn(
+			this.logger.debug(
 				{ tokenLength: token.length },
 				'Invalid or expired sign-up verification token'
 			)

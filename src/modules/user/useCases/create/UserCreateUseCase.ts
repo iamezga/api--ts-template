@@ -52,7 +52,6 @@ export class UserCreateUseCase extends UseCase<UserCreateJobInterface> {
 			.get('user')
 			.findByEmail(email)
 		if (existingUser) {
-			job.logger.warn(`User creation failed: email ${email} already in use`)
 			throw new BadRequestError('Email already in use')
 		}
 

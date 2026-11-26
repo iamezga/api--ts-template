@@ -1,6 +1,5 @@
 import { AppError, HttpStatusCode, TooManyRequestsError } from '@/errors'
 import { databaseManager } from '@/infrastructure/databaseManager'
-import logger from '@/services/logger'
 import { NextFunction, Request, Response } from 'express'
 import { RateLimiterRedis } from 'rate-limiter-flexible'
 
@@ -149,11 +148,6 @@ export const rateLimiterMiddleware = (
 					rateLimitPoints: points,
 					rateLimitDurationSeconds: duration
 				})
-
-				logger.warn(
-					`Rate limit exceeded for ${user ? 'user' : 'IP'}: ${identifier}. ` +
-						`Retry after ${retryAfterSeconds}s (${points} requests per ${duration}s)`
-				)
 
 				res.set('Retry-After', retryAfterSeconds.toString())
 			}

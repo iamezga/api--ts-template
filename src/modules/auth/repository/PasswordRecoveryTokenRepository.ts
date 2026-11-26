@@ -88,7 +88,7 @@ export class PasswordRecoveryTokenRepository implements PasswordRecoveryTokenRep
 		const userId = await this.db.get(tokenKey)
 
 		if (!userId) {
-			this.logger.warn(
+			this.logger.debug(
 				{ tokenLength: token.length },
 				'Invalid or expired recovery token'
 			)
