@@ -133,6 +133,7 @@ export class OrganizationRepository implements OrganizationRepositoryInterface {
 		pagination: NormalizedPaginationInput
 	): Promise<PaginatedResponse<Organization>> {
 		const where: Prisma.OrganizationWhereInput = { deletedAt: null }
+		if (filters.organizationId) where.id = filters.organizationId
 		if (filters.scope) where.scope = filters.scope
 		if (filters.name) where.name = { contains: filters.name, mode: 'insensitive' }
 
