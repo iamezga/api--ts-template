@@ -1,0 +1,110 @@
+import { resetContainer } from '../../../../core/dependencyContainer'
+import { resetRepositoryManager } from '../../../../core/repositoryManager'
+import { BadRequestError, NotFoundError } from '../../../../errors'
+import { DependencyContainer } from '../../../../types/core/dependencyContainer'
+import { Logger } from 'pino'
+import { vi } from 'vitest'
+import { UserUpdateJobInterface } from './UserUpdateJobInterface'
+import { UserUpdateUseCase } from './UserUpdateUseCase'
+
+describe('UserUpdateUseCase', () => {
+	const userRepo = {
+		findById: vi.fn(),
+		findByEmail: vi.fn(),
+		update: vi.fn()
+	}
+	const logger = {
+		info: vi.fn(),
+		warn: vi.fn(),
+		error: vi.fn(),
+		child: vi.fn().mockReturnThis()
+	} as unknown as Logger
+
+	const makeContainer = (): DependencyContainer =>
+		({
+			repositoryManager: {
+				get: (name: string) => {
+					if (name === 'user') return userRepo
+					throw new Error(`Repository '${name}' not mocked`)
+				}
+			}
+		}) as unknown as DependencyContainer
+
+	const makeJob = (data: Record<string, unknown>): UserUpdateJobInterface =>
+		({
+			getData: () => data,
+			getAttempts: () => 1,
+			getUser: () => ({
+				id: 'actor-1',
+				membership: {
+					id: 'membership-1',
+					organization: { id: 'org-1', name: 'Org', timezone: 'UTC', scope: 'TENANT' },
+					role: { id: 'role-1', name: 'admin', label: 'Admin', scope: 'TENANT' },
+					permissions: { 'user.update': {} }
+				}
+			}),
+			logger
+		}) as unknown as UserUpdateJobInterface
+
+	const existingUser = {
+		id: 'user-2',
+		name: 'Old',
+		surname: null,
+		email: 'old@example.com',
+		status: 'active',
+		lastLogin: null,
+		config: {},
+		createdAt: new Date('2026-01-01'),
+		updatedAt: new Date('2026-01-01'),
+		deletedAt: null
+	}
+
+	beforeEach(() => {
+		resetContainer()
+		resetRepositoryManager()
+		vi.clearAllMocks()
+	})
+
+	afterEach(() => {
+		resetContainer()
+		resetRepositoryManager()
+	})
+
+	it('has the user.update permission', () => {
+		expect(UserUpdateUseCase.permission).toBe('user.update')
+	})
+
+	it('updates a user successfully', async () => {
+		const updatedUser = { ...existingUser, name: 'New', status: 'active' }
+		userRepo.findById.mockResolvedValue(existingUser)
+		userRepo.update.mockResolvedValue(updatedUser)
+
+		const result = await new UserUpdateUseCase(makeContainer()).run(
+			makeJob({ id: 'user-2', name: 'New', status: 'active' })
+		)
+
+		expect(userRepo.update).toHaveBeenCalledWith('user-2', { name: 'New', status: 'active' })
+		expect(result.data).toEqual(updatedUser)
+		expect(result.metadata?.message).toBe('User updated successfully.')
+	})
+
+	it('throws NotFoundError when the user does not exist', async () => {
+		userRepo.findById.mockResolvedValue(null)
+
+		await expect(
+			new UserUpdateUseCase(makeContainer()).run(makeJob({ id: 'missing', name: 'New' }))
+		).rejects.toThrow(NotFoundError)
+	})
+
+	it('throws BadRequestError when the new email is already used', async () => {
+		userRepo.findById.mockResolvedValue(existingUser)
+		userRepo.findByEmail.mockResolvedValue({ id: 'another-user' })
+
+		await expect(
+			new UserUpdateUseCase(makeContainer()).run(
+				makeJob({ id: 'user-2', email: 'taken@example.com' })
+			)
+		).rejects.toBeInstanceOf(BadRequestError)
+		expect(userRepo.update).not.toHaveBeenCalled()
+	})
+})

@@ -1,5 +1,6 @@
 export * from './login'
 export * from './logout'
+export * from './me'
 export * from './passwordRecoveryRequest'
 export * from './passwordRecoveryVerify'
 export * from './passwordReset'

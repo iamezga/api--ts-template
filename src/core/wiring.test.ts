@@ -94,6 +94,7 @@ describe('Use case wiring (R-DISC-01)', () => {
 			'AuditListUseCase',
 			'AuthLoginUseCase',
 			'AuthLogoutUseCase',
+			'AuthMeUseCase',
 			'AuthPasswordRecoveryRequestUseCase',
 			'AuthPasswordRecoveryVerifyUseCase',
 			'AuthPasswordResetUseCase',
@@ -106,7 +107,11 @@ describe('Use case wiring (R-DISC-01)', () => {
 			'OrganizationCreateUseCase',
 			'RoleCreateUseCase',
 			'UserCreateUseCase',
-			'UserSendWelcomeEmailUseCase'
+			'UserDeleteUseCase',
+			'UserGetUseCase',
+			'UserListUseCase',
+			'UserSendWelcomeEmailUseCase',
+			'UserUpdateUseCase'
 		])
 	})
 })

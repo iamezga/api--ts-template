@@ -4,6 +4,12 @@ import { Router } from 'express'
 
 const router = Router()
 
+router.get(
+	'/me',
+	validationMiddleware('authMeUseCaseRules'),
+	useCaseMiddleware('AuthMeUseCase')
+)
+
 router.post(
 	'/logout',
 	validationMiddleware('authLogoutUseCaseRules'),

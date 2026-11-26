@@ -158,6 +158,9 @@ export class UserRepository implements UserRepositoryInterface {
 		pagination: NormalizedPaginationInput
 	): Promise<PaginatedResponse<User>> {
 		const where: Prisma.UserWhereInput = { deletedAt: null }
+		if (filters.organizationId) {
+			where.memberships = { some: { organizationId: filters.organizationId, deletedAt: null } }
+		}
 		if (filters.status) where.status = filters.status
 		if (filters.email) where.email = { contains: filters.email, mode: 'insensitive' }
 
