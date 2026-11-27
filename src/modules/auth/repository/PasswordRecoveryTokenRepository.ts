@@ -33,7 +33,7 @@ export class PasswordRecoveryTokenRepository implements PasswordRecoveryTokenRep
 		container: DependencyContainer
 	) {
 		this.logger = container.logger
-		this.logger.info('Repository initialized: passwordRecoveryToken')
+		this.logger.debug('Repository initialized: passwordRecoveryToken')
 	}
 
 	private getTokenKey(token: string): string {

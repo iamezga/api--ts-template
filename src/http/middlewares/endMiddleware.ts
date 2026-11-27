@@ -24,7 +24,7 @@ export const endMiddleware = (
 		const latencyMs = Date.now() - meta.timestamp
 
 		// Final log entry for the request
-		jobLogger.info(
+		jobLogger.debug(
 			{
 				responseStatus: res.statusCode,
 				responseMessage: res.statusMessage,

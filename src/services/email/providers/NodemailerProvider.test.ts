@@ -10,6 +10,7 @@ vi.mock('nodemailer')
 const createLogger = (): Logger => {
 	const logger = {
 		info: vi.fn(),
+		debug: vi.fn(),
 		error: vi.fn(),
 		warn: vi.fn(),
 		child: vi.fn()
@@ -106,7 +107,7 @@ describe('NodemailerProvider', () => {
 				]
 			})
 
-			expect(logger.info).toHaveBeenCalledWith(
+			expect(logger.debug).toHaveBeenCalledWith(
 				{
 					provider: 'nodemailer',
 					to: ['user@test.com'],

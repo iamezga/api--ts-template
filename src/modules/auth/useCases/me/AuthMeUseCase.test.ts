@@ -70,9 +70,5 @@ describe('AuthMeUseCase', () => {
 
 		expect(result.data).toEqual(makeUser())
 		expect(result.data.membership?.organization.id).toBe('org-1')
-		expect(logger.info).toHaveBeenCalledWith(
-			{ userId: 'user-1' },
-			'AuthMe: returning current user'
-		)
 	})
 })

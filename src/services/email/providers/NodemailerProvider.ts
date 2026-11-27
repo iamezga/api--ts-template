@@ -68,7 +68,7 @@ export class NodemailerProvider extends BaseEmailProvider {
 				}))
 			})
 
-			this.logger.info(
+			this.logger.debug(
 				{ provider: this.name, to, cc, bcc },
 				'Email sent via Nodemailer'
 			)

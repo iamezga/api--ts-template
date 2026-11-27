@@ -9,12 +9,14 @@ describe('dependencyContainer', () => {
 	function setupBasicMocks() {
 		type TestLogger = {
 			info: ReturnType<typeof vi.fn>
+			debug: ReturnType<typeof vi.fn>
 			error: ReturnType<typeof vi.fn>
 			warn: ReturnType<typeof vi.fn>
 			child: (..._args: unknown[]) => TestLogger
 		}
 		const createMockLogger = (): TestLogger => ({
 			info: vi.fn(),
+			debug: vi.fn(),
 			error: vi.fn(),
 			warn: vi.fn(),
 			child: (..._args: unknown[]) => createMockLogger()
@@ -192,12 +194,14 @@ describe('dependencyContainer', () => {
 		vi.doMock('@/services/logger', () => {
 			type TestLogger = {
 				info: ReturnType<typeof vi.fn>
+				debug: ReturnType<typeof vi.fn>
 				error: ReturnType<typeof vi.fn>
 				warn: ReturnType<typeof vi.fn>
 				child: (..._args: unknown[]) => TestLogger
 			}
 			const createMockLogger = (): TestLogger => ({
 				info: vi.fn(),
+				debug: vi.fn(),
 				error: vi.fn(),
 				warn: vi.fn(),
 				child: (..._args: unknown[]) => createMockLogger()

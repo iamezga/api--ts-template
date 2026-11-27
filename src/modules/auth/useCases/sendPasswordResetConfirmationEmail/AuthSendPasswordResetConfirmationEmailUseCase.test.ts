@@ -46,6 +46,7 @@ describe('AuthSendPasswordResetConfirmationEmailUseCase', () => {
 	beforeEach(() => {
 		mockLogger = {
 			info: vi.fn(),
+			debug: vi.fn(),
 			warn: vi.fn(),
 			error: vi.fn()
 		} as unknown as Logger

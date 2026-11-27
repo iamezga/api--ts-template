@@ -52,8 +52,6 @@ export class AuthPasswordRecoveryVerifyUseCase extends UseCase<AuthPasswordRecov
 	> {
 		const { token } = job.getData()
 
-		job.logger.info('Verifying password recovery token')
-
 		// Verify token via repository (abstracts Redis key management)
 		const passwordRecoveryTokenRepository: PasswordRecoveryTokenRepositoryInterface =
 			this.container.repositoryManager.get('passwordRecoveryToken')
@@ -85,8 +83,6 @@ export class AuthPasswordRecoveryVerifyUseCase extends UseCase<AuthPasswordRecov
 				}
 			])
 		}
-
-		job.logger.info({ userId }, 'Recovery token verified successfully')
 
 		// Mask email for privacy (show first char + domain)
 		const [localPart, domain] = user.email.split('@')

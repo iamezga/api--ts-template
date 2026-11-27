@@ -118,7 +118,7 @@ export class PostgresAuditRepository implements AuditRepositoryInterface {
 		this.prisma = prisma
 		this.logger = container.logger
 
-		this.logger.info(
+		this.logger.debug(
 			`Repository initialized: ${PostgresAuditRepository.name} (Postgres)`
 		)
 	}

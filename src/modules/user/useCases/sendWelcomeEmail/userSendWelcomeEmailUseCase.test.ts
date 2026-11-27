@@ -12,7 +12,6 @@ describe('UserSendWelcomeEmailUseCase', () => {
 			info: ReturnType<typeof vi.fn>
 			error: ReturnType<typeof vi.fn>
 			warn: ReturnType<typeof vi.fn>
-			debug: ReturnType<typeof vi.fn>
 		}
 		context: {
 			requestId: string
@@ -27,15 +26,13 @@ describe('UserSendWelcomeEmailUseCase', () => {
 		info: ReturnType<typeof vi.fn>
 		error: ReturnType<typeof vi.fn>
 		warn: ReturnType<typeof vi.fn>
-		debug: ReturnType<typeof vi.fn>
 	}
 
 	beforeEach(() => {
 		mockLogger = {
 			info: vi.fn(),
 			error: vi.fn(),
-			warn: vi.fn(),
-			debug: vi.fn()
+			warn: vi.fn()
 		}
 
 		mockEmailService = {
@@ -101,20 +98,6 @@ describe('UserSendWelcomeEmailUseCase', () => {
 			expect(result.data).toEqual({ sent: true })
 			expect(result.metadata?.message).toBe(
 				'Welcome email dispatched to newuser@example.com.'
-			)
-		})
-
-		it('should log email sending action', async () => {
-			mockJob.getData.mockReturnValue({
-				email: 'test@example.com',
-				name: 'Test User',
-				token: 'token'
-			})
-
-			await useCase.run(mockJob as unknown as UserSendWelcomeEmailJobInterface)
-
-			expect(mockLogger.info).toHaveBeenCalledWith(
-				'Sending welcome email to test@example.com'
 			)
 		})
 

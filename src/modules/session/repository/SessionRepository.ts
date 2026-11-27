@@ -31,7 +31,7 @@ export class SessionRepository implements SessionRepositoryInterface {
 		container: DependencyContainer
 	) {
 		this.logger = container.logger
-		this.logger.info('Repository initialized: session')
+		this.logger.debug('Repository initialized: session')
 	}
 
 	/**

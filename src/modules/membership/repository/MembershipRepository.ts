@@ -38,7 +38,7 @@ export class MembershipRepository implements MembershipRepositoryInterface {
 		this.db = db
 		this.logger = container.logger
 
-		this.logger.info(`Repository initialized: ${MembershipRepository.name}`)
+		this.logger.debug(`Repository initialized: ${MembershipRepository.name}`)
 	}
 
 	private mapToEntity(member: {

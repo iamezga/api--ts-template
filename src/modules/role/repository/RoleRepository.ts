@@ -72,7 +72,7 @@ export class RoleRepository implements RoleRepositoryInterface {
 		this.repositoryManager = container.repositoryManager
 		this.logger = container.logger
 
-		this.logger.info(`Repository initialized: ${RoleRepository.name}`)
+		this.logger.debug(`Repository initialized: ${RoleRepository.name}`)
 	}
 
 	/**

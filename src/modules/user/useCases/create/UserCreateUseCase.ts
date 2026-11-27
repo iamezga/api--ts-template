@@ -72,16 +72,11 @@ export class UserCreateUseCase extends UseCase<UserCreateJobInterface> {
 			.get('user')
 			.create(newUserData)
 
-		job.logger.info(`User ${createdUser.email} created successfully.`)
-
 		// Dispatch the background job to send the welcome email
 		await this.container.services.jobService.dispatchUseCase(
 			'emails',
 			'UserSendWelcomeEmailUseCase',
 			job
-		)
-		job.logger.info(
-			`Dispatched UserSendWelcomeEmailUseCase for user ${createdUser.email}`
 		)
 
 		return {

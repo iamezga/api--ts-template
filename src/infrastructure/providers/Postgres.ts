@@ -76,7 +76,7 @@ export class Postgres implements ProviderInterface {
 				this.logger.error(`Prisma Error: ${e.message}`)
 			)
 			this.client.$on(<never>'info', (e: LogEvent) =>
-				this.logger.info(`Prisma Info: ${e.message}`)
+				this.logger.debug(`Prisma Info: ${e.message}`)
 			)
 			this.client.$on(<never>'warn', (e: LogEvent) =>
 				this.logger.warn(`Prisma Warn: ${e.message}`)

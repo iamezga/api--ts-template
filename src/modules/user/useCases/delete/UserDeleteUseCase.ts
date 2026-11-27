@@ -41,7 +41,6 @@ export class UserDeleteUseCase extends UseCase<UserDeleteJobInterface> {
 		}
 
 		const deleted = await userRepo.delete(id)
-		job.logger.info({ userId: id }, 'User soft-deleted successfully')
 
 		return {
 			data: { deleted },

@@ -16,7 +16,7 @@ describe('endMiddleware', () => {
 		next = vi.fn()
 
 		mockLogger = {
-			info: vi.fn()
+			debug: vi.fn()
 		}
 
 		job = {
@@ -37,13 +37,13 @@ describe('endMiddleware', () => {
 		endMiddleware(req as Request, res as Response, next as NextFunction)
 
 		expect(next).toHaveBeenCalledWith()
-		expect(mockLogger.info).not.toHaveBeenCalled()
+		expect(mockLogger.debug).not.toHaveBeenCalled()
 	})
 
 	it('should log request completion with latency and call next()', () => {
 		endMiddleware(req as Request, res as Response, next as NextFunction)
 
-		expect(mockLogger.info).toHaveBeenCalledWith(
+		expect(mockLogger.debug).toHaveBeenCalledWith(
 			expect.objectContaining({
 				responseStatus: 200,
 				responseMessage: 'OK',

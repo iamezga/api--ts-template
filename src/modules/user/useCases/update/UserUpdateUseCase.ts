@@ -49,7 +49,6 @@ export class UserUpdateUseCase extends UseCase<UserUpdateJobInterface> {
 		}
 
 		const updated = await userRepo.update(id, updateFields)
-		job.logger.info({ userId: id }, 'User updated successfully')
 
 		return {
 			data: updated,

@@ -40,8 +40,6 @@ export class OrganizationGetUseCase extends UseCase<OrganizationGetJobInterface>
 			throw new NotFoundError(`Organization with ID '${id}' not found`)
 		}
 
-		job.logger.info({ organizationId: id }, 'Organization retrieved successfully')
-
 		return {
 			data: org,
 			metadata: {

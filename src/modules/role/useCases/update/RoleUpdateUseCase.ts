@@ -49,7 +49,6 @@ export class RoleUpdateUseCase extends UseCase<RoleUpdateJobInterface> {
 		}
 
 		const updated = await roleRepo.update(id, updateFields, organizationId)
-		job.logger.info({ roleId: id }, 'Role updated successfully')
 
 		return {
 			data: updated,

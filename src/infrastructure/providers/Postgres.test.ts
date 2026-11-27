@@ -5,6 +5,7 @@ import { Postgres } from './Postgres'
 
 const mockLogger = {
 	info: vi.fn(),
+	debug: vi.fn(),
 	warn: vi.fn(),
 	error: vi.fn()
 } as unknown as Logger
@@ -107,7 +108,9 @@ describe('Postgres', () => {
 		expect(mockLogger.error).toHaveBeenCalledWith(
 			`Prisma Error: ${err.message}`
 		)
-		expect(mockLogger.info).toHaveBeenCalledWith(`Prisma Info: ${info.message}`)
+		expect(mockLogger.debug).toHaveBeenCalledWith(
+			`Prisma Info: ${info.message}`
+		)
 		expect(mockLogger.warn).toHaveBeenCalledWith(`Prisma Warn: ${warn.message}`)
 	})
 

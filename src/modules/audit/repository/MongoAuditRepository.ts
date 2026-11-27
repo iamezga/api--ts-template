@@ -44,7 +44,7 @@ export class MongoAuditRepository implements AuditRepositoryInterface {
 		this.collection = db.collection<Audit>('audits')
 		this.logger = container.logger
 
-		this.logger.info(
+		this.logger.debug(
 			`Repository initialized: ${MongoAuditRepository.name} (Mongo)`
 		)
 	}

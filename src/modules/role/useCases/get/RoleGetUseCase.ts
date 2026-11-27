@@ -41,8 +41,6 @@ export class RoleGetUseCase extends UseCase<RoleGetJobInterface> {
 			throw new NotFoundError(`Role with ID '${id}' not found`)
 		}
 
-		job.logger.info({ roleId: id }, 'Role retrieved successfully')
-
 		return {
 			data: role,
 			metadata: {

@@ -36,8 +36,6 @@ export class AuditGetUseCase extends UseCase<AuditGetJobInterface> {
 		const organizationId = membership!.organization.id
 		assertTenantScope(job, organizationId)
 
-		job.logger.info({ id }, 'Retrieving audit record')
-
 		const auditRepository = this.container.repositoryManager.get('audit')
 		const audit = await auditRepository.findById(id)
 
@@ -52,11 +50,6 @@ export class AuditGetUseCase extends UseCase<AuditGetJobInterface> {
 		) {
 			throw new ForbiddenError('Access to this audit record is forbidden')
 		}
-
-		job.logger.info(
-			{ auditId: audit._id },
-			'Audit record retrieved successfully'
-		)
 
 		return {
 			data: audit,

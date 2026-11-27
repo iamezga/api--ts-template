@@ -170,14 +170,6 @@ describe('AuditGetUseCase', () => {
 		expect(result.data).toEqual(mockAudit)
 		expect(result.metadata).toHaveProperty('retrievedAt')
 		expect(typeof result.metadata?.retrievedAt).toBe('string')
-		expect(job.logger.info).toHaveBeenCalledWith(
-			{ id: 'audit-123' },
-			'Retrieving audit record'
-		)
-		expect(job.logger.info).toHaveBeenCalledWith(
-			{ auditId: 'audit-123' },
-			'Audit record retrieved successfully'
-		)
 	})
 
 	it('should throw NotFoundError when audit record does not exist', async () => {
@@ -194,10 +186,6 @@ describe('AuditGetUseCase', () => {
 		)
 
 		expect(auditRepo.findById).toHaveBeenCalledWith('nonexistent-id')
-		expect(job.logger.info).toHaveBeenCalledWith(
-			{ id: 'nonexistent-id' },
-			'Retrieving audit record'
-		)
 	})
 
 	it('should propagate repository errors', async () => {

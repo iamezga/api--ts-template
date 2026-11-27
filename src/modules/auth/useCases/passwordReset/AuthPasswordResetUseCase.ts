@@ -55,8 +55,6 @@ export class AuthPasswordResetUseCase extends UseCase<AuthPasswordResetJobInterf
 	): Promise<UseCaseResponseInterface<{ message: string }>> {
 		const { token, password } = job.getData()
 
-		job.logger.info('Processing password reset')
-
 		// Verify token and get user ID
 		const passwordRecoveryTokenRepository: PasswordRecoveryTokenRepositoryInterface =
 			this.container.repositoryManager.get('passwordRecoveryToken')
@@ -129,12 +127,9 @@ export class AuthPasswordResetUseCase extends UseCase<AuthPasswordResetJobInterf
 		// Update user password
 		await userRepository.update(userId, { passwordHash })
 
-		job.logger.info({ userId }, 'Password updated successfully')
-
 		// Delete recovery token (enforces one-time use)
 		await passwordRecoveryTokenRepository.deleteToken(token)
 
-		job.logger.info({ userId }, 'Recovery token deleted')
 		// Delete all user recovery tokens (security: invalidate other recovery requests)
 		await passwordRecoveryTokenRepository.deleteAllUserTokens(userId)
 
@@ -155,11 +150,6 @@ export class AuthPasswordResetUseCase extends UseCase<AuthPasswordResetJobInterf
 				priority: 8, // High priority for confirmation emails
 				attempts: 5 // More attempts for critical emails
 			}
-		)
-
-		job.logger.info(
-			{ userId },
-			'Password reset confirmation email job dispatched successfully'
 		)
 
 		return {

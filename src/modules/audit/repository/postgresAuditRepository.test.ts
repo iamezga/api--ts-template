@@ -13,7 +13,7 @@ describe('PostgresAuditRepository', () => {
 		}
 	}
 	let repo: PostgresAuditRepository
-	const mockLogger = { info: vi.fn(), error: vi.fn(), warn: vi.fn() }
+	const mockLogger = { info: vi.fn(), debug: vi.fn(), error: vi.fn(), warn: vi.fn() }
 
 	beforeEach(() => {
 		mockPrisma = {

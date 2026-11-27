@@ -19,6 +19,7 @@ describe('authLoggerMiddleware', () => {
 		mockLogger = {
 			child: vi.fn().mockReturnValue({
 				info: vi.fn(),
+				debug: vi.fn(),
 				error: vi.fn()
 			})
 		}

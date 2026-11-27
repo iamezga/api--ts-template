@@ -55,7 +55,7 @@ describe('PermissionRepository', () => {
 	})
 
 	it('should initialize repository and log info', () => {
-		expect(loggerMock.info).toHaveBeenCalledWith(
+		expect(loggerMock.debug).toHaveBeenCalledWith(
 			'Repository initialized: permission'
 		)
 	})

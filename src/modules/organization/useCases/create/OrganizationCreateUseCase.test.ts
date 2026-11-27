@@ -320,24 +320,6 @@ describe('OrganizationCreateUseCase', () => {
 		)
 	})
 
-	it('should log successful organization creation', async () => {
-		const container = makeContainer()
-		const useCase = new OrganizationCreateUseCase(container)
-
-		organizationRepo.findBySlug.mockResolvedValue(null)
-		organizationRepo.create.mockResolvedValue(mockOrganization)
-
-		const job = makeJob({
-			name: 'Acme Corporation'
-		})
-
-		await useCase.run(job)
-
-		expect(logger.info).toHaveBeenCalledWith(
-			'Organization Acme Corporation (acme-corporation) created successfully.'
-		)
-	})
-
 	describe('slug generation', () => {
 		it('should convert to lowercase', async () => {
 			const container = makeContainer()

@@ -38,7 +38,7 @@ describe('MembershipRepository', () => {
 			}
 		}
 		containerMock = {
-			logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
+			logger: { info: vi.fn(), debug: vi.fn(), warn: vi.fn(), error: vi.fn() }
 		} as unknown as DependencyContainer
 		repository = new MembershipRepository(
 			dbMock as unknown as ConstructorParameters<

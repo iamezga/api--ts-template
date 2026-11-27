@@ -79,7 +79,7 @@ export class UserRepository implements UserRepositoryInterface {
 	) {
 		this.logger = container.logger
 
-		this.logger.info(`Repository initialized: ${UserRepository.name}`)
+		this.logger.debug(`Repository initialized: ${UserRepository.name}`)
 	}
 
 	/**

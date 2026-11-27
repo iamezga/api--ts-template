@@ -10,6 +10,7 @@ type SetupOptions = {
 
 const loggerMock = {
 	info: vi.fn(),
+	debug: vi.fn(),
 	warn: vi.fn(),
 	error: vi.fn()
 }

@@ -54,11 +54,6 @@ export class AuthPasswordRecoveryRequestUseCase extends UseCase<AuthPasswordReco
 	): Promise<UseCaseResponseInterface<{ message: string }>> {
 		const { email, organization } = job.getData()
 
-		job.logger.info(
-			{ email, organization },
-			'Password recovery request initiated'
-		)
-
 		try {
 			// Get repositories
 			const userRepository = this.container.repositoryManager.get('user')
@@ -100,7 +95,7 @@ export class AuthPasswordRecoveryRequestUseCase extends UseCase<AuthPasswordReco
 					AuthPasswordRecoveryRequestUseCase.TOKEN_EXPIRY_SECONDS
 				)
 
-				job.logger.info(
+				job.logger.debug(
 					{ userId: user.id, tokenLength: token.length },
 					'Password recovery token created'
 				)
@@ -125,11 +120,6 @@ export class AuthPasswordRecoveryRequestUseCase extends UseCase<AuthPasswordReco
 						priority: 10, // High priority for password reset emails
 						attempts: 5 // More attempts for critical emails
 					}
-				)
-
-				job.logger.info(
-					{ email: user.email },
-					'Password reset email job dispatched successfully'
 				)
 			} else {
 				// User doesn't exist or is inactive

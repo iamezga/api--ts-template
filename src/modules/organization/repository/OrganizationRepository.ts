@@ -51,7 +51,7 @@ export class OrganizationRepository implements OrganizationRepositoryInterface {
 	) {
 		this.logger = container.logger
 
-		this.logger.info(`Repository initialized: ${OrganizationRepository.name}`)
+		this.logger.debug(`Repository initialized: ${OrganizationRepository.name}`)
 	}
 
 	/**

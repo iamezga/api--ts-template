@@ -52,6 +52,7 @@ const makeJob = (
 		getPublicUser: () => options.publicUser ?? true,
 		logger: {
 			info: vi.fn(),
+			debug: vi.fn(),
 			warn: vi.fn(),
 			error: vi.fn(),
 			child: vi.fn().mockReturnThis()
@@ -67,6 +68,7 @@ describe('AuditListUseCase', () => {
 
 	const globalLogger = {
 		info: vi.fn(),
+		debug: vi.fn(),
 		warn: vi.fn(),
 		error: vi.fn(),
 		child: vi.fn().mockReturnThis()
@@ -278,19 +280,6 @@ describe('AuditListUseCase', () => {
 		expect(result.metadata).toHaveProperty('appliedFilters')
 		expect(result.metadata!.appliedFilters).toEqual(['organizationId'])
 		expect(result.metadata).not.toHaveProperty('pagination')
-
-		expect(job.logger.info).toHaveBeenCalledWith(
-			{ filters: {} },
-			'Finding audit records'
-		)
-		expect(job.logger.info).toHaveBeenCalledWith(
-			{
-				totalItems: 2,
-				currentPage: 1,
-				itemsReturned: 2
-			},
-			'Audit records retrieved successfully'
-		)
 	})
 
 	it('should retrieve audit records with custom pagination', async () => {

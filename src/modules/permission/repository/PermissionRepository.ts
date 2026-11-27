@@ -51,7 +51,7 @@ export class PermissionRepository implements PermissionRepositoryInterface {
 	) {
 		this.logger = container.logger
 
-		this.logger.info(`Repository initialized: ${PermissionRepository.name}`)
+		this.logger.debug(`Repository initialized: ${PermissionRepository.name}`)
 	}
 
 	/**

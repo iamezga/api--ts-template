@@ -207,30 +207,4 @@ describe('AuthPasswordRecoveryVerifyUseCase', () => {
 		}
 	})
 
-	it('should log verification process', async () => {
-		const container = makeContainer()
-		const useCase = new AuthPasswordRecoveryVerifyUseCase(container)
-
-		const mockUser = {
-			id: 'user-123',
-			email: 'user@example.com',
-			name: 'John Doe',
-			status: 'active',
-			deletedAt: null
-		}
-
-		passwordRecoveryTokenRepo.verifyAndGetUserId.mockResolvedValue('user-123')
-		userRepo.findById.mockResolvedValue(mockUser)
-
-		const job = makeJob({ token: validToken })
-		await useCase.run(job)
-
-		expect(logger.info).toHaveBeenCalledWith(
-			'Verifying password recovery token'
-		)
-		expect(logger.info).toHaveBeenCalledWith(
-			{ userId: 'user-123' },
-			'Recovery token verified successfully'
-		)
-	})
 })

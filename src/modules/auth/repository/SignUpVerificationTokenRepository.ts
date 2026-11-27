@@ -35,7 +35,7 @@ export class SignUpVerificationTokenRepository implements SignupVerificationToke
 		container: DependencyContainer
 	) {
 		this.logger = container.logger
-		this.logger.info('Repository initialized: signUpVerificationToken')
+		this.logger.debug('Repository initialized: signUpVerificationToken')
 	}
 
 	private getTokenKey(token: string): string {

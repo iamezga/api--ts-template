@@ -92,10 +92,6 @@ export class RoleCreateUseCase extends UseCase<RoleCreateJobInterface> {
 			.get('role')
 			.create(roleData)
 
-		job.logger.info(
-			`Role ${createdRole.name} created successfully in organization ${organizationId}`
-		)
-
 		return {
 			data: createdRole,
 			metadata: {

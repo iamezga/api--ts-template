@@ -41,8 +41,6 @@ export class AuthSendPasswordResetEmailUseCase extends UseCase<AuthSendPasswordR
 		const { email, name, resetLink, expiresIn } = job.getData()
 		const appName = this.container.config.get('appName')
 
-		job.logger.info(`Sending password reset email to ${email}`)
-
 		await this.container.services.emailService.send({
 			to: email,
 			templateId: 'password-reset-email',

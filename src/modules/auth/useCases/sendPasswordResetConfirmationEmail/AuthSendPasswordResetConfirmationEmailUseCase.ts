@@ -27,8 +27,6 @@ export class AuthSendPasswordResetConfirmationEmailUseCase extends UseCase<AuthS
 		const appName = this.container.config.get('appName')
 		const supportEmail = this.container.config.get('email.supportEmail')
 
-		job.logger.info(`Sending password reset confirmation email to ${email}`)
-
 		await this.container.services.emailService.send({
 			to: email,
 			templateId: 'password-reset-confirmation',

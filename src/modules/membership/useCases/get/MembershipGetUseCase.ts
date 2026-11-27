@@ -45,8 +45,6 @@ export class MembershipGetUseCase extends UseCase<MembershipGetJobInterface> {
 			throw new ForbiddenError('Access to this membership is forbidden')
 		}
 
-		job.logger.info({ membershipId: id }, 'Membership retrieved successfully')
-
 		return {
 			data: membership,
 			metadata: {

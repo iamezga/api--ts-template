@@ -105,10 +105,6 @@ export class MembershipCreateUseCase extends UseCase<MembershipCreateJobInterfac
 			.get('membership')
 			.create(membershipData)
 
-		job.logger.info(
-			`Membership created: user ${userId} -> organization ${organizationId} with role ${roleId}`
-		)
-
 		return {
 			data: createdMembership,
 			metadata: {

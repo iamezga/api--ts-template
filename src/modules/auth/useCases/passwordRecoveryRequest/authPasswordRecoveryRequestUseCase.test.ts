@@ -32,6 +32,7 @@ describe('AuthPasswordRecoveryRequestUseCase', () => {
 
 	const logger = {
 		info: vi.fn(),
+		debug: vi.fn(),
 		warn: vi.fn(),
 		error: vi.fn()
 	} as unknown as Logger
@@ -299,20 +300,10 @@ describe('AuthPasswordRecoveryRequestUseCase', () => {
 		const job = makeJob({ email: 'user@example.com', organization: 'test-org' })
 		await useCase.run(job)
 
-		// Verify logging
-		expect(logger.info).toHaveBeenCalledWith(
-			{ email: 'user@example.com', organization: 'test-org' },
-			'Password recovery request initiated'
-		)
-
-		expect(logger.info).toHaveBeenCalledWith(
+		// Verify token length is logged (token itself must never be logged)
+		expect(logger.debug).toHaveBeenCalledWith(
 			expect.objectContaining({ userId: 'user-123' }),
 			'Password recovery token created'
-		)
-
-		expect(logger.info).toHaveBeenCalledWith(
-			{ email: 'user@example.com' },
-			'Password reset email job dispatched successfully'
 		)
 	})
 })

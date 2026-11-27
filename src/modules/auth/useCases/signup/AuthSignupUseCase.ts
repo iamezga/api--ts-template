@@ -73,19 +73,14 @@ export class AuthSignupUseCase extends UseCase<AuthSignupJobInterface> {
 		// Create user
 		const createdUser = await userRepo.create(newUserData)
 
-		job.logger.info(`User ${createdUser.email} signed up successfully.`)
-
 		const signUpVerificationTokenRepo = this.container.repositoryManager.get(
 			'signUpVerificationToken'
 		)
 
 		// Compensating transaction: if token creation fails, hard-delete the user
 		// so no orphan record is left in the database.
-		let verificationToken: string
 		try {
-			verificationToken = await signUpVerificationTokenRepo.createToken(
-				createdUser.id
-			)
+			await signUpVerificationTokenRepo.createToken(createdUser.id)
 		} catch (tokenError) {
 			job.logger.error(
 				{ error: tokenError, userId: createdUser.id },
@@ -106,11 +101,6 @@ export class AuthSignupUseCase extends UseCase<AuthSignupJobInterface> {
 			'UserSendWelcomeEmailUseCase',
 			job
 		)
-		// For now, we'll log the token (in production, this should be sent via email)
-		job.logger.info(
-			`Verification token for ${createdUser.email}: ${verificationToken}`
-		)
-
 		return {
 			data: {
 				message:

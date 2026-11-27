@@ -42,11 +42,6 @@ export class UserListUseCase extends UseCase<UserListJobInterface> {
 			.get('user')
 			.findMany(filters, pagination)
 
-		job.logger.info(
-			{ organizationId, total: result.pagination.totalItems },
-			'User list retrieved'
-		)
-
 		return {
 			data: result,
 			metadata: {

@@ -434,27 +434,6 @@ describe('RoleCreateUseCase', () => {
 		)
 	})
 
-	it('should log successful role creation', async () => {
-		const container = makeContainer()
-		const useCase = new RoleCreateUseCase(container)
-
-		organizationRepo.findById.mockResolvedValue(mockOrganization)
-		roleRepo.findByName.mockResolvedValue(null)
-		roleRepo.create.mockResolvedValue(mockRole)
-
-		const job = makeJob({
-			organizationId: 'org-123',
-			name: 'admin',
-			label: 'Administrator'
-		})
-
-		await useCase.run(job)
-
-		expect(logger.info).toHaveBeenCalledWith(
-			'Role admin created successfully in organization org-123'
-		)
-	})
-
 	it('should check role name uniqueness within specific organization', async () => {
 		const container = makeContainer()
 		const useCase = new RoleCreateUseCase(container)

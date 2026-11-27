@@ -48,7 +48,6 @@ export class OrganizationUpdateUseCase extends UseCase<OrganizationUpdateJobInte
 		}
 
 		const updated = await orgRepo.update(id, updateFields)
-		job.logger.info({ organizationId: id }, 'Organization updated successfully')
 
 		return {
 			data: updated,

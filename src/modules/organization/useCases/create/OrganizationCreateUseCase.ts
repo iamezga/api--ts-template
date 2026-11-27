@@ -87,10 +87,6 @@ export class OrganizationCreateUseCase extends UseCase<OrganizationCreateJobInte
 			.get('organization')
 			.create(organizationData)
 
-		job.logger.info(
-			`Organization ${createdOrganization.name} (${createdOrganization.slug}) created successfully.`
-		)
-
 		return {
 			data: createdOrganization,
 			metadata: {

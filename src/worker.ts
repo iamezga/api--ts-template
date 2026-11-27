@@ -70,7 +70,7 @@ async function main() {
 				const jobPayload = job.data as AnyJobPayload
 				const { jobType } = jobPayload
 
-				logger.info(
+				logger.debug(
 					{ jobType, jobId: job.id, queue: worker.name },
 					`Processing job: ${job.name}`
 				)
@@ -96,7 +96,7 @@ async function main() {
 
 							const useCase = useCaseFactory(useCaseName, { container })
 							const result = await useCase.run(appJob)
-							logger.info(
+							logger.debug(
 								{ useCaseName, jobId: job.id },
 								`Job completed successfully.`
 							)

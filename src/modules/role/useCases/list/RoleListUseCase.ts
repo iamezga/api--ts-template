@@ -42,11 +42,6 @@ export class RoleListUseCase extends UseCase<RoleListJobInterface> {
 			.get('role')
 			.findMany(filters, pagination)
 
-		job.logger.info(
-			{ organizationId, total: result.pagination.totalItems },
-			'Role list retrieved'
-		)
-
 		return {
 			data: result,
 			metadata: {

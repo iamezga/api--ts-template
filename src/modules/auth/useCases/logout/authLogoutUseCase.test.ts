@@ -72,16 +72,6 @@ describe('AuthLogoutUseCase', () => {
 		expect(result.data.message).toBe('Logout successful')
 		expect(result.metadata).toHaveProperty('loggedOutAt')
 		expect(result.metadata?.sessionId).toBe('session-abc')
-
-		// Verify logging
-		expect(logger.info).toHaveBeenCalledWith(
-			{ userId: 'user-123', sessionId: 'session-abc' },
-			'Processing logout request'
-		)
-		expect(logger.info).toHaveBeenCalledWith(
-			{ userId: 'user-123', sessionId: 'session-abc' },
-			'Session deleted successfully'
-		)
 	})
 
 	it('should handle already expired or non-existent session gracefully', async () => {
@@ -99,12 +89,6 @@ describe('AuthLogoutUseCase', () => {
 		// Should still return success
 		expect(result.data.message).toBe('Logout successful')
 		expect(result.metadata?.sessionId).toBe('session-xyz')
-
-		// Verify warning logged
-		expect(logger.warn).toHaveBeenCalledWith(
-			{ userId: 'user-456', sessionId: 'session-xyz' },
-			'Session not found or already expired'
-		)
 	})
 
 	it('should throw error if sessionId is missing', async () => {
@@ -125,28 +109,6 @@ describe('AuthLogoutUseCase', () => {
 		expect(logger.error).toHaveBeenCalledWith(
 			{ userId: 'user-789' },
 			'Logout attempted without sessionId'
-		)
-	})
-
-	it('should log all logout steps', async () => {
-		const container = makeContainer()
-		const useCase = new AuthLogoutUseCase(container)
-
-		sessionRepository.deleteSession.mockResolvedValue(true)
-
-		const job = makeJob('user-999', 'session-test')
-		await useCase.run(job)
-
-		expect(logger.info).toHaveBeenCalledTimes(2)
-		expect(logger.info).toHaveBeenNthCalledWith(
-			1,
-			{ userId: 'user-999', sessionId: 'session-test' },
-			'Processing logout request'
-		)
-		expect(logger.info).toHaveBeenNthCalledWith(
-			2,
-			{ userId: 'user-999', sessionId: 'session-test' },
-			'Session deleted successfully'
 		)
 	})
 })

@@ -175,11 +175,6 @@ describe('AuthVerifyEmailUseCase', () => {
 
 		// Should NOT update user since already active
 		expect(userRepo.update).not.toHaveBeenCalled()
-
-		// Should log info
-		expect(logger.info).toHaveBeenCalledWith(
-			expect.stringContaining('already active')
-		)
 	})
 
 	it('should return proper response structure on success', async () => {
@@ -202,26 +197,6 @@ describe('AuthVerifyEmailUseCase', () => {
 		expect(result.data).toHaveProperty('message')
 		expect(result.metadata).toHaveProperty('attempts')
 		expect(result.metadata).toHaveProperty('status')
-	})
-
-	it('should log successful email verification', async () => {
-		const container = makeContainer()
-		const useCase = new AuthVerifyEmailUseCase(container)
-
-		signUpVerificationTokenRepo.verifyAndGetUserId.mockResolvedValue('user-123')
-		userRepo.findById.mockResolvedValue(mockUser)
-		userRepo.update.mockResolvedValue({
-			...mockUser,
-			status: 'active',
-			emailVerifiedAt: new Date()
-		})
-
-		const job = makeJob({ token: validToken })
-		await useCase.run(job)
-
-		expect(logger.info).toHaveBeenCalledWith(
-			`User ${mockUser.email} email verified successfully.`
-		)
 	})
 
 	it('should return proper response structure when already active', async () => {
@@ -335,9 +310,6 @@ describe('AuthVerifyEmailUseCase', () => {
 		expect(result1.data.message).toBe(
 			'Email verified successfully. Account is now active.'
 		)
-		expect(logger.info).toHaveBeenCalledWith(
-			expect.stringContaining('user1@example.com')
-		)
 
 		vi.clearAllMocks()
 
@@ -355,9 +327,6 @@ describe('AuthVerifyEmailUseCase', () => {
 
 		expect(result2.data.message).toBe(
 			'Email verified successfully. Account is now active.'
-		)
-		expect(logger.info).toHaveBeenCalledWith(
-			expect.stringContaining('user2@example.com')
 		)
 	})
 

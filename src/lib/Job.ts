@@ -188,7 +188,7 @@ export class Job<
 			status: 'completed',
 			completedAt: new Date().toISOString()
 		})
-		this.logger.info(`[Job ${this.id}] Completed`)
+		this.logger.debug(`[Job ${this.id}] Completed`)
 	}
 
 	/**
@@ -204,7 +204,7 @@ export class Job<
 			updatedAt: new Date().toISOString()
 		})
 
-		this.logger.info(`[Job ${this.id}] Progress: ${this.progress}%`)
+		this.logger.debug(`[Job ${this.id}] Progress: ${this.progress}%`)
 	}
 
 	/**

@@ -52,11 +52,6 @@ export class OrganizationListUseCase extends UseCase<OrganizationListJobInterfac
 			.get('organization')
 			.findMany(filters, pagination)
 
-		job.logger.info(
-			{ total: result.pagination.totalItems },
-			'Organization list retrieved'
-		)
-
 		return {
 			data: result,
 			metadata: {

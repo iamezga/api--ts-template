@@ -166,7 +166,6 @@ export class AuthLoginUseCase extends UseCase<AuthLoginJobInterface> {
 				sessionId
 			}
 		)
-		job.logger.info(`User ${rawUserAuthDetails.email} successfully logged in.`)
 		// Prepare basic response
 		const userForOutput: UserLoginDetails = {
 			id: rawUserAuthDetails.id,

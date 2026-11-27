@@ -18,7 +18,6 @@ export class AuthMeUseCase extends UseCase<AuthMeJobInterface> {
 		job: AuthMeJobInterface
 	): Promise<UseCaseResponseInterface<AuthenticatedUser>> {
 		const user = job.getUser()
-		job.logger.info({ userId: user.id }, 'AuthMe: returning current user')
 		return {
 			data: user,
 			metadata: {

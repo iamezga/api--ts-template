@@ -310,56 +310,6 @@ describe('AuthPasswordResetUseCase', () => {
 		expect(result.metadata).toHaveProperty('sessionsInvalidated')
 	})
 
-	it('should log all steps of password reset', async () => {
-		const container = makeContainer()
-		const useCase = new AuthPasswordResetUseCase(container)
-
-		const mockUser = {
-			id: 'user-123',
-			email: 'user@example.com',
-			name: 'John Doe',
-			status: 'active',
-			deletedAt: null
-		}
-
-		passwordRecoveryTokenRepo.verifyAndGetUserId.mockResolvedValueOnce(
-			'user-123'
-		)
-		userRepo.findById.mockResolvedValueOnce(mockUser)
-		userRepo.findUserAuthDetailsByEmail.mockResolvedValueOnce({
-			id: 'user-123',
-			email: 'user@example.com',
-			passwordHash: 'current-password-hash',
-			deletedAt: null
-		})
-		argon2.verify.mockResolvedValueOnce(false)
-		argon2.hash.mockResolvedValueOnce('hashed-password')
-		userRepo.update.mockResolvedValueOnce(mockUser)
-		passwordRecoveryTokenRepo.deleteToken.mockResolvedValueOnce(1)
-		passwordRecoveryTokenRepo.deleteAllUserTokens.mockResolvedValueOnce(
-			undefined
-		)
-		sessionRepo.deleteAllUserSessions.mockResolvedValueOnce(undefined)
-		jobService.dispatchUseCase.mockResolvedValueOnce(undefined)
-
-		const job = makeJob({ token: validToken, password: newPassword })
-		await useCase.run(job)
-
-		expect(logger.info).toHaveBeenCalledWith('Processing password reset')
-		expect(logger.info).toHaveBeenCalledWith(
-			{ userId: 'user-123' },
-			'Password updated successfully'
-		)
-		expect(logger.info).toHaveBeenCalledWith(
-			{ userId: 'user-123' },
-			'Recovery token deleted'
-		)
-		expect(logger.info).toHaveBeenCalledWith(
-			{ userId: 'user-123' },
-			'Password reset confirmation email job dispatched successfully'
-		)
-	})
-
 	it('should delete token after use (one-time use)', async () => {
 		const container = makeContainer()
 		const useCase = new AuthPasswordResetUseCase(container)

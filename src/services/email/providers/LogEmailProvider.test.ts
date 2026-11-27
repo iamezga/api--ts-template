@@ -4,8 +4,9 @@ import { EmailSendOptions } from '../../../types/services'
 import { LogEmailProvider } from './LogEmailProvider'
 
 const createLogger = (): Logger => {
-	const logger: Pick<Logger, 'info' | 'error' | 'warn' | 'child'> = {
+	const logger: Pick<Logger, 'info' | 'debug' | 'error' | 'warn' | 'child'> = {
 		info: vi.fn(),
+		debug: vi.fn(),
 		error: vi.fn(),
 		warn: vi.fn(),
 		child: vi.fn()

@@ -5,6 +5,7 @@ import { Bullmq, QUEUE_NAMES } from './Bullmq'
 
 const mockLogger = {
 	info: vi.fn(),
+	debug: vi.fn(),
 	error: vi.fn()
 } as unknown as Logger
 

@@ -39,8 +39,6 @@ export class UserGetUseCase extends UseCase<UserGetJobInterface> {
 			throw new NotFoundError(`User with ID '${id}' not found`)
 		}
 
-		job.logger.info({ userId: id }, 'User retrieved successfully')
-
 		return {
 			data: user,
 			metadata: {

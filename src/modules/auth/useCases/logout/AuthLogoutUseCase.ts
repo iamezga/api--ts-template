@@ -66,26 +66,11 @@ export class AuthLogoutUseCase extends UseCase<AuthLogoutJobInterface> {
 			)
 		}
 
-		job.logger.info({ userId: user.id, sessionId }, 'Processing logout request')
-
 		// Get session repository
 		const sessionRepository = this.container.repositoryManager.get('session')
 
 		// Delete the current session
-		const deleted = await sessionRepository.deleteSession(sessionId)
-
-		if (!deleted) {
-			job.logger.warn(
-				{ userId: user.id, sessionId },
-				'Session not found or already expired'
-			)
-			// Still return success as session is effectively gone
-		} else {
-			job.logger.info(
-				{ userId: user.id, sessionId },
-				'Session deleted successfully'
-			)
-		}
+		await sessionRepository.deleteSession(sessionId)
 
 		return {
 			data: {

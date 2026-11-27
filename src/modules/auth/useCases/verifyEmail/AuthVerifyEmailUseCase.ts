@@ -64,7 +64,6 @@ export class AuthVerifyEmailUseCase extends UseCase<AuthVerifyEmailJobInterface>
 
 		// Check if user is already active
 		if (user.status === 'active') {
-			job.logger.info(`User ${user.email} is already active`)
 			return {
 				data: {
 					message: 'Email already verified. Account is already active.'
@@ -83,8 +82,6 @@ export class AuthVerifyEmailUseCase extends UseCase<AuthVerifyEmailJobInterface>
 				status: 'active',
 				emailVerifiedAt: new Date()
 			})
-
-		job.logger.info(`User ${user.email} email verified successfully.`)
 
 		return {
 			data: {

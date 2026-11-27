@@ -24,7 +24,7 @@ describe('Job', () => {
 	})
 
 	afterAll(() => {
-		;(logger.info as Mocked<Logger>['info']).mockRestore()
+		;(logger.debug as Mocked<Logger>['info']).mockRestore()
 	})
 
 	const createMeta = (status = 'pending'): JobMetaInterface => ({
@@ -158,8 +158,8 @@ describe('Job', () => {
 		const job = new Job(baseOptions(logger))
 		job.markCompleted()
 		expect(job.getMeta().status).toBe('completed')
-		expect(logger.info).toHaveBeenCalledTimes(1)
-		expect(logger.info).toHaveBeenCalledWith(
+		expect(logger.debug).toHaveBeenCalledTimes(1)
+		expect(logger.debug).toHaveBeenCalledWith(
 			expect.stringContaining('[Job job-1] Completed')
 		)
 	})

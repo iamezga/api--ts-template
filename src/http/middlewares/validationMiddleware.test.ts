@@ -6,6 +6,7 @@ vi.mock('@/services/validationService', () => ({
 }))
 vi.mock('@/services/logger', () => ({
 	info: vi.fn(),
+	debug: vi.fn(),
 	error: vi.fn(),
 	warn: vi.fn()
 }))

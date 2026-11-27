@@ -42,11 +42,6 @@ export class MembershipListUseCase extends UseCase<MembershipListJobInterface> {
 			.get('membership')
 			.findMany(filters, pagination)
 
-		job.logger.info(
-			{ organizationId, total: result.pagination.totalItems },
-			'Membership list retrieved'
-		)
-
 		return {
 			data: result,
 			metadata: {

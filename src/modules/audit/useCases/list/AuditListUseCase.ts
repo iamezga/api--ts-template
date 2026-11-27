@@ -69,8 +69,6 @@ export class AuditListUseCase extends UseCase<AuditListJobInterface> {
 		const membershipOrgId = membership!.organization.id
 		assertTenantScope(job, membershipOrgId)
 
-		job.logger.info({ filters: data }, 'Finding audit records')
-
 		// TENANT-scoped users are always restricted to their own organization's audit logs.
 		const organizationId =
 			membership!.role.scope === 'TENANT'
@@ -110,15 +108,6 @@ export class AuditListUseCase extends UseCase<AuditListJobInterface> {
 
 		const auditRepository = this.container.repositoryManager.get('audit')
 		const result = await auditRepository.find(filters, pagination)
-
-		job.logger.info(
-			{
-				totalItems: result.pagination.totalItems,
-				currentPage: result.pagination.currentPage,
-				itemsReturned: result.items.length
-			},
-			'Audit records retrieved successfully'
-		)
 
 		return {
 			data: {
