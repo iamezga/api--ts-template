@@ -3,22 +3,23 @@
 > Concise reference of all business domains: registered repositories, use cases, HTTP routes, and inter-use-case orchestration.
 >
 > **Route prefixes:** all routes under `/api/v1/`.
-> **Legend:** 🌐 public route · 🔒 private route (JWT) · 🔒✅ private + permissionMiddleware · ⚙️ worker-only (no HTTP route) · 🚫 no route yet · 🛡️ calls `assertTenantScope` (TENANT-scoped users cannot operate on a different org's resources)
+> **Legend:** 🌐 public route · 🔒 private route (JWT) · 🔒✅ private + permissionMiddleware · ⚙️ worker-only (no HTTP route) · 🛡️ calls `assertTenantScope` (TENANT-scoped users cannot operate on a different org's resources)
 
 ---
 
 ## Auth
 
-**Repositories:** `session` · `signUpVerificationToken` · `passwordRecoveryToken`
+**Repositories:** `user` · `session` · `signUpVerificationToken` · `passwordRecoveryToken`
 
 | Use Case                                        | Route                                     | Repos accessed                                  | Dispatches (worker)                             |
 | ----------------------------------------------- | ----------------------------------------- | ----------------------------------------------- | ----------------------------------------------- |
 | `AuthLoginUseCase`                              | 🌐 `POST /auth/login`                     | `user`, `session`                               | —                                               |
 | `AuthSignupUseCase`                             | 🌐 `POST /auth/signup`                    | `user`, `signUpVerificationToken`               | `UserSendWelcomeEmailUseCase`                   |
-| `AuthVerifyEmailUseCase`                        | 🌐 `POST /auth/verify-email`              | `signUpVerificationToken`                       | —                                               |
+| `AuthVerifyEmailUseCase`                        | 🌐 `POST /auth/verify-email`              | `signUpVerificationToken`, `user`               | —                                               |
 | `AuthPasswordRecoveryRequestUseCase`            | 🌐 `POST /auth/password-recovery/request` | `user`, `organization`, `passwordRecoveryToken` | `AuthSendPasswordResetEmailUseCase`             |
 | `AuthPasswordRecoveryVerifyUseCase`             | 🌐 `POST /auth/password-recovery/verify`  | `passwordRecoveryToken`, `user`                 | —                                               |
 | `AuthPasswordResetUseCase`                      | 🌐 `POST /auth/password-recovery/reset`   | `passwordRecoveryToken`, `user`, `session`      | `AuthSendPasswordResetConfirmationEmailUseCase` |
+| `AuthMeUseCase`                                 | 🔒 `GET /auth/me`                         | — (uses `job.getUser()`)                        | —                                               |
 | `AuthLogoutUseCase`                             | 🔒 `POST /auth/logout`                    | `session`                                       | —                                               |
 | `AuthSendPasswordResetEmailUseCase`             | ⚙️ queue: `emails`                        | —                                               | `emailService.send()`                           |
 | `AuthSendPasswordResetConfirmationEmailUseCase` | ⚙️ queue: `emails`                        | —                                               | `emailService.send()`                           |
@@ -32,6 +33,10 @@
 | Use Case                      | Route                                    | Repos accessed | Dispatches (worker)           |
 | ----------------------------- | ---------------------------------------- | -------------- | ----------------------------- |
 | `UserCreateUseCase`           | 🔒✅ `POST /user/` · perm: `user.create` | `user`         | `UserSendWelcomeEmailUseCase` |
+| `UserListUseCase`             | 🔒✅ `GET /user/` · perm: `user.list`    | `user` 🛡️      | —                             |
+| `UserGetUseCase`              | 🔒✅ `GET /user/:id` · perm: `user.get`  | `user` 🛡️      | —                             |
+| `UserUpdateUseCase`           | 🔒✅ `PATCH /user/:id` · perm: `user.update` | `user` 🛡️  | —                             |
+| `UserDeleteUseCase`           | 🔒✅ `DELETE /user/:id` · perm: `user.delete` | `user` 🛡️ | —                             |
 | `UserSendWelcomeEmailUseCase` | ⚙️ queue: `emails`                       | —              | `emailService.send()`         |
 
 ---
@@ -40,10 +45,12 @@
 
 **Repository:** `membership` (`static name = 'membership'`, provider: `postgres`)
 
-| Use Case                  | Route                                                         | Repos accessed          | Dispatches (worker) |
-| ------------------------- | ------------------------------------------------------------- | ----------------------- | ------------------- |
-| `MembershipSelectUseCase` | 🔒✅ `GET /membership/select/:id` · perm: `membership.select` | `membership`, `session` | —                   |
-| `MembershipCreateUseCase` | 🚫🛡️ no route · perm: `membership.create`                     | `user`, `role`          | —                   |
+| Use Case                  | Route                                                         | Repos accessed                    | Dispatches (worker) |
+| ------------------------- | ------------------------------------------------------------- | --------------------------------- | ------------------- |
+| `MembershipCreateUseCase` | 🔒✅ `POST /membership/` · perm: `membership.create`          | `user`, `role`, `membership`, `organization` 🛡️ | —                   |
+| `MembershipListUseCase`   | 🔒✅ `GET /membership/` · perm: `membership.list`             | `membership` 🛡️                   | —                   |
+| `MembershipGetUseCase`    | 🔒✅ `GET /membership/:id` · perm: `membership.get`           | `membership` 🛡️                   | —                   |
+| `MembershipSelectUseCase` | 🔒✅ `GET /membership/select/:id` · perm: `membership.select` | `membership`, `session`           | —                   |
 
 ---
 
@@ -51,9 +58,12 @@
 
 **Repository:** `organization` (`static name = 'organization'`, provider: `postgres`)
 
-| Use Case                    | Route                                                    | Repos accessed | Dispatches (worker) |
-| --------------------------- | -------------------------------------------------------- | -------------- | ------------------- |
-| `OrganizationCreateUseCase` | 🔒✅ `POST /organization/` · perm: `organization.create` | `organization` | —                   |
+| Use Case                    | Route                                                       | Repos accessed      | Dispatches (worker) |
+| --------------------------- | ----------------------------------------------------------- | ------------------- | ------------------- |
+| `OrganizationCreateUseCase` | 🔒✅ `POST /organization/` · perm: `organization.create`    | `organization`      | —                   |
+| `OrganizationListUseCase`   | 🔒✅ `GET /organization/` · perm: `organization.list`       | `organization` 🛡️   | —                   |
+| `OrganizationGetUseCase`    | 🔒✅ `GET /organization/:id` · perm: `organization.get`     | `organization` 🛡️   | —                   |
+| `OrganizationUpdateUseCase` | 🔒✅ `PATCH /organization/:id` · perm: `organization.update`| `organization` 🛡️   | —                   |
 
 ---
 
@@ -61,9 +71,12 @@
 
 **Repository:** `role` (`static name = 'role'`, provider: `postgres`)
 
-| Use Case            | Route                               | Repos accessed         | Dispatches (worker) |
-| ------------------- | ----------------------------------- | ---------------------- | ------------------- |
-| `RoleCreateUseCase` | 🚫🛡️ no route · perm: `role.create` | `organization`, `role` | —                   |
+| Use Case            | Route                                      | Repos accessed            | Dispatches (worker) |
+| ------------------- | ------------------------------------------ | ------------------------- | ------------------- |
+| `RoleCreateUseCase` | 🔒✅ `POST /role/` · perm: `role.create`   | `organization`, `role` 🛡️ | —                   |
+| `RoleListUseCase`   | 🔒✅ `GET /role/` · perm: `role.list`      | `role` 🛡️                 | —                   |
+| `RoleGetUseCase`    | 🔒✅ `GET /role/:id` · perm: `role.get`    | `role` 🛡️                 | —                   |
+| `RoleUpdateUseCase` | 🔒✅ `PATCH /role/:id` · perm: `role.update` | `role` 🛡️               | —                   |
 
 ---
 
@@ -71,7 +84,16 @@
 
 **Repository:** `permission` (`static name = 'permission'`, provider: `postgres`)
 
-No use cases. Repository consumed directly by other domains (e.g. `auth`, `membership`).
+The permission catalog is global; write access should be granted only to trusted platform administrators.
+Permissions are cached in session context, so catalog changes are reflected in existing sessions only after their context is refreshed (for example, by selecting a membership again).
+
+| Use Case                  | Route                                                    | Repos accessed |
+| ------------------------- | -------------------------------------------------------- | -------------- |
+| `PermissionListUseCase`   | 🔒✅ `GET /permission/` · perm: `permission.list`         | `permission`   |
+| `PermissionCreateUseCase` | 🔒✅ `POST /permission/` · perm: `permission.create`      | `permission`   |
+| `PermissionGetUseCase`    | 🔒✅ `GET /permission/:id` · perm: `permission.get`       | `permission`   |
+| `PermissionUpdateUseCase` | 🔒✅ `PATCH /permission/:id` · perm: `permission.update`  | `permission`   |
+| `PermissionDeleteUseCase` | 🔒✅ `DELETE /permission/:id` · perm: `permission.delete` | `permission`   |
 
 ---
 
@@ -79,7 +101,7 @@ No use cases. Repository consumed directly by other domains (e.g. `auth`, `membe
 
 **Repository:** `session` (`static name = 'session'`, provider: `redis`)
 
-No standalone use cases. Consumed directly by `Auth` use cases.
+No standalone use cases. Consumed directly by `Auth` and `Membership` use cases.
 
 ---
 
@@ -91,5 +113,5 @@ Only the one matching `AUDIT_PROVIDER` env var is activated. Both register as `s
 
 | Use Case           | Route                              | Repos accessed |
 | ------------------ | ---------------------------------- | -------------- |
-| `AuditGetUseCase`  | 🚫 no route · perm: `audit.get`    | `audit`        |
-| `AuditListUseCase` | 🚫🛡️ no route · perm: `audit.list` | `audit`        |
+| `AuditListUseCase` | 🔒✅ `GET /audit/` · perm: `audit.list` | `audit` 🛡️ |
+| `AuditGetUseCase`  | 🔒✅ `GET /audit/:id` · perm: `audit.get` | `audit` 🛡️ |
