@@ -200,7 +200,8 @@ Private routes: prefix router applies `authMiddleware → authLoggerMiddleware �
    - `index.ts` exporting all of the above, re-exported in `src/modules/index.ts`.
 4. **Route:** Wire middleware chain in the corresponding router (never attach `permissionMiddleware` to public use cases).
 5. **Tenant scope guard:** If the use case operates on a resource owned by an organization (i.e., it receives an `organizationId` that identifies whose resource to touch), call `assertTenantScope(job, organizationId)` from `src/lib/assertTenantScope.ts` as the **first statement** in `run()`, before any repository access. SYSTEM-scoped users bypass the check automatically; TENANT-scoped users are blocked if the requested org differs from their token's org. For read use cases with an optional `organizationId` filter, derive the effective value from `membership?.organization.id` for TENANT users instead of using the request body directly — see `AuditListUseCase` as reference.
-6. **Verification:** Run `npx vitest run <path-to-test>` and `npm run typecheck` and `npm run build` before finishing.
+6. **API docs:** In non-production environments the API exposes Scalar docs at `/docs` and the OpenAPI spec at `/api/v1/openapi.json` (see `src/http/openapi/`). Add an entry to `OPERATIONS` in `src/http/openapi/openApiSpec.ts` for every new route (method, path with `:param` syntax relative to `/api/v1`, summary, tags, `rulesName`, `authenticated` for private routes). Payload schemas are inferred automatically from the `*UseCaseRules` — never duplicate them.
+7. **Verification:** Run `npx vitest run <path-to-test>` and `npm run typecheck` and `npm run build` before finishing.
 
 ## Agent Workflow & Token Optimization
 
