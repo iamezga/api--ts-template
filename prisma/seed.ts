@@ -934,6 +934,33 @@ async function main(): Promise<void> {
 		)
 	}
 
+	// Super Admin also belongs to the first tenant organization so multi-membership
+	// flows (membership.select, permission switching) can be tested. isOwner stays
+	// false so login auto-selection keeps the SYSTEM membership as default.
+	await prisma.membership.upsert({
+		where: {
+			userId_organizationId: {
+				userId: superAdminUser.id,
+				organizationId: tenantOrg1.id
+			}
+		},
+		update: {
+			roleId: tenantRoles[tenantOrg1.id].admin.id,
+			status: 'active'
+		},
+		create: {
+			userId: superAdminUser.id,
+			organizationId: tenantOrg1.id,
+			roleId: tenantRoles[tenantOrg1.id].admin.id,
+			status: 'active',
+			isOwner: false,
+			joinedAt: new Date()
+		}
+	})
+	console.log(
+		`Additional membership created for superadmin@system.io in ${tenantOrg1.name} (Role: ${tenantRoles[tenantOrg1.id].admin.name})`
+	)
+
 	console.log('Database seeding completed. ✅')
 }
 
