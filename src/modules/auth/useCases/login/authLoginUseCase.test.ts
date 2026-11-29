@@ -7,6 +7,7 @@ import { AuthLoginUseCase } from './AuthLoginUseCase'
 describe('AuthLoginUseCase', () => {
 	const userRepo = { findUserAuthDetailsByEmail: vi.fn() }
 	const sessionRepo = { createSession: vi.fn() }
+	const membershipRepo = { getPermissions: vi.fn() }
 	const argon2 = { verify: vi.fn() }
 	const jwt = { sign: vi.fn() }
 	const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
@@ -19,6 +20,7 @@ describe('AuthLoginUseCase', () => {
 				get: (name: string) => {
 					if (name === 'user') return userRepo
 					if (name === 'session') return sessionRepo
+					if (name === 'membership') return membershipRepo
 					throw new Error(`Repo ${name} not mocked`)
 				}
 			},
@@ -52,6 +54,7 @@ describe('AuthLoginUseCase', () => {
 		jwt.sign.mockReturnValueOnce('token-jwt')
 		utilsGetTimeInSeconds.mockReturnValueOnce(86400)
 		auditService.record.mockResolvedValueOnce(undefined)
+		membershipRepo.getPermissions.mockResolvedValue({})
 	})
 
 	it('should return empty permission validation data', async () => {
@@ -236,5 +239,96 @@ describe('AuthLoginUseCase', () => {
 		})
 		expect(result.data).toHaveProperty('token')
 		expect(result.data.token).toBe('token-jwt')
+	})
+
+	it('should auto-select the owned active membership and resolve its permissions', async () => {
+		const permissions = { 'user.list': { key: 'user.list' } }
+		membershipRepo.getPermissions.mockResolvedValue(permissions)
+		const userData = {
+			id: 'u1',
+			email: 'user@mail.com',
+			passwordHash: 'hash',
+			deletedAt: null,
+			name: 'John',
+			surname: 'Doe',
+			status: 'active',
+			config: {},
+			lastLogin: null,
+			createdAt: new Date(),
+			updatedAt: new Date(),
+			memberships: [
+				{
+					id: 'm1',
+					organization: { id: 'org1', name: 'Org 1', timezone: 'UTC', scope: 'TENANT' },
+					role: { id: 'r1', name: 'member', label: 'Member', scope: 'TENANT' },
+					status: 'active',
+					isOwner: false,
+					deletedAt: null
+				},
+				{
+					id: 'm2',
+					organization: { id: 'org2', name: 'Org 2', timezone: 'UTC', scope: 'TENANT' },
+					role: { id: 'r2', name: 'owner', label: 'Owner', scope: 'TENANT' },
+					status: 'active',
+					isOwner: true,
+					deletedAt: null
+				}
+			]
+		}
+		userRepo.findUserAuthDetailsByEmail.mockResolvedValueOnce(userData)
+		argon2.verify.mockResolvedValueOnce(true)
+		const job = makeJob({ email: 'user@mail.com', password: '123' })
+		await new AuthLoginUseCase(makeContainer()).run(job)
+
+		expect(membershipRepo.getPermissions).toHaveBeenCalledWith('m2')
+		const sessionContext = sessionRepo.createSession.mock.calls[0][2]
+		expect(sessionContext.activeMembership).toMatchObject({
+			id: 'm2',
+			organization: { id: 'org2' },
+			role: { id: 'r2' },
+			permissions
+		})
+		expect(job.setUser).toHaveBeenCalledWith(
+			expect.objectContaining({
+				membership: expect.objectContaining({
+					id: 'm2',
+					permissions
+				})
+			})
+		)
+	})
+
+	it('should leave activeMembership null when the user has no active memberships', async () => {
+		const userData = {
+			id: 'u1',
+			email: 'user@mail.com',
+			passwordHash: 'hash',
+			deletedAt: null,
+			name: 'John',
+			surname: 'Doe',
+			status: 'active',
+			config: {},
+			lastLogin: null,
+			createdAt: new Date(),
+			updatedAt: new Date(),
+			memberships: [
+				{
+					id: 'm1',
+					organization: { id: 'org1', name: 'Org 1', timezone: 'UTC', scope: 'TENANT' },
+					role: { id: 'r1', name: 'member', label: 'Member', scope: 'TENANT' },
+					status: 'pending',
+					isOwner: false,
+					deletedAt: null
+				}
+			]
+		}
+		userRepo.findUserAuthDetailsByEmail.mockResolvedValueOnce(userData)
+		argon2.verify.mockResolvedValueOnce(true)
+		await new AuthLoginUseCase(makeContainer()).run(
+			makeJob({ email: 'user@mail.com', password: '123' })
+		)
+
+		expect(membershipRepo.getPermissions).not.toHaveBeenCalled()
+		expect(sessionRepo.createSession.mock.calls[0][2].activeMembership).toBeNull()
 	})
 })

@@ -82,6 +82,25 @@ export class AuthLoginUseCase extends UseCase<AuthLoginJobInterface> {
 		}
 		// Build session context and metadata
 		const currentTime = new Date()
+
+		// Auto-select a default active membership (owned memberships first) so the
+		// session starts with a resolved permission set instead of an empty one.
+		const defaultMembership = (rawUserAuthDetails.memberships || [])
+			.filter(m => m.status === 'active' && !m.deletedAt)
+			.sort((a, b) => Number(b.isOwner) - Number(a.isOwner))[0]
+
+		const activeMembership = defaultMembership
+			? {
+					id: defaultMembership.id,
+					organization: defaultMembership.organization,
+					role: defaultMembership.role,
+					permissions: await this.container.repositoryManager
+						.get('membership')
+						.getPermissions(defaultMembership.id),
+					selectedAt: currentTime.getTime()
+				}
+			: null
+
 		const sessionContext: SessionContext = {
 			user: {
 				id: rawUserAuthDetails.id,
@@ -93,7 +112,7 @@ export class AuthLoginUseCase extends UseCase<AuthLoginJobInterface> {
 				lastLogin: rawUserAuthDetails.lastLogin
 			},
 			memberships: rawUserAuthDetails.memberships || [],
-			activeMembership: null
+			activeMembership
 		}
 
 		const sessionMetadata: SessionMetadataInput = {
@@ -148,7 +167,14 @@ export class AuthLoginUseCase extends UseCase<AuthLoginJobInterface> {
 			updatedAt: rawUserAuthDetails.updatedAt,
 			deletedAt: rawUserAuthDetails.deletedAt,
 			memberships: rawUserAuthDetails.memberships || [],
-			membership: undefined
+			membership: activeMembership
+				? {
+						id: activeMembership.id,
+						organization: activeMembership.organization,
+						role: activeMembership.role,
+						permissions: activeMembership.permissions
+					}
+				: undefined
 		})
 		job.updateMeta({ sessionId })
 
