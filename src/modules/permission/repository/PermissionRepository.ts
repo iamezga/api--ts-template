@@ -1,4 +1,5 @@
 import { Prisma } from '@/generated/prisma/client'
+import { BadRequestError, NotFoundError } from '@/errors'
 import { DatabaseClientsMap } from '@/infrastructure/databaseManager'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import {
@@ -72,12 +73,20 @@ export class PermissionRepository implements PermissionRepositoryInterface {
 	 * @returns {Promise<Permission>} The created permission entity.
 	 */
 	async create(data: PermissionCreateInput): Promise<Permission> {
-		const prismaPermission = await this.db.permission.create({
-			data: {
-				...data
-			} as Prisma.PermissionCreateInput
-		})
-		return this.permissionMapper.mapToDomain(prismaPermission)
+		try {
+			const prismaPermission = await this.db.permission.create({
+				data: { ...data } as Prisma.PermissionCreateInput
+			})
+			return this.permissionMapper.mapToDomain(prismaPermission)
+		} catch (error) {
+			if (error instanceof Prisma.PrismaClientKnownRequestError) {
+				if (error.code === 'P2002')
+					throw new BadRequestError('Permission key already in use')
+				if (error.code === 'P2003')
+					throw new BadRequestError('Permission module does not exist')
+			}
+			throw error
+		}
 	}
 
 	/**
@@ -85,14 +94,26 @@ export class PermissionRepository implements PermissionRepositoryInterface {
 	 * @param {string} id - The ID of the permission to update.
 	 * @param {PermissionUpdateInput} data - The partial data to update.
 	 * @returns {Promise<Permission>} The updated permission entity.
-	 * @throws {Error} If the permission is not found (Prisma throws PrismaClientKnownRequestError with code P2025).
+	 * @throws {NotFoundError} If the permission is missing or deleted.
 	 */
 	async update(id: string, data: PermissionUpdateInput): Promise<Permission> {
-		const prismaPermission = await this.db.permission.update({
-			where: { id },
-			data: data as Prisma.PermissionUpdateInput
-		})
-		return this.permissionMapper.mapToDomain(prismaPermission)
+		try {
+			const prismaPermission = await this.db.permission.update({
+				where: { id, deletedAt: null },
+				data: data as Prisma.PermissionUpdateInput
+			})
+			return this.permissionMapper.mapToDomain(prismaPermission)
+		} catch (error) {
+			if (error instanceof Prisma.PrismaClientKnownRequestError) {
+				if (error.code === 'P2025')
+					throw new NotFoundError(`Permission with ID '${id}' not found`)
+				if (error.code === 'P2002')
+					throw new BadRequestError('Permission key already in use')
+				if (error.code === 'P2003')
+					throw new BadRequestError('Permission module does not exist')
+			}
+			throw error
+		}
 	}
 
 	/**
@@ -101,12 +122,22 @@ export class PermissionRepository implements PermissionRepositoryInterface {
 	 * @returns {Promise<boolean>} True if the permission was marked as deleted, false otherwise.
 	 */
 	async delete(id: string): Promise<boolean> {
-		const permission = await this.db.permission.update({
-			where: { id },
-			data: { deletedAt: new Date() },
-			select: { id: true } // Select just ID to confirm update
-		})
-		return !!permission
+		try {
+			await this.db.permission.update({
+				where: { id, deletedAt: null },
+				data: { deletedAt: new Date() },
+				select: { id: true }
+			})
+			return true
+		} catch (error) {
+			if (
+				error instanceof Prisma.PrismaClientKnownRequestError &&
+				error.code === 'P2025'
+			) {
+				throw new NotFoundError(`Permission with ID '${id}' not found`)
+			}
+			throw error
+		}
 	}
 
 	/**
@@ -142,7 +173,11 @@ export class PermissionRepository implements PermissionRepositoryInterface {
 
 		return {
 			items: this.permissionMapper.mapArrayToDomain(records),
-			pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit)
+			pagination: buildPaginationMeta(
+				totalItems,
+				pagination.page,
+				pagination.limit
+			)
 		}
 	}
 

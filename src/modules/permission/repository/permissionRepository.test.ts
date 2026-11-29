@@ -2,6 +2,8 @@ import { Logger } from 'pino'
 import { Mock, Mocked, vi } from 'vitest'
 import { RepositoryManager } from '../../../core/repositoryManager'
 import { Permission as PrismaPermissionModel } from '../../../generated/prisma/client'
+import { Prisma } from '../../../generated/prisma/client'
+import { BadRequestError, NotFoundError } from '../../../errors'
 import { DatabaseClientsMap } from '../../../infrastructure/databaseManager'
 import { DependencyContainer } from '../../../types/core/dependencyContainer'
 import {
@@ -23,6 +25,7 @@ describe('PermissionRepository', () => {
 			permission: {
 				findUnique: vi.fn(),
 				findMany: vi.fn(),
+				count: vi.fn(),
 				create: vi.fn(),
 				update: vi.fn()
 			} as unknown as DatabaseClientsMap['postgres']['permission']
@@ -212,7 +215,7 @@ describe('PermissionRepository', () => {
 
 		const result = await repository.update('p3', updateData)
 		expect(dbMock.permission!.update).toHaveBeenCalledWith({
-			where: { id: 'p3' },
+			where: { id: 'p3', deletedAt: null },
 			data: updateData
 		})
 		expect(result?.label).toBe('Updated Label')
@@ -225,11 +228,47 @@ describe('PermissionRepository', () => {
 
 		const result = await repository.delete('p4')
 		expect(dbMock.permission!.update).toHaveBeenCalledWith({
-			where: { id: 'p4' },
+			where: { id: 'p4', deletedAt: null },
 			data: { deletedAt: expect.any(Date) },
 			select: { id: true }
 		})
 		expect(result).toBe(true)
+	})
+
+	it('maps unique key and invalid module constraints to bad requests', async () => {
+		const error = (code: string) =>
+			new Prisma.PrismaClientKnownRequestError('constraint', {
+				code,
+				clientVersion: 'test'
+			})
+		;(dbMock.permission!.create as Mock).mockRejectedValueOnce(error('P2002'))
+		await expect(
+			repository.create({ key: 'x', label: 'X' })
+		).rejects.toBeInstanceOf(BadRequestError)
+		;(dbMock.permission!.update as Mock).mockRejectedValueOnce(error('P2003'))
+		await expect(
+			repository.update('p1', { moduleId: 'missing' })
+		).rejects.toBeInstanceOf(BadRequestError)
+	})
+
+	it('reports a missing or already deleted permission on update and delete', async () => {
+		const error = new Prisma.PrismaClientKnownRequestError('missing', {
+			code: 'P2025',
+			clientVersion: 'test'
+		})
+		;(dbMock.permission!.update as Mock).mockRejectedValue(error)
+		await expect(
+			repository.update('p1', { label: 'X' })
+		).rejects.toBeInstanceOf(NotFoundError)
+		await expect(repository.delete('p1')).rejects.toBeInstanceOf(NotFoundError)
+	})
+
+	it('preserves unexpected database errors', async () => {
+		const error = new Error('database unavailable')
+		;(dbMock.permission!.create as Mock).mockRejectedValue(error)
+		await expect(repository.create({ key: 'x', label: 'X' })).rejects.toBe(
+			error
+		)
 	})
 
 	it('should find all active permissions', async () => {
@@ -257,5 +296,32 @@ describe('PermissionRepository', () => {
 		})
 		expect(result).toHaveLength(1)
 		expect(result[0].id).toBe('p1')
+	})
+
+	it('paginates non-deleted permissions using the requested filters', async () => {
+		;(dbMock.permission!.count as Mock).mockResolvedValue(21)
+		;(dbMock.permission!.findMany as Mock).mockResolvedValue([])
+		const result = await repository.findMany(
+			{ key: 'user', active: false },
+			{ page: 2, limit: 10, skip: 10, sortBy: 'key', sortOrder: 'desc' }
+		)
+		const where = {
+			deletedAt: null,
+			active: false,
+			key: { contains: 'user', mode: 'insensitive' }
+		}
+		expect(dbMock.permission!.count).toHaveBeenCalledWith({ where })
+		expect(dbMock.permission!.findMany).toHaveBeenCalledWith({
+			where,
+			skip: 10,
+			take: 10,
+			orderBy: { key: 'desc' }
+		})
+		expect(result.pagination).toMatchObject({
+			currentPage: 2,
+			totalItems: 21,
+			totalPages: 3,
+			itemsPerPage: 10
+		})
 	})
 })

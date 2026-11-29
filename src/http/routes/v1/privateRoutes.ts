@@ -6,6 +6,7 @@ import { authPrivateRoutes } from './auth'
 import { auditPrivateRoutes } from './audit'
 import { membershipPrivateRoutes } from './membership'
 import { organizationPrivateRoutes } from './organization'
+import { permissionPrivateRoutes } from './permission'
 import { rolePrivateRoutes } from './role'
 import { userPrivateRoutes } from './user'
 
@@ -29,6 +30,7 @@ router.use('/auth', authPrivateRoutes)
 router.use('/user', userPrivateRoutes)
 router.use('/membership', membershipPrivateRoutes)
 router.use('/organization', organizationPrivateRoutes)
+router.use('/permission', permissionPrivateRoutes)
 router.use('/role', rolePrivateRoutes)
 router.use('/audit', auditPrivateRoutes)
 

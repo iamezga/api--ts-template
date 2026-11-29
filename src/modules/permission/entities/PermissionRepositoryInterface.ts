@@ -45,7 +45,7 @@ export interface PermissionRepositoryInterface
 	 * @param {string} id - The permission ID to update
 	 * @param {PermissionUpdateInput} data - The fields to update
 	 * @returns {Promise<Permission>} The updated permission
-	 * @throws {Error} If the permission is not found (Prisma throws PrismaClientKnownRequestError with code P2025)
+	 * @throws {NotFoundError} If the permission is missing or deleted.
 	 */
 	update(id: string, data: PermissionUpdateInput): Promise<Permission>
 

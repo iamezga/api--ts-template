@@ -289,9 +289,41 @@ async function main(): Promise<void> {
 			active: true
 		},
 		{
-			key: 'permission.read',
-			label: 'View Permissions',
-			description: 'Allows viewing the list of available permissions.',
+			key: 'permission.get',
+			label: 'Get Permission',
+			description: 'Allows retrieving a permission by ID.',
+			scope: PermissionScope.MODULE,
+			moduleId: permissionsModule?.id,
+			active: true
+		},
+		{
+			key: 'permission.list',
+			label: 'List Permissions',
+			description: 'Allows listing permissions with pagination and filters.',
+			scope: PermissionScope.MODULE,
+			moduleId: permissionsModule?.id,
+			active: true
+		},
+		{
+			key: 'permission.create',
+			label: 'Create Permission',
+			description: 'Allows creating permissions in the global catalog.',
+			scope: PermissionScope.MODULE,
+			moduleId: permissionsModule?.id,
+			active: true
+		},
+		{
+			key: 'permission.update',
+			label: 'Update Permission',
+			description: 'Allows updating permissions in the global catalog.',
+			scope: PermissionScope.MODULE,
+			moduleId: permissionsModule?.id,
+			active: true
+		},
+		{
+			key: 'permission.delete',
+			label: 'Delete Permission',
+			description: 'Allows soft-deleting permissions from the global catalog.',
 			scope: PermissionScope.MODULE,
 			moduleId: permissionsModule?.id,
 			active: true
@@ -403,7 +435,8 @@ async function main(): Promise<void> {
 		{
 			key: 'audit.list',
 			label: 'List Audit Entries',
-			description: 'Allows listing audit log entries with pagination and filters.',
+			description:
+				'Allows listing audit log entries with pagination and filters.',
 			scope: PermissionScope.MODULE,
 			moduleId: auditModule?.id,
 			active: true
@@ -557,7 +590,8 @@ async function main(): Promise<void> {
 		'membership.get',
 		'membership.list',
 		'membership.select',
-		'permission.read',
+		'permission.get',
+		'permission.list',
 		'audit.get',
 		'audit.list'
 	]
@@ -691,7 +725,7 @@ async function main(): Promise<void> {
 
 	// --- CREATE USERS & MEMBERSHIPS ---
 	console.log('\n--- Creating Users & Memberships ---')
-	const password = await hash('password')
+	const password = await hash('@Password12@')
 
 	// System User
 	const superAdminUser = await prisma.user.upsert({

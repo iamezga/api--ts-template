@@ -1,4 +1,5 @@
-export type PermissionScope = 'GLOBAL' | 'ORGANIZATION' | 'MODULE' | 'USER'
+export type PermissionScope =
+	'GLOBAL' | 'ORGANIZATION' | 'MODULE' | 'USER' | 'SYSTEM'
 
 /**
  * @interface Permission
