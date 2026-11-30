@@ -12,8 +12,7 @@ export const sessionManifest = defineModule({
 		defineRepositoryBinding({
 			key: STABLE_REPOSITORY_IDS.session,
 			provider: 'redis',
-			create: (client, container) =>
-				new SessionRepository(client, container)
+			create: (client, container) => new SessionRepository(client, container)
 		})
 	]
 })

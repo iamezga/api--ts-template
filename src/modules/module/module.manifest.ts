@@ -37,8 +37,7 @@ export const moduleManifest = defineModule({
 		defineRepositoryBinding({
 			key: STABLE_REPOSITORY_IDS.module,
 			provider: 'postgres',
-			create: (client, container) =>
-				new ModuleRepository(client, container)
+			create: (client, container) => new ModuleRepository(client, container)
 		})
 	]
 })

@@ -1,108 +1,88 @@
 import { vi } from 'vitest'
-import { useCases } from '../modules'
 import { validateUseCases } from './useCaseValidator'
 
-vi.mock('@/modules', () => ({
-	useCases: {}
+const state = vi.hoisted(() => ({
+	modules: [] as Array<{
+		key: string
+		useCases: Array<{
+			id: string
+			handler: {
+				new (container: unknown): unknown
+				readonly permission?: string
+				readonly getPermissionValidationData?: unknown
+			}
+		}>
+		repositories: unknown[]
+	}>
+}))
+
+vi.mock('@/modules/applicationManifest', () => ({
+	applicationManifest: {
+		modules: state.modules
+	}
+}))
+
+vi.mock('@/core/dependencyContainer', () => ({
+	getContainer: vi.fn(() => ({ mocked: true }))
 }))
 
 describe('useCaseValidator', () => {
-	const mockUseCases = useCases as Record<string, unknown>
-
 	beforeEach(() => {
-		// Clear all use cases before each test
-		Object.keys(mockUseCases).forEach(key => {
-			delete mockUseCases[key]
-		})
+		state.modules.splice(0)
 	})
 
-	describe('validateUseCases', () => {
-		it('should not throw when all use cases with permissions have getPermissionValidationData', () => {
-			mockUseCases['UserCreateUseCase'] = class {
-				static permission = 'user.create'
-				static getPermissionValidationData = vi.fn()
-			}
-			mockUseCases['UserGetUseCase'] = class {
-				static permission = 'user.get'
-				static getPermissionValidationData = vi.fn()
-			}
-
-			expect(() => validateUseCases()).not.toThrow()
+	it('passes when every registered use case instantiates', () => {
+		class TestUseCase {
+			constructor(_container: unknown) {}
+		}
+		state.modules.push({
+			key: 'test',
+			useCases: [{ id: 'test.create', handler: TestUseCase }],
+			repositories: []
 		})
 
-		it('should not throw when use case has no permission (public use case)', () => {
-			mockUseCases['AuthLoginUseCase'] = class {
-				// No permission property - public use case
-			}
-			mockUseCases['AuthPasswordRecoveryRequestUseCase'] = class {
-				// No permission property - public use case
-			}
+		expect(() => validateUseCases()).not.toThrow()
+	})
 
-			expect(() => validateUseCases()).not.toThrow()
+	it('fails when a registered use case cannot be instantiated', () => {
+		class BrokenUseCase {
+			constructor(_container: unknown) {
+				throw new Error('constructor failed')
+			}
+		}
+		state.modules.push({
+			key: 'test',
+			useCases: [{ id: 'test.create', handler: BrokenUseCase }],
+			repositories: []
 		})
 
-		it('should throw when use case has permission but missing getPermissionValidationData', () => {
-			mockUseCases['UserCreateUseCase'] = class {
-				static permission = 'user.create'
-				// Missing getPermissionValidationData method
-			}
+		expect(() => validateUseCases()).toThrow(
+			/Use case "test.create" could not be instantiated: constructor failed/
+		)
+	})
 
-			expect(() => validateUseCases()).toThrow(
-				/UseCase "UserCreateUseCase" declares permission="user.create" but is missing the static method "getPermissionValidationData\(\)"/
-			)
+	it('reports multiple instantiation failures', () => {
+		class BrokenOne {
+			constructor(_container: unknown) {
+				throw new Error('one failed')
+			}
+		}
+		class BrokenTwo {
+			constructor(_container: unknown) {
+				throw new Error('two failed')
+			}
+		}
+		state.modules.push({
+			key: 'test',
+			useCases: [
+				{ id: 'test.one', handler: BrokenOne },
+				{ id: 'test.two', handler: BrokenTwo }
+			],
+			repositories: []
 		})
 
-		it('should throw when multiple use cases have permission but missing getPermissionValidationData', () => {
-			mockUseCases['UserCreateUseCase'] = class {
-				static permission = 'user.create'
-			}
-			mockUseCases['UserGetUseCase'] = class {
-				static permission = 'user.get'
-			}
-
-			expect(() => validateUseCases()).toThrow(/Use case validation failed/)
-			expect(() => validateUseCases()).toThrow(/UserCreateUseCase/)
-			expect(() => validateUseCases()).toThrow(/UserGetUseCase/)
-		})
-
-		it('should handle mixed scenarios correctly', () => {
-			mockUseCases['UserCreateUseCase'] = class {
-				static permission = 'user.create'
-				static getPermissionValidationData = vi.fn()
-			}
-			mockUseCases['AuthLoginUseCase'] = class {
-				// Public - no permission
-			}
-			mockUseCases['UserDeleteUseCase'] = class {
-				static permission = 'user.delete'
-				// Missing getPermissionValidationData - should fail
-			}
-
-			expect(() => validateUseCases()).toThrow(
-				/UseCase "UserDeleteUseCase" declares permission="user.delete" but is missing the static method "getPermissionValidationData\(\)"/
-			)
-		})
-
-		it('should not throw when use case has getPermissionValidationData as function', () => {
-			mockUseCases['UserCreateUseCase'] = class {
-				static permission = 'user.create'
-				static getPermissionValidationData() {
-					return Promise.resolve({})
-				}
-			}
-
-			expect(() => validateUseCases()).not.toThrow()
-		})
-
-		it('should throw when getPermissionValidationData is not a function', () => {
-			mockUseCases['UserCreateUseCase'] = class {
-				static permission = 'user.create'
-				static getPermissionValidationData = 'not-a-function'
-			}
-
-			expect(() => validateUseCases()).toThrow(
-				/UseCase "UserCreateUseCase" declares permission="user.create" but is missing the static method "getPermissionValidationData\(\)"/
-			)
-		})
+		expect(() => validateUseCases()).toThrow(/Use case validation failed/)
+		expect(() => validateUseCases()).toThrow(/test\.one/)
+		expect(() => validateUseCases()).toThrow(/test\.two/)
 	})
 })

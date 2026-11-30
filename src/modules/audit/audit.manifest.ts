@@ -1,20 +1,44 @@
 import {
 	defineModule,
 	defineRepositoryBinding,
-	STABLE_REPOSITORY_IDS
+	defineUseCaseDescriptor,
+	STABLE_REPOSITORY_IDS,
+	STABLE_USE_CASE_IDS
 } from '@/core/registry'
+import { AuditGetUseCase } from './useCases/get/AuditGetUseCase'
+import { auditGetUseCaseRules } from './useCases/get/auditGetUseCaseRules'
+import { AuditListUseCase } from './useCases/list/AuditListUseCase'
+import { auditListUseCaseRules } from './useCases/list/auditListUseCaseRules'
 import { MongoAuditRepository } from './repository/MongoAuditRepository'
 import { PostgresAuditRepository } from './repository/PostgresAuditRepository'
 
 export const auditManifest = defineModule({
 	key: 'audit',
-	useCases: [],
+	useCases: [
+		defineUseCaseDescriptor({
+			id: STABLE_USE_CASE_IDS.audit.get,
+			handler: AuditGetUseCase,
+			rules: auditGetUseCaseRules,
+			permission: 'audit.get',
+			aliases: ['AuditGetUseCase'],
+			moduleKey: 'audit',
+			tenantScoped: true
+		}),
+		defineUseCaseDescriptor({
+			id: STABLE_USE_CASE_IDS.audit.list,
+			handler: AuditListUseCase,
+			rules: auditListUseCaseRules,
+			permission: 'audit.list',
+			aliases: ['AuditListUseCase'],
+			moduleKey: 'audit',
+			tenantScoped: true
+		})
+	],
 	repositories: [
 		defineRepositoryBinding({
 			key: STABLE_REPOSITORY_IDS.audit,
 			provider: 'mongo',
-			create: (client, container) =>
-				new MongoAuditRepository(client, container)
+			create: (client, container) => new MongoAuditRepository(client, container)
 		}),
 		defineRepositoryBinding({
 			key: STABLE_REPOSITORY_IDS.audit,

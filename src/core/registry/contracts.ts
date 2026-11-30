@@ -112,6 +112,11 @@ function validateUseCases(
 			)
 		}
 
+		const declaredPermission =
+			typeof descriptor.handler.permission === 'string'
+				? descriptor.handler.permission
+				: undefined
+
 		if (descriptor.permission) {
 			if (
 				typeof descriptor.handler.getPermissionValidationData !== 'function'
@@ -120,6 +125,15 @@ function validateUseCases(
 					`Use-case "${descriptor.id}" declares permission="${descriptor.permission}" but is missing getPermissionValidationData()`
 				)
 			}
+			if (declaredPermission !== descriptor.permission) {
+				throw new RegistryValidationError(
+					`Use-case "${descriptor.id}" manifest permission="${descriptor.permission}" does not match handler permission="${String(declaredPermission)}"`
+				)
+			}
+		} else if (declaredPermission) {
+			throw new RegistryValidationError(
+				`Use-case "${descriptor.id}" is public in the manifest but handler declares permission="${declaredPermission}"`
+			)
 		}
 
 		for (const alias of descriptor.aliases ?? []) {

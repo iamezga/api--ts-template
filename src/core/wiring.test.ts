@@ -6,6 +6,7 @@
  */
 import { useCases } from '@/modules'
 import { applicationManifest } from '@/modules/applicationManifest'
+import { UseCaseDescriptor } from '@/core/registry'
 
 describe('Repository wiring (R-DISC-01)', () => {
 	it('all repositories are declared by manifests', () => {
@@ -41,64 +42,26 @@ describe('Repository wiring (R-DISC-01)', () => {
 })
 
 describe('Use case wiring (R-DISC-01)', () => {
-	const discoveredKeys = Object.keys(useCases).sort()
-
-	it('all discovered keys end with the UseCase suffix', () => {
-		for (const key of discoveredKeys) {
-			expect(
-				key.endsWith('UseCase'),
-				`"${key}" does not end with UseCase`
-			).toBe(true)
-		}
-	})
-
 	it('all discovered use cases are constructor functions', () => {
 		for (const [key, Ctor] of Object.entries(useCases)) {
 			expect(typeof Ctor, `"${key}" is not a function`).toBe('function')
 		}
 	})
 
-	it('the full set of discovered use cases matches the expected list', () => {
-		expect(discoveredKeys).toEqual([
-			'AuditGetUseCase',
-			'AuditListUseCase',
-			'AuthLoginUseCase',
-			'AuthLogoutUseCase',
-			'AuthMeUseCase',
-			'AuthPasswordRecoveryRequestUseCase',
-			'AuthPasswordRecoveryVerifyUseCase',
-			'AuthPasswordResetUseCase',
-			'AuthSendPasswordResetConfirmationEmailUseCase',
-			'AuthSendPasswordResetEmailUseCase',
-			'AuthSignupUseCase',
-			'AuthVerifyEmailUseCase',
-			'MembershipCreateUseCase',
-			'MembershipGetUseCase',
-			'MembershipListUseCase',
-			'MembershipModuleActivateUseCase',
-			'MembershipModuleDeactivateUseCase',
-			'MembershipSelectUseCase',
-			'ModuleGetUseCase',
-			'ModuleListUseCase',
-			'OrganizationCreateUseCase',
-			'OrganizationGetUseCase',
-			'OrganizationListUseCase',
-			'OrganizationUpdateUseCase',
-			'PermissionCreateUseCase',
-			'PermissionDeleteUseCase',
-			'PermissionGetUseCase',
-			'PermissionListUseCase',
-			'PermissionUpdateUseCase',
-			'RoleCreateUseCase',
-			'RoleGetUseCase',
-			'RoleListUseCase',
-			'RoleUpdateUseCase',
-			'UserCreateUseCase',
-			'UserDeleteUseCase',
-			'UserGetUseCase',
-			'UserListUseCase',
-			'UserSendWelcomeEmailUseCase',
-			'UserUpdateUseCase'
-		])
+	it('every manifest use case is registered once by stable ID', () => {
+		const descriptors = applicationManifest.modules.flatMap(module => [
+			...module.useCases
+		]) as readonly UseCaseDescriptor[]
+		const ids = descriptors.map(descriptor => descriptor.id).sort()
+
+		expect(new Set(ids).size).toBe(ids.length)
+		expect(ids).toHaveLength(39)
+
+		for (const descriptor of descriptors) {
+			expect(useCases[descriptor.id]).toBe(descriptor.handler)
+			for (const alias of descriptor.aliases ?? []) {
+				expect(useCases[alias]).toBe(descriptor.handler)
+			}
+		}
 	})
 })

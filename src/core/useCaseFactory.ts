@@ -1,5 +1,7 @@
 import { getContainer } from '@/core/dependencyContainer'
 import { AppError, HttpStatusCode } from '@/errors'
+import { isStableUseCaseId } from '@/core/registry'
+import { applicationRegistry } from '@/modules/applicationManifest'
 import { UseCaseKeys, useCases } from '@/modules'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { UseCaseInterface } from '@/types/useCase/UseCaseInterface'
@@ -27,7 +29,15 @@ export function useCaseFactory(
 	useCaseName: UseCaseKeys,
 	{ container = getContainer(), options }: UseCaseFactoryOptions = {}
 ): UseCaseInterface {
-	const useCaseClass = useCases[useCaseName] as UseCaseClass | undefined
+	let useCaseClass: UseCaseClass | undefined
+	try {
+		const descriptor = isStableUseCaseId(useCaseName)
+			? applicationRegistry.getUseCase(useCaseName)
+			: applicationRegistry.resolve(useCaseName)
+		useCaseClass = descriptor.handler as unknown as UseCaseClass
+	} catch {
+		useCaseClass = useCases[useCaseName] as UseCaseClass | undefined
+	}
 	if (!useCaseClass) {
 		throw new AppError(
 			`Use case "${useCaseName}" not found.`,
