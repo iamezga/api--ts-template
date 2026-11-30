@@ -16,8 +16,6 @@ import { SessionRepositoryInterface } from '../entities/SessionRepositoryInterfa
  * session metadata and session context per sessionId, plus user session indexes.
  */
 export class SessionRepository implements SessionRepositoryInterface {
-	static name = 'session' as const
-	static provider: keyof DatabaseClientsMap = 'redis'
 
 	// Redis key prefixes
 	private static readonly SESSION_CONTEXT_KEY_PREFIX = 'session:context:'

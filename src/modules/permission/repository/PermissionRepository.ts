@@ -29,8 +29,6 @@ import { PermissionRepositoryInterface } from '../entities/PermissionRepositoryI
  * - No two-phase initialization required
  */
 export class PermissionRepository implements PermissionRepositoryInterface {
-	static name = 'permission' as const
-	static provider: keyof DatabaseClientsMap = 'postgres'
 	private permissionMapper = new PermissionMapper()
 
 	private readonly logger: Logger
@@ -52,7 +50,7 @@ export class PermissionRepository implements PermissionRepositoryInterface {
 	) {
 		this.logger = container.logger
 
-		this.logger.debug(`Repository initialized: ${PermissionRepository.name}`)
+		this.logger.debug('Repository initialized: permission')
 	}
 
 	/**

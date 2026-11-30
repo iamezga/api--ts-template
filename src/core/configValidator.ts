@@ -22,6 +22,13 @@ export function validateConfig() {
 		)
 	}
 
+	if (auditProvider !== 'postgres' && auditProvider !== 'mongo') {
+		throw new AppError(
+			`Unsupported audit.provider="${String(auditProvider)}"`,
+			HttpStatusCode.INTERNAL_SERVER_ERROR
+		)
+	}
+
 	//| JWT
 	const jwtSecret = config.get('jwt.secret')
 	const jwtExpiresIn = config.get('jwt.expiresIn')

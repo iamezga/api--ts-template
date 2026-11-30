@@ -28,8 +28,6 @@ import { OrganizationRepositoryInterface } from '../entities/OrganizationReposit
  * - No two-phase initialization required
  */
 export class OrganizationRepository implements OrganizationRepositoryInterface {
-	static name = 'organization' as const
-	static provider: keyof DatabaseClientsMap = 'postgres'
 	private organizationMapper = new OrganizationMapper()
 
 	private readonly logger: Logger
@@ -51,7 +49,7 @@ export class OrganizationRepository implements OrganizationRepositoryInterface {
 	) {
 		this.logger = container.logger
 
-		this.logger.debug(`Repository initialized: ${OrganizationRepository.name}`)
+		this.logger.debug('Repository initialized: organization')
 	}
 
 	/**

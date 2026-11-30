@@ -45,8 +45,6 @@ export type RoleWithPermissionsPayload = Prisma.RoleGetPayload<{
  * - No two-phase initialization required
  */
 export class RoleRepository implements RoleRepositoryInterface {
-	static name = 'role' as const
-	static provider: keyof DatabaseClientsMap = 'postgres'
 	private roleMapper = new RoleMapper()
 	private roleWithPermissionsMapper = new RoleWithPermissionsMapper()
 
@@ -72,7 +70,7 @@ export class RoleRepository implements RoleRepositoryInterface {
 		this.repositoryManager = container.repositoryManager
 		this.logger = container.logger
 
-		this.logger.debug(`Repository initialized: ${RoleRepository.name}`)
+		this.logger.debug('Repository initialized: role')
 	}
 
 	/**

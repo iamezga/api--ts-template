@@ -63,8 +63,6 @@ export type UserAuthDetailsPayload = Prisma.UserGetPayload<{
  * - No two-phase initialization required
  */
 export class UserRepository implements UserRepositoryInterface {
-	static name = 'user' as const
-	static provider: keyof DatabaseClientsMap = 'postgres'
 	private userMapper = new UserMapper()
 	private userAuthDetailsMapper = new UserAuthDetailsMapper()
 	private userStatusMapper = new UserStatusMapper()
@@ -87,7 +85,7 @@ export class UserRepository implements UserRepositoryInterface {
 	) {
 		this.logger = container.logger
 
-		this.logger.debug(`Repository initialized: ${UserRepository.name}`)
+		this.logger.debug('Repository initialized: user')
 	}
 
 	/**

@@ -1,25 +1,48 @@
 import { AppError, HttpStatusCode } from '@/errors'
 import {
 	DatabaseClientsMap,
-	databaseManager
+	databaseManager,
+	Provider,
+	PROVIDERS
 } from '@/infrastructure/databaseManager'
-import { repositories, RepositoryMap } from '@/modules/repositories'
+import { applicationManifest } from '@/modules/applicationManifest'
+import { RepositoryMap } from '@/modules/repositories'
 import { config } from '@/services/config'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
+import { ModuleManifest } from '@/core/registry/contracts'
 
-type RepositoryClassContract = {
-	name: keyof RepositoryMap
-	provider: keyof DatabaseClientsMap
-	new (
-		client: DatabaseClientsMap[keyof DatabaseClientsMap],
+type RuntimeRepositoryBinding = {
+	key: keyof RepositoryMap
+	provider: Provider
+	create: (
+		client: unknown,
 		container: DependencyContainer
-	): RepositoryMap[keyof RepositoryMap]
+	) => unknown
 }
 
 export interface RepositoryManager {
 	get<K extends keyof RepositoryMap>(name: K): RepositoryMap[K]
-	create<K extends keyof RepositoryMap>(name: K): RepositoryMap[K]
 	getAll(): RepositoryMap
+}
+
+function isRuntimeRepositoryBinding(
+	candidate: unknown
+): candidate is RuntimeRepositoryBinding {
+	if (
+		typeof candidate !== 'object' ||
+		candidate === null ||
+		!('key' in candidate) ||
+		!('provider' in candidate) ||
+		!('create' in candidate)
+	) {
+		return false
+	}
+	return (
+		typeof candidate.key === 'string' &&
+		typeof candidate.provider === 'string' &&
+		(PROVIDERS as readonly string[]).includes(candidate.provider) &&
+		typeof candidate.create === 'function'
+	)
 }
 
 /**
@@ -38,66 +61,66 @@ export interface RepositoryManager {
  */
 export function createRepositoryManager(
 	clients: DatabaseClientsMap,
-	container: DependencyContainer
+	container: DependencyContainer,
+	modules: readonly ModuleManifest[] = applicationManifest.modules
 ): RepositoryManager {
 	const repos: Partial<
 		Record<keyof RepositoryMap, RepositoryMap[keyof RepositoryMap]>
 	> = {}
 
-	const auditProvider = config.get('audit.provider') as string
-	const repositoryClasses = Object.values(
-		repositories
-	) as unknown as RepositoryClassContract[]
+	const auditProvider = config.get('audit.provider') as Provider
+	const bindings: RuntimeRepositoryBinding[] = []
 
-	repositoryClasses.forEach(RepoClass => {
-		// If this is the logical 'audit' repository, only instantiate the implementation
-		// that matches the configured audit provider. This allows multiple implementation
-		// classes to exist while only one is activated.
-		if (RepoClass.name === 'audit' && RepoClass.provider !== auditProvider) {
-			return
+	for (const module of modules) {
+		for (const candidate of module.repositories) {
+			if (!isRuntimeRepositoryBinding(candidate)) continue
+			bindings.push(candidate)
 		}
+	}
 
-		const providerKey = RepoClass.provider as keyof DatabaseClientsMap
-		const client = clients[providerKey]
-		if (!client) return
+	if (
+		bindings.some(binding => binding.key === 'audit') &&
+		!bindings.some(
+			binding =>
+				binding.key === 'audit' &&
+				binding.provider === auditProvider
+		)
+	) {
+		throw new AppError(
+			`Unsupported audit provider "${String(auditProvider)}"`,
+			HttpStatusCode.INTERNAL_SERVER_ERROR
+		)
+	}
 
-		const repoName = RepoClass.name as keyof RepositoryMap
-		// Pass both database client and dependency container to repository constructor
-		repos[repoName] = new RepoClass(
+	for (const binding of bindings) {
+		if (binding.key === 'audit' && binding.provider !== auditProvider) continue
+
+		const client = clients[binding.provider]
+		if (!client) continue
+
+		repos[binding.key] = binding.create(
 			client,
 			container
-		) as RepositoryMap[typeof repoName]
-	})
+		) as RepositoryMap[typeof binding.key]
+	}
 
 	return {
 		get<K extends keyof RepositoryMap>(name: K): RepositoryMap[K] {
 			const repo = repos[name]
-			if (!repo)
+			const binding = bindings.find(candidate => candidate.key === name)
+			if (!binding) {
 				throw new AppError(
-					`Repository "${String(name)}" not loaded`,
+					`Repository "${String(name)}" is not bound in any module manifest`,
 					HttpStatusCode.INTERNAL_SERVER_ERROR
 				)
+			}
+			if (!repo) {
+				throw new AppError(
+					`Repository "${String(name)}" is not available for provider "${binding.provider}"`,
+					HttpStatusCode.INTERNAL_SERVER_ERROR
+				)
+			}
 			return repo as RepositoryMap[K]
-		},
-		create<K extends keyof RepositoryMap>(name: K): RepositoryMap[K] {
-			const RepoClass = repositoryClasses.find(cls => cls.name === name)
-
-			if (!RepoClass)
-				throw new AppError(
-					`Repository class "${String(name)}" not found`,
-					HttpStatusCode.INTERNAL_SERVER_ERROR
-				)
-
-			const providerKey = RepoClass.provider as keyof DatabaseClientsMap
-			const client = clients[providerKey]
-			if (!client)
-				throw new AppError(
-					`DB client for repository "${String(name)}" not found`,
-					HttpStatusCode.INTERNAL_SERVER_ERROR
-				)
-
-			// Pass both database client and dependency container to repository constructor
-			return new RepoClass(client, container) as unknown as RepositoryMap[K]
 		},
 		getAll(): RepositoryMap {
 			return repos as RepositoryMap

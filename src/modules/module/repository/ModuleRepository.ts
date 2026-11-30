@@ -13,8 +13,6 @@ import { ModuleFilters } from '../entities/ModuleFilters'
 import { ModuleRepositoryInterface } from '../entities/ModuleRepositoryInterface'
 
 export class ModuleRepository implements ModuleRepositoryInterface {
-	static name = 'module' as const
-	static provider: keyof DatabaseClientsMap = 'postgres'
 	private readonly logger: Logger
 
 	constructor(
@@ -22,7 +20,7 @@ export class ModuleRepository implements ModuleRepositoryInterface {
 		container: DependencyContainer
 	) {
 		this.logger = container.logger
-		this.logger.debug(`Repository initialized: ${ModuleRepository.name}`)
+		this.logger.debug('Repository initialized: module')
 	}
 
 	private map(record: {

@@ -16,9 +16,6 @@ import { SignupVerificationTokenRepositoryInterface } from '../entities/SignupVe
  * - `user_sign_up_verification_tokens:{userId}` → Set<token> (for bulk deletion)
  */
 export class SignUpVerificationTokenRepository implements SignupVerificationTokenRepositoryInterface {
-	static name = 'signUpVerificationToken' as const
-	static provider: keyof DatabaseClientsMap = 'redis'
-
 	// Redis key prefixes
 	private static readonly TOKEN_KEY_PREFIX = 'sign_up_verification:'
 	private static readonly USER_TOKENS_SET_PREFIX =

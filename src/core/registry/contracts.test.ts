@@ -140,6 +140,27 @@ describe('module registry contracts', () => {
 		).toThrow()
 	})
 
+	it('allows alternative implementations for one repository key in a module', () => {
+		const module = defineModule({
+			key: 'audit',
+			useCases: [],
+			repositories: [
+				{
+					key: 'audit',
+					provider: 'mongo',
+					create: () => ({})
+				},
+				{
+					key: 'audit',
+					provider: 'postgres',
+					create: () => ({})
+				}
+			]
+		})
+
+		expect(module.repositories).toHaveLength(2)
+	})
+
 	it('rejects private use cases without permission validation data', () => {
 		expect(() =>
 			defineModule({

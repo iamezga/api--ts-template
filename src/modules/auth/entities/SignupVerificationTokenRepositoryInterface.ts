@@ -18,7 +18,7 @@ export interface SignupVerificationTokenRepositoryInterface {
 	 * @param expiresInSeconds Token expiration time in seconds
 	 * @returns The generated sign-up verification token
 	 */
-	createToken(userId: string, expiresInSeconds: number): Promise<string>
+	createToken(userId: string, expiresInSeconds?: number): Promise<string>
 
 	/**
 	 * Verify token existence and retrieve associated user ID.

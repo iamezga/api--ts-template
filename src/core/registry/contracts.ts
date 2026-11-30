@@ -146,7 +146,7 @@ function validateRepositories(
 	repositories: readonly unknown[],
 	moduleKey: string
 ): void {
-	const keys = new Set<string>()
+	const bindings = new Map<string, Set<string>>()
 
 	for (const candidate of repositories) {
 		if (
@@ -170,12 +170,14 @@ function validateRepositories(
 				`Invalid repository ID "${String(key)}" in module "${moduleKey}"`
 			)
 		}
-		if (keys.has(key)) {
+		const providers = bindings.get(key) ?? new Set<string>()
+		if (providers.has(provider as string)) {
 			throw new RegistryValidationError(
-				`Duplicate repository ID "${key}" in module "${moduleKey}"`
+				`Duplicate repository binding "${key}" for provider "${String(provider)}" in module "${moduleKey}"`
 			)
 		}
-		keys.add(key)
+		providers.add(provider as string)
+		bindings.set(key, providers)
 
 		if (!isProvider(provider)) {
 			throw new RegistryValidationError(
@@ -233,7 +235,7 @@ export function defineApplication<
 >(application: { readonly modules: Modules }): ApplicationManifest<Modules> {
 	const useCaseIds = new Set<string>()
 	const useCaseAliases = new Map<string, string>()
-	const repositoryIds = new Set<string>()
+	const repositoryModules = new Map<string, string>()
 
 	for (const module of application.modules) {
 		validateModuleManifest(module)
@@ -266,12 +268,13 @@ export function defineApplication<
 			) {
 				continue
 			}
-			if (repositoryIds.has(binding.key)) {
+			const owner = repositoryModules.get(binding.key)
+			if (owner && owner !== module.key) {
 				throw new RegistryValidationError(
 					`Duplicate repository ID "${binding.key}" in application`
 				)
 			}
-			repositoryIds.add(binding.key)
+			repositoryModules.set(binding.key, module.key)
 		}
 	}
 

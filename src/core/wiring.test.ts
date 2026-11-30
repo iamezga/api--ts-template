@@ -5,59 +5,28 @@
  * `static name` or a use case's export name without updating the wiring.
  */
 import { useCases } from '@/modules'
-import { repositories } from '@/modules/repositories'
-
-// Repositories known to intentionally share the same `static name`
-// (multiple provider implementations for the same logical repo)
-const SHARED_NAMES = new Set(['audit'])
-
-type RepositoryClass = {
-	name: string
-	provider: string
-}
+import { applicationManifest } from '@/modules/applicationManifest'
 
 describe('Repository wiring (R-DISC-01)', () => {
-	const repoClasses = Object.values(
-		repositories
-	) as unknown as RepositoryClass[]
-
-	it('every repository class has a non-empty static name', () => {
-		for (const cls of repoClasses) {
-			expect(typeof cls.name, `missing static name on ${cls}`).toBe('string')
-			expect(cls.name.length, `empty static name on ${cls}`).toBeGreaterThan(0)
+	it('all repositories are declared by manifests', () => {
+		const keys: string[] = []
+		for (const module of applicationManifest.modules) {
+			for (const binding of module.repositories) {
+				if (
+					typeof binding === 'object' &&
+					binding !== null &&
+					'key' in binding &&
+					typeof binding.key === 'string'
+				) {
+					keys.push(binding.key)
+				}
+			}
 		}
-	})
+		keys.sort()
 
-	it('every repository class has a non-empty static provider', () => {
-		for (const cls of repoClasses) {
-			expect(
-				typeof cls.provider,
-				`missing static provider on ${cls.name}`
-			).toBe('string')
-			expect(
-				cls.provider.length,
-				`empty static provider on ${cls.name}`
-			).toBeGreaterThan(0)
-		}
-	})
-
-	it('non-shared static name values are unique across repository classes', () => {
-		const seen = new Map<string, string>()
-		for (const cls of repoClasses) {
-			if (SHARED_NAMES.has(cls.name)) continue
-			expect(
-				seen.has(cls.name),
-				`duplicate static name "${cls.name}" — found on more than one non-shared repository`
-			).toBe(false)
-			seen.set(cls.name, cls.name)
-		}
-	})
-
-	it('the full set of repository static names matches the expected map', () => {
-		const names = repoClasses.map(c => c.name).sort()
-		expect(names).toEqual([
-			'audit', // MongoAuditRepository
-			'audit', // PostgresAuditRepository
+		expect(keys).toEqual([
+			'audit',
+			'audit',
 			'membership',
 			'module',
 			'organization',

@@ -27,8 +27,6 @@ import { AuditRepositoryInterface } from '../entities/AuditRepositoryInterface'
  * - No two-phase initialization required
  */
 export class PostgresAuditRepository implements AuditRepositoryInterface {
-	static name = 'audit' as const
-	static provider = 'postgres' as const
 	private prisma: PrismaClient
 
 	private readonly logger: Logger
@@ -119,7 +117,7 @@ export class PostgresAuditRepository implements AuditRepositoryInterface {
 		this.logger = container.logger
 
 		this.logger.debug(
-			`Repository initialized: ${PostgresAuditRepository.name} (Postgres)`
+			'Repository initialized: audit (Postgres)'
 		)
 	}
 

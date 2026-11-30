@@ -23,8 +23,6 @@ import { AuditRepositoryInterface } from '../entities/AuditRepositoryInterface'
  * - No two-phase initialization required
  */
 export class MongoAuditRepository implements AuditRepositoryInterface {
-	static name = 'audit' as const
-	static provider: keyof DatabaseClientsMap = 'mongo'
 	private readonly collection: Collection<Audit>
 	public readonly db: DatabaseClientsMap['mongo']
 
@@ -45,7 +43,7 @@ export class MongoAuditRepository implements AuditRepositoryInterface {
 		this.logger = container.logger
 
 		this.logger.debug(
-			`Repository initialized: ${MongoAuditRepository.name} (Mongo)`
+			'Repository initialized: audit (Mongo)'
 		)
 	}
 

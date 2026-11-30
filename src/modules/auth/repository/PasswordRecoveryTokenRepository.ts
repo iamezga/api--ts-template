@@ -16,9 +16,6 @@ import { PasswordRecoveryTokenRepositoryInterface } from '../entities/PasswordRe
  * - `user_recovery_tokens:{userId}` → Set<token> (for bulk deletion)
  */
 export class PasswordRecoveryTokenRepository implements PasswordRecoveryTokenRepositoryInterface {
-	static name = 'passwordRecoveryToken' as const
-	static provider: keyof DatabaseClientsMap = 'redis'
-
 	// Redis key prefixes
 	private static readonly TOKEN_KEY_PREFIX = 'password_recovery:'
 	private static readonly USER_TOKENS_SET_PREFIX = 'user_recovery_tokens:'

@@ -36,8 +36,6 @@ const membershipInclude = {
 } as const
 
 export class MembershipRepository implements MembershipRepositoryInterface {
-	static name = 'membership' as const
-	static provider: keyof DatabaseClientsMap = 'postgres'
 	private readonly logger: Logger
 
 	constructor(
@@ -47,7 +45,7 @@ export class MembershipRepository implements MembershipRepositoryInterface {
 		this.db = db
 		this.logger = container.logger
 
-		this.logger.debug(`Repository initialized: ${MembershipRepository.name}`)
+		this.logger.debug('Repository initialized: membership')
 	}
 
 	private mapToEntity(member: {
