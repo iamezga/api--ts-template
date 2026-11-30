@@ -5,7 +5,7 @@ import {
 } from '@/infrastructure/databaseManager'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { JobInterface } from '@/types/job/JobInterface'
-import { UseCaseInterface } from '@/types/useCase/UseCaseInterface'
+import { UseCaseResponseInterface } from '@/types/useCase/UseCaseResponseInterface'
 import { UseCasePermissionValidationData } from '@/types/useCase/UseCasePermissionValidationData'
 import { UseCaseRules } from '@/types/useCase/UseCaseRulesInterface'
 import { StableRepositoryId, StableUseCaseId } from './stableIds'
@@ -14,7 +14,10 @@ export type UseCaseConstructor = {
 	new (
 		container: DependencyContainer,
 		options?: Record<string, unknown>
-	): UseCaseInterface
+	): {
+		readonly permission?: string
+		run(job: never): Promise<UseCaseResponseInterface<unknown, unknown>>
+	}
 	readonly permission?: string
 	readonly getPermissionValidationData?: (
 		job: JobInterface,

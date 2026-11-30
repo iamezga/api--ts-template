@@ -107,3 +107,5 @@ export const rules = groupModules<RulesMap>(allModules, key =>
 export const useCases = groupModules<UseCasesMap>(allModules, key =>
 	key.endsWith('UseCase')
 )
+
+export * from './applicationManifest'
