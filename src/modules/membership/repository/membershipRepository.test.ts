@@ -15,6 +15,11 @@ describe('MembershipRepository', () => {
 			create: ReturnType<typeof vi.fn>
 			update: ReturnType<typeof vi.fn>
 		}
+		membershipModule: {
+			upsert: ReturnType<typeof vi.fn>
+			findFirst: ReturnType<typeof vi.fn>
+			update: ReturnType<typeof vi.fn>
+		}
 	}
 	let containerMock: DependencyContainer
 
@@ -39,6 +44,11 @@ describe('MembershipRepository', () => {
 				findMany: vi.fn(),
 				count: vi.fn(),
 				create: vi.fn(),
+				update: vi.fn()
+			},
+			membershipModule: {
+				upsert: vi.fn(),
+				findFirst: vi.fn(),
 				update: vi.fn()
 			}
 		}
@@ -386,6 +396,56 @@ describe('MembershipRepository', () => {
 		await expect(repository.getPermissions('missing')).rejects.toThrow(
 			NotFoundError
 		)
+	})
+
+	it('should activate a membership module', async () => {
+		const record = {
+			id: 'mm1',
+			enabled: true,
+			config: {},
+			deletedAt: null,
+			module: { key: 'users', active: true, deletedAt: null }
+		}
+		dbMock.membershipModule.upsert.mockResolvedValue(record)
+
+		const result = await repository.activateModule('m1', 'mod1')
+
+		expect(dbMock.membershipModule.upsert).toHaveBeenCalledWith({
+			where: { memberId_moduleId: { memberId: 'm1', moduleId: 'mod1' } },
+			update: { enabled: true, deletedAt: null },
+			create: { memberId: 'm1', moduleId: 'mod1', enabled: true },
+			include: {
+				module: {
+					select: { key: true, active: true, deletedAt: true }
+				}
+			}
+		})
+		expect(result).toEqual(record)
+	})
+
+	it('should deactivate a membership module', async () => {
+		dbMock.membershipModule.findFirst.mockResolvedValue({ id: 'mm1' })
+		dbMock.membershipModule.update.mockResolvedValue({ id: 'mm1' })
+
+		const result = await repository.deactivateModule('m1', 'mod1')
+
+		expect(dbMock.membershipModule.findFirst).toHaveBeenCalledWith({
+			where: { memberId: 'm1', moduleId: 'mod1', deletedAt: null }
+		})
+		expect(dbMock.membershipModule.update).toHaveBeenCalledWith({
+			where: { id: 'mm1' },
+			data: { enabled: false, deletedAt: expect.any(Date) }
+		})
+		expect(result).toBe(true)
+	})
+
+	it('should throw NotFoundError when deactivating a missing membership module', async () => {
+		dbMock.membershipModule.findFirst.mockResolvedValue(null)
+
+		await expect(repository.deactivateModule('m1', 'mod1')).rejects.toThrow(
+			NotFoundError
+		)
+		expect(dbMock.membershipModule.update).not.toHaveBeenCalled()
 	})
 
 	it('should resolve permissions from role and membership overrides', async () => {

@@ -43,4 +43,32 @@ router.get(
 	useCaseMiddleware('MembershipSelectUseCase')
 )
 
+router.post(
+	'/:id/module',
+	requestPayloadMiddleware({ query: false, files: false }),
+	(req, res, next) => {
+		const job = res.locals.job
+		job.setData({ ...job.getData(), id: req.params.id })
+		next()
+	},
+	moduleGuard('memberships'),
+	permissionMiddleware('MembershipModuleActivateUseCase'),
+	validationMiddleware('membershipModuleActivateUseCaseRules'),
+	useCaseMiddleware('MembershipModuleActivateUseCase')
+)
+
+router.delete(
+	'/:id/module/:moduleId',
+	requestPayloadMiddleware({ body: false, query: false, files: false }),
+	(req, res, next) => {
+		const job = res.locals.job
+		job.setData({ id: req.params.id, moduleId: req.params.moduleId })
+		next()
+	},
+	moduleGuard('memberships'),
+	permissionMiddleware('MembershipModuleDeactivateUseCase'),
+	validationMiddleware('membershipModuleDeactivateUseCaseRules'),
+	useCaseMiddleware('MembershipModuleDeactivateUseCase')
+)
+
 export { router as membershipPrivateRoutes }

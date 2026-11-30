@@ -84,19 +84,25 @@ async function main(): Promise<void> {
 	// --- CREATE MODULES ---
 	console.log('\n--- Creating Modules ---')
 	const modulesData: IModuleSeedData[] = [
+		{ key: 'core', label: 'Core' },
 		{ key: 'users', label: 'User Management' },
 		{ key: 'roles', label: 'Role Management' },
 		{ key: 'permissions', label: 'Permission Management' },
 		{ key: 'organizations', label: 'Organization Management' },
 		{ key: 'memberships', label: 'Membership Management' },
-		{ key: 'audit', label: 'Audit Log' }
+		{ key: 'audit', label: 'Audit Log' },
+		{ key: 'billing', label: 'Billing' }
 	]
 
 	const createdModules: Module[] = []
 	for (const moduleData of modulesData) {
 		const module: Module = await prisma.module.upsert({
 			where: { key: moduleData.key },
-			update: {},
+			update: {
+				label: moduleData.label,
+				active: true,
+				deletedAt: null
+			},
 			create: moduleData
 		})
 		createdModules.push(module)
@@ -121,6 +127,9 @@ async function main(): Promise<void> {
 	const auditModule: Module | undefined = createdModules.find(
 		m => m.key === 'audit'
 	)
+	const coreModule: Module | undefined = createdModules.find(
+		m => m.key === 'core'
+	)
 
 	// --- CREATE PERMISSIONS ---
 	console.log('\n--- Creating Permissions ---')
@@ -130,7 +139,8 @@ async function main(): Promise<void> {
 			key: 'auth.login',
 			label: 'Login Authentication',
 			description: 'Allows users to log into the system.',
-			scope: PermissionScope.GLOBAL,
+			scope: PermissionScope.MODULE,
+			moduleId: coreModule?.id,
 			active: true,
 			config: {
 				conditions: {
@@ -179,7 +189,8 @@ async function main(): Promise<void> {
 			label: 'View Dashboard',
 			description:
 				'Allows viewing the main application dashboard. Example permission demonstrating GLOBAL scope - endpoint not implemented in template.',
-			scope: PermissionScope.GLOBAL,
+			scope: PermissionScope.MODULE,
+			moduleId: coreModule?.id,
 			active: true
 		},
 
@@ -422,6 +433,31 @@ async function main(): Promise<void> {
 			scope: PermissionScope.GLOBAL,
 			active: true
 		},
+		{
+			key: 'membership.update',
+			label: 'Update Membership Modules',
+			description:
+				'Allows activating or deactivating modules for a membership.',
+			scope: PermissionScope.MODULE,
+			moduleId: membershipsModule?.id,
+			active: true
+		},
+		{
+			key: 'module.get',
+			label: 'Get Module',
+			description: 'Allows retrieving a module by ID.',
+			scope: PermissionScope.MODULE,
+			moduleId: coreModule?.id,
+			active: true
+		},
+		{
+			key: 'module.list',
+			label: 'List Modules',
+			description: 'Allows listing modules with pagination and filters.',
+			scope: PermissionScope.MODULE,
+			moduleId: coreModule?.id,
+			active: true
+		},
 
 		// M2 — audit
 		{
@@ -590,6 +626,9 @@ async function main(): Promise<void> {
 		'membership.get',
 		'membership.list',
 		'membership.select',
+		'membership.update',
+		'module.get',
+		'module.list',
 		'permission.get',
 		'permission.list',
 		'audit.get',

@@ -194,6 +194,45 @@ const OPERATIONS: ApiOperation[] = [
 		rulesName: 'membershipSelectUseCaseRules',
 		authenticated: true
 	},
+	{
+		method: 'post',
+		path: '/private/membership/:id/module',
+		summary: 'Activate membership module',
+		description: 'Enables a module for a membership.',
+		tags: ['Memberships'],
+		rulesName: 'membershipModuleActivateUseCaseRules',
+		authenticated: true
+	},
+	{
+		method: 'delete',
+		path: '/private/membership/:id/module/:moduleId',
+		summary: 'Deactivate membership module',
+		description: 'Disables a module for a membership.',
+		tags: ['Memberships'],
+		rulesName: 'membershipModuleDeactivateUseCaseRules',
+		authenticated: true,
+		requestBody: 'none'
+	},
+
+	// Modules
+	{
+		method: 'get',
+		path: '/private/module',
+		summary: 'List modules',
+		description: 'Returns a paginated list of modules.',
+		tags: ['Modules'],
+		rulesName: 'moduleListUseCaseRules',
+		authenticated: true
+	},
+	{
+		method: 'get',
+		path: '/private/module/:id',
+		summary: 'Get module',
+		description: 'Returns a module by ID.',
+		tags: ['Modules'],
+		rulesName: 'moduleGetUseCaseRules',
+		authenticated: true
+	},
 
 	// Organizations
 	{

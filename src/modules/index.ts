@@ -1,6 +1,7 @@
 import * as audit from './audit'
 import * as auth from './auth'
 import * as membership from './membership'
+import * as module from './module'
 import * as organization from './organization'
 import * as permission from './permission'
 import * as role from './role'
@@ -50,7 +51,8 @@ const allModules = {
 	...user,
 	...role,
 	...permission,
-	...membership
+	...membership,
+	...module
 }
 
 type AllModules = typeof allModules

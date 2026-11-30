@@ -5,6 +5,7 @@ import { Router } from 'express'
 import { authPrivateRoutes } from './auth'
 import { auditPrivateRoutes } from './audit'
 import { membershipPrivateRoutes } from './membership'
+import { modulePrivateRoutes } from './module'
 import { organizationPrivateRoutes } from './organization'
 import { permissionPrivateRoutes } from './permission'
 import { rolePrivateRoutes } from './role'
@@ -29,6 +30,7 @@ router.use(
 router.use('/auth', authPrivateRoutes)
 router.use('/user', userPrivateRoutes)
 router.use('/membership', membershipPrivateRoutes)
+router.use('/module', modulePrivateRoutes)
 router.use('/organization', organizationPrivateRoutes)
 router.use('/permission', permissionPrivateRoutes)
 router.use('/role', rolePrivateRoutes)

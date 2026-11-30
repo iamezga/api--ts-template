@@ -25,7 +25,9 @@ describe('MembershipListUseCase', () => {
 			}
 		}) as unknown as DependencyContainer
 
-	const makeJob = (data: Record<string, unknown> = {}): MembershipListJobInterface =>
+	const makeJob = (
+		data: Record<string, unknown> = {}
+	): MembershipListJobInterface =>
 		({
 			getData: () => data,
 			getAttempts: () => 1,
@@ -33,8 +35,18 @@ describe('MembershipListUseCase', () => {
 				id: 'user-1',
 				membership: {
 					id: 'membership-1',
-					organization: { id: 'org-1', name: 'Org', timezone: 'UTC', scope: 'TENANT' },
-					role: { id: 'role-1', name: 'admin', label: 'Admin', scope: 'TENANT' },
+					organization: {
+						id: 'org-1',
+						name: 'Org',
+						timezone: 'UTC',
+						scope: 'TENANT'
+					},
+					role: {
+						id: 'role-1',
+						name: 'admin',
+						label: 'Admin',
+						scope: 'TENANT'
+					},
 					permissions: { 'membership.list': {} }
 				}
 			}),
@@ -68,10 +80,32 @@ describe('MembershipListUseCase', () => {
 		expect(MembershipListUseCase.permission).toBe('membership.list')
 	})
 
+	it('exposes explicit permission and validation schema', async () => {
+		const result = await MembershipListUseCase.getPermissionValidationData(
+			{
+				getUser: () => ({
+					membership: {
+						permissions: { 'membership.list': { key: 'membership.list' } }
+					}
+				})
+			} as unknown as MembershipListJobInterface,
+			{} as unknown as DependencyContainer
+		)
+
+		expect(result).toEqual({
+			schema: {
+				permission: { type: 'enum', values: ['membership.list'] }
+			},
+			data: { permission: 'membership.list' }
+		})
+	})
+
 	it('returns a paginated list scoped to the organization', async () => {
 		membershipRepo.findMany.mockResolvedValue(paginatedResult)
 
-		const result = await new MembershipListUseCase(makeContainer()).run(makeJob({ page: 1 }))
+		const result = await new MembershipListUseCase(makeContainer()).run(
+			makeJob({ page: 1 })
+		)
 
 		expect(membershipRepo.findMany).toHaveBeenCalledWith(
 			expect.objectContaining({ organizationId: 'org-1' }),
@@ -83,7 +117,9 @@ describe('MembershipListUseCase', () => {
 	it('passes optional filters to the repository', async () => {
 		membershipRepo.findMany.mockResolvedValue(paginatedResult)
 
-		await new MembershipListUseCase(makeContainer()).run(makeJob({ status: 'active', userId: 'u-1' }))
+		await new MembershipListUseCase(makeContainer()).run(
+			makeJob({ status: 'active', userId: 'u-1' })
+		)
 
 		expect(membershipRepo.findMany).toHaveBeenCalledWith(
 			expect.objectContaining({ status: 'active', userId: 'u-1' }),

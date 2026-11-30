@@ -59,6 +59,7 @@ describe('Repository wiring (R-DISC-01)', () => {
 			'audit', // MongoAuditRepository
 			'audit', // PostgresAuditRepository
 			'membership',
+			'module',
 			'organization',
 			'passwordRecoveryToken',
 			'permission',
@@ -105,7 +106,11 @@ describe('Use case wiring (R-DISC-01)', () => {
 			'MembershipCreateUseCase',
 			'MembershipGetUseCase',
 			'MembershipListUseCase',
+			'MembershipModuleActivateUseCase',
+			'MembershipModuleDeactivateUseCase',
 			'MembershipSelectUseCase',
+			'ModuleGetUseCase',
+			'ModuleListUseCase',
 			'OrganizationCreateUseCase',
 			'OrganizationGetUseCase',
 			'OrganizationListUseCase',

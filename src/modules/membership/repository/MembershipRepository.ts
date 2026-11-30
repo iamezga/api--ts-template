@@ -12,7 +12,8 @@ import { Logger } from 'pino'
 import {
 	Membership,
 	MembershipCreateInput,
-	MembershipUpdateInput
+	MembershipUpdateInput,
+	MembershipModule
 } from '../entities/Membership'
 import { MembershipFilters } from '../entities/MembershipFilters'
 import { MembershipRepositoryInterface } from '../entities/MembershipRepositoryInterface'
@@ -242,6 +243,45 @@ export class MembershipRepository implements MembershipRepositoryInterface {
 			include: membershipInclude
 		})
 		return members.map(m => this.mapToEntity(m))
+	}
+
+	async activateModule(
+		memberId: string,
+		moduleId: string
+	): Promise<MembershipModule> {
+		const record = await this.db.membershipModule.upsert({
+			where: {
+				memberId_moduleId: { memberId, moduleId }
+			},
+			update: { enabled: true, deletedAt: null },
+			create: { memberId, moduleId, enabled: true },
+			include: {
+				module: {
+					select: { key: true, active: true, deletedAt: true }
+				}
+			}
+		})
+		return {
+			id: record.id,
+			enabled: record.enabled,
+			config: record.config as Record<string, unknown>,
+			deletedAt: record.deletedAt,
+			module: record.module
+		}
+	}
+
+	async deactivateModule(memberId: string, moduleId: string): Promise<boolean> {
+		const record = await this.db.membershipModule.findFirst({
+			where: { memberId, moduleId, deletedAt: null }
+		})
+		if (!record) {
+			throw new NotFoundError('Membership module activation not found')
+		}
+		await this.db.membershipModule.update({
+			where: { id: record.id },
+			data: { enabled: false, deletedAt: new Date() }
+		})
+		return true
 	}
 
 	async getPermissions(id: string): Promise<Record<string, Permission>> {

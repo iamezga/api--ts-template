@@ -3,6 +3,7 @@ import { AuditRepositoryInterface } from './audit/entities/AuditRepositoryInterf
 import { PasswordRecoveryTokenRepository } from './auth/repository/PasswordRecoveryTokenRepository'
 import { SignUpVerificationTokenRepository } from './auth/repository/SignUpVerificationTokenRepository'
 import { MembershipRepository } from './membership'
+import { ModuleRepository } from './module'
 import { OrganizationRepository } from './organization'
 import { PermissionRepository } from './permission'
 import { RoleRepository } from './role'
@@ -18,6 +19,7 @@ export const repositories = {
 	MongoAuditRepository,
 	PostgresAuditRepository,
 	MembershipRepository,
+	ModuleRepository,
 	PasswordRecoveryTokenRepository,
 	SignUpVerificationTokenRepository
 }
@@ -30,13 +32,15 @@ export const repositories = {
 type RepositoriesType = typeof repositories
 
 type DerivedRepositoryMap = {
-	[Key in keyof RepositoriesType as RepositoriesType[Key] extends {
-		name: infer N
-	}
-		? N extends string
-			? N
+	[
+		Key in keyof RepositoriesType as RepositoriesType[Key] extends {
+			name: infer N
+		}
+			? N extends string
+				? N
+				: never
 			: never
-		: never]: RepositoriesType[Key] extends abstract new (
+	]: RepositoriesType[Key] extends abstract new (
 		...args: infer _Args
 	) => infer Instance
 		? Instance
