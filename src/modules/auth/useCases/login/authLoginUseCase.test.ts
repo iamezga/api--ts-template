@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import { BadRequestError } from '../../../../errors/BadRequestError'
+import { AppError, BadRequestError } from '../../../../errors'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
 import { AuthLoginJobInterface } from './AuthLoginJobInterface'
 import { AuthLoginUseCase } from './AuthLoginUseCase'
@@ -243,6 +243,15 @@ describe('AuthLoginUseCase', () => {
 
 	it('should auto-select the owned active membership and resolve its permissions', async () => {
 		const permissions = { 'user.list': { key: 'user.list' } }
+		const modules = [
+			{
+				id: 'mm1',
+				enabled: true,
+				config: {},
+				deletedAt: null,
+				module: { key: 'users', active: true, deletedAt: null }
+			}
+		]
 		membershipRepo.getPermissions.mockResolvedValue(permissions)
 		const userData = {
 			id: 'u1',
@@ -259,7 +268,12 @@ describe('AuthLoginUseCase', () => {
 			memberships: [
 				{
 					id: 'm1',
-					organization: { id: 'org1', name: 'Org 1', timezone: 'UTC', scope: 'TENANT' },
+					organization: {
+						id: 'org1',
+						name: 'Org 1',
+						timezone: 'UTC',
+						scope: 'TENANT'
+					},
 					role: { id: 'r1', name: 'member', label: 'Member', scope: 'TENANT' },
 					status: 'active',
 					isOwner: false,
@@ -267,10 +281,16 @@ describe('AuthLoginUseCase', () => {
 				},
 				{
 					id: 'm2',
-					organization: { id: 'org2', name: 'Org 2', timezone: 'UTC', scope: 'TENANT' },
+					organization: {
+						id: 'org2',
+						name: 'Org 2',
+						timezone: 'UTC',
+						scope: 'TENANT'
+					},
 					role: { id: 'r2', name: 'owner', label: 'Owner', scope: 'TENANT' },
 					status: 'active',
 					isOwner: true,
+					modules,
 					deletedAt: null
 				}
 			]
@@ -286,7 +306,8 @@ describe('AuthLoginUseCase', () => {
 			id: 'm2',
 			organization: { id: 'org2' },
 			role: { id: 'r2' },
-			permissions
+			permissions,
+			modules
 		})
 		expect(job.setUser).toHaveBeenCalledWith(
 			expect.objectContaining({
@@ -314,7 +335,12 @@ describe('AuthLoginUseCase', () => {
 			memberships: [
 				{
 					id: 'm1',
-					organization: { id: 'org1', name: 'Org 1', timezone: 'UTC', scope: 'TENANT' },
+					organization: {
+						id: 'org1',
+						name: 'Org 1',
+						timezone: 'UTC',
+						scope: 'TENANT'
+					},
 					role: { id: 'r1', name: 'member', label: 'Member', scope: 'TENANT' },
 					status: 'pending',
 					isOwner: false,
@@ -329,6 +355,57 @@ describe('AuthLoginUseCase', () => {
 		)
 
 		expect(membershipRepo.getPermissions).not.toHaveBeenCalled()
-		expect(sessionRepo.createSession.mock.calls[0][2].activeMembership).toBeNull()
+		expect(
+			sessionRepo.createSession.mock.calls[0][2].activeMembership
+		).toBeNull()
+	})
+
+	it('should throw AppError when session creation fails', async () => {
+		userRepo.findUserAuthDetailsByEmail.mockResolvedValueOnce({
+			id: 'u1',
+			email: 'user@mail.com',
+			passwordHash: 'hash',
+			deletedAt: null,
+			name: 'John',
+			surname: 'Doe',
+			status: 'active',
+			config: {},
+			memberships: [],
+			lastLogin: null,
+			createdAt: new Date(),
+			updatedAt: new Date()
+		})
+		argon2.verify.mockResolvedValueOnce(true)
+		sessionRepo.createSession.mockReset()
+		sessionRepo.createSession.mockResolvedValueOnce(null)
+
+		const useCase = new AuthLoginUseCase(makeContainer())
+		await expect(
+			useCase.run(makeJob({ email: 'user@mail.com', password: '123' }))
+		).rejects.toBeInstanceOf(AppError)
+	})
+
+	it('should default config and memberships when user data omits them', async () => {
+		userRepo.findUserAuthDetailsByEmail.mockResolvedValueOnce({
+			id: 'u1',
+			email: 'user@mail.com',
+			passwordHash: 'hash',
+			deletedAt: null,
+			name: 'John',
+			surname: 'Doe',
+			status: 'active',
+			lastLogin: null,
+			createdAt: new Date(),
+			updatedAt: new Date()
+		})
+		argon2.verify.mockResolvedValueOnce(true)
+
+		const useCase = new AuthLoginUseCase(makeContainer())
+		const result = await useCase.run(
+			makeJob({ email: 'user@mail.com', password: '123' })
+		)
+
+		expect(result.data.user.memberships).toEqual([])
+		expect(result.data.user.config).toEqual({})
 	})
 })

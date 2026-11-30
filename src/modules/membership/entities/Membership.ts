@@ -2,6 +2,18 @@ import { OrganizationBasicInfo } from '@/modules/organization/entities/Organizat
 import { Permission } from '@/modules/permission/entities/Permission'
 import { Role } from '@/modules/role/entities/Role'
 
+export interface MembershipModule {
+	id: string
+	enabled: boolean
+	config: Record<string, unknown>
+	deletedAt: Date | null
+	module: {
+		key: string
+		active: boolean
+		deletedAt: Date | null
+	}
+}
+
 export interface Membership {
 	id: string
 	organization: OrganizationBasicInfo
@@ -10,6 +22,7 @@ export interface Membership {
 	isOwner: boolean
 	config: Record<string, unknown>
 	permissions?: Record<string, Permission>
+	modules?: MembershipModule[]
 	invitedAt: Date | null
 	joinedAt: Date | null
 	createdAt: Date

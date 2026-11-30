@@ -1,4 +1,7 @@
-import { Membership } from '@/modules/membership/entities/Membership'
+import {
+	Membership,
+	MembershipModule
+} from '@/modules/membership/entities/Membership'
 import { OrganizationBasicInfo } from '@/modules/organization/entities/Organization'
 import { Role } from '@/modules/role/entities/Role'
 import { UserMergedPermissions } from '@/modules/user/entities/User'
@@ -24,6 +27,7 @@ export interface SessionActiveMembership {
 	organization: OrganizationBasicInfo
 	role: Pick<Role, 'id' | 'name' | 'label' | 'scope'>
 	permissions: UserMergedPermissions
+	modules?: MembershipModule[]
 	selectedAt: number
 }
 

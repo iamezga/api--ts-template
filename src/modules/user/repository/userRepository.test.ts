@@ -3,6 +3,7 @@ import { Mock, Mocked, vi } from 'vitest'
 import { RepositoryManager } from '../../../core/repositoryManager'
 import { User as PrismaUserModel } from '../../../generated/prisma/client'
 import { DependencyContainer } from '../../../types/core/dependencyContainer'
+import { NormalizedPaginationInput } from '../../../types/pagination'
 import { UserAuthDetails } from '../../auth/entities/AuthDataTypes'
 import { UserCreateInput, UserStatus, UserUpdateInput } from '../entities/User'
 import { UserRepository } from '../repository/UserRepository'
@@ -75,6 +76,7 @@ describe('UserRepository', () => {
 		user: {
 			findUnique: ReturnType<typeof vi.fn>
 			findMany: ReturnType<typeof vi.fn>
+			count: ReturnType<typeof vi.fn>
 			create: ReturnType<typeof vi.fn>
 			update: ReturnType<typeof vi.fn>
 			delete: ReturnType<typeof vi.fn>
@@ -92,6 +94,7 @@ describe('UserRepository', () => {
 			user: {
 				findUnique: vi.fn(),
 				findMany: vi.fn(),
+				count: vi.fn(),
 				create: vi.fn(),
 				update: vi.fn(),
 				delete: vi.fn()
@@ -201,6 +204,23 @@ describe('UserRepository', () => {
 	})
 
 	it('should return UserAuthDetails for findUserAuthDetailsByEmail', async () => {
+		const membershipBase = {
+			organization: {
+				id: 'o1',
+				name: 'Org',
+				timezone: 'UTC',
+				scope: 'TENANT'
+			},
+			role: { id: 'r1', name: 'member', label: 'Member', scope: 'TENANT' },
+			status: 'active',
+			isOwner: false,
+			config: {},
+			invitedAt: null,
+			joinedAt: null,
+			createdAt: new Date(),
+			updatedAt: new Date(),
+			deletedAt: null
+		}
 		const prismaUser = {
 			id: '3',
 			email: 'bob@example.com',
@@ -213,7 +233,23 @@ describe('UserRepository', () => {
 			createdAt: new Date(),
 			updatedAt: new Date(),
 			deletedAt: null,
-			userPermissions: []
+			userPermissions: [],
+			memberships: [
+				{
+					...membershipBase,
+					id: 'm1',
+					modules: [
+						{
+							id: 'mm1',
+							enabled: true,
+							config: { limit: 5 },
+							deletedAt: null,
+							module: { key: 'users', active: true, deletedAt: null }
+						}
+					]
+				},
+				{ ...membershipBase, id: 'm2' }
+			]
 		}
 
 		dbMock.user.findUnique.mockResolvedValue(prismaUser)
@@ -228,6 +264,40 @@ describe('UserRepository', () => {
 			include: expect.any(Object)
 		})
 		expect(result?.email).toBe('bob@example.com')
+		expect(result?.memberships).toHaveLength(2)
+		expect(result?.memberships[0].modules).toEqual([
+			{
+				id: 'mm1',
+				enabled: true,
+				config: { limit: 5 },
+				deletedAt: null,
+				module: { key: 'users', active: true, deletedAt: null }
+			}
+		])
+		expect(result?.memberships[1].modules).toEqual([])
+	})
+
+	it('should return UserAuthDetails with empty memberships when user has none', async () => {
+		const prismaUser = {
+			id: '4',
+			email: 'solo@example.com',
+			passwordHash: 'hash',
+			status: 'active',
+			name: 'Solo',
+			surname: 'User',
+			config: {},
+			lastLogin: null,
+			createdAt: new Date(),
+			updatedAt: new Date(),
+			deletedAt: null
+		}
+
+		dbMock.user.findUnique.mockResolvedValue(prismaUser)
+
+		const result =
+			await repository.findUserAuthDetailsByEmail('solo@example.com')
+
+		expect(result?.memberships).toEqual([])
 	})
 
 	it('should return null for findUserAuthDetailsByEmail if not found', async () => {
@@ -283,6 +353,25 @@ describe('UserRepository', () => {
 			data: input
 		})
 		expect(result.id).toBe('2')
+	})
+
+	it('should create a new user without config', async () => {
+		const input: UserCreateInput = {
+			name: 'NoConfig',
+			surname: 'User',
+			email: 'noconfig@example.com',
+			status: 'active',
+			passwordHash: 'pass'
+		}
+
+		dbMock.user.create.mockResolvedValue({ ...input, id: '3' })
+
+		const result = await repository.create(input)
+
+		expect(dbMock.user.create).toHaveBeenCalledWith({
+			data: expect.objectContaining({ config: undefined })
+		})
+		expect(result.id).toBe('3')
 	})
 
 	it('should update a user', async () => {
@@ -371,5 +460,59 @@ describe('UserRepository', () => {
 			where: { id: 'user-to-delete' }
 		})
 		expect(result).toBe(true)
+	})
+
+	it('should find many users with all filters', async () => {
+		const pagination: NormalizedPaginationInput = {
+			page: 1,
+			limit: 10,
+			sortBy: 'createdAt',
+			sortOrder: 'desc',
+			skip: 0
+		}
+		dbMock.user.count.mockResolvedValue(3)
+		dbMock.user.findMany.mockResolvedValue([])
+
+		const result = await repository.findMany(
+			{ organizationId: 'o1', status: 'active', email: 'alice' },
+			pagination
+		)
+
+		const expectedWhere = {
+			deletedAt: null,
+			memberships: {
+				some: { organizationId: 'o1', deletedAt: null }
+			},
+			status: 'active',
+			email: { contains: 'alice', mode: 'insensitive' }
+		}
+		expect(dbMock.user.count).toHaveBeenCalledWith({ where: expectedWhere })
+		expect(dbMock.user.findMany).toHaveBeenCalledWith({
+			where: expectedWhere,
+			skip: 0,
+			take: 10,
+			orderBy: { createdAt: 'desc' }
+		})
+		expect(result.pagination.totalItems).toBe(3)
+	})
+
+	it('should find many users without filters', async () => {
+		const pagination: NormalizedPaginationInput = {
+			page: 2,
+			limit: 20,
+			sortBy: 'email',
+			sortOrder: 'asc',
+			skip: 20
+		}
+		dbMock.user.count.mockResolvedValue(0)
+		dbMock.user.findMany.mockResolvedValue([])
+
+		const result = await repository.findMany({}, pagination)
+
+		expect(dbMock.user.count).toHaveBeenCalledWith({
+			where: { deletedAt: null }
+		})
+		expect(result.items).toHaveLength(0)
+		expect(result.pagination.currentPage).toBe(2)
 	})
 })

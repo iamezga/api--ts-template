@@ -130,10 +130,20 @@ describe('MembershipSelectUseCase', () => {
 		const setUser = vi.fn()
 		const job = makeJob({ setUser } as Partial<MembershipSelectJobInterface>)
 
+		const modules = [
+			{
+				id: 'mm1',
+				enabled: true,
+				config: {},
+				deletedAt: null,
+				module: { key: 'memberships', active: true, deletedAt: null }
+			}
+		]
 		const membership = {
 			id: 'membership-1',
 			organization: { id: 'org-1', name: 'Org' },
-			role: { id: 'role-1', name: 'Admin' }
+			role: { id: 'role-1', name: 'Admin' },
+			modules
 		}
 
 		membershipRepository.findById.mockResolvedValue(membership)
@@ -153,6 +163,10 @@ describe('MembershipSelectUseCase', () => {
 		const result = await useCase.run(job)
 
 		expect(result.data.activeMembership.id).toBe('membership-1')
+		expect(
+			sessionRepository.updateSessionContext.mock.calls[0][1].activeMembership
+				.modules
+		).toEqual(modules)
 		expect(sessionRepository.updateSessionContext).toHaveBeenCalled()
 		expect(setUser).toHaveBeenCalled()
 		expect(auditService.record).toHaveBeenCalledWith(
@@ -171,6 +185,82 @@ describe('MembershipSelectUseCase', () => {
 				severity: 'info',
 				result: { status: 'success' }
 			})
+		)
+	})
+
+	it('should throw NotFoundError when membership does not exist', async () => {
+		const useCase = new MembershipSelectUseCase(makeContainer())
+		membershipRepository.findById.mockResolvedValue(null)
+
+		await expect(useCase.run(makeJob())).rejects.toThrow('Membership not found')
+	})
+
+	it('should throw unauthorized when session metadata is missing', async () => {
+		const useCase = new MembershipSelectUseCase(makeContainer())
+		membershipRepository.findById.mockResolvedValue({
+			id: 'membership-1',
+			organization: { id: 'org-1' },
+			role: { id: 'role-1' }
+		})
+		membershipRepository.getPermissions.mockResolvedValue({})
+		sessionRepository.getSessionMetadata.mockResolvedValue(null)
+
+		await expect(useCase.run(makeJob())).rejects.toBeInstanceOf(
+			UnauthorizedError
+		)
+	})
+
+	it('should throw forbidden when user memberships is not an array', async () => {
+		const useCase = new MembershipSelectUseCase(makeContainer())
+		const job = makeJob({
+			getUser: (() => ({
+				id: 'user-1',
+				memberships: undefined
+			})) as unknown as MembershipSelectJobInterface['getUser']
+		} as unknown as Partial<MembershipSelectJobInterface>)
+
+		await expect(useCase.run(job)).rejects.toBeInstanceOf(ForbiddenError)
+	})
+
+	it('should delete session and throw unauthorized when session context is missing', async () => {
+		const useCase = new MembershipSelectUseCase(makeContainer())
+		membershipRepository.findById.mockResolvedValue({
+			id: 'membership-1',
+			organization: { id: 'org-1' },
+			role: { id: 'role-1' }
+		})
+		membershipRepository.getPermissions.mockResolvedValue({})
+		sessionRepository.getSessionMetadata.mockResolvedValue({
+			maxSessionTime: 3600
+		})
+		sessionRepository.getSessionContext.mockResolvedValue(null)
+		sessionRepository.deleteSession.mockResolvedValue(true)
+
+		await expect(useCase.run(makeJob())).rejects.toBeInstanceOf(
+			UnauthorizedError
+		)
+		expect(sessionRepository.deleteSession).toHaveBeenCalledWith('session-1')
+	})
+
+	it('should throw AppError when session context update fails', async () => {
+		const useCase = new MembershipSelectUseCase(makeContainer())
+		membershipRepository.findById.mockResolvedValue({
+			id: 'membership-1',
+			organization: { id: 'org-1' },
+			role: { id: 'role-1' }
+		})
+		membershipRepository.getPermissions.mockResolvedValue({})
+		sessionRepository.getSessionMetadata.mockResolvedValue({
+			maxSessionTime: 3600
+		})
+		sessionRepository.getSessionContext.mockResolvedValue({
+			memberships: [],
+			activeMembership: null
+		})
+		sessionRepository.updateSessionContext.mockResolvedValue(false)
+
+		await expect(useCase.run(makeJob())).rejects.toThrow(
+			'Could not update session context in Redis.'
 		)
 	})
 })

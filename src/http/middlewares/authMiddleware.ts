@@ -108,7 +108,8 @@ export const authMiddleware = async (
 						id: sessionContext.activeMembership.id,
 						organization: sessionContext.activeMembership.organization,
 						role: sessionContext.activeMembership.role,
-						permissions: sessionContext.activeMembership?.permissions ?? {}
+						permissions: sessionContext.activeMembership?.permissions ?? {},
+						modules: sessionContext.activeMembership.modules
 					}
 				: undefined
 		}

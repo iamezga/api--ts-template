@@ -68,7 +68,15 @@ describe('MembershipRepository', () => {
 				organization: {
 					select: { id: true, name: true, timezone: true, scope: true }
 				},
-				role: { select: { id: true, name: true, label: true, scope: true } }
+				role: { select: { id: true, name: true, label: true, scope: true } },
+				modules: {
+					where: { deletedAt: null },
+					include: {
+						module: {
+							select: { key: true, active: true, deletedAt: true }
+						}
+					}
+				}
 			}
 		})
 		expect(result).toMatchObject({
@@ -83,6 +91,31 @@ describe('MembershipRepository', () => {
 			status: 'active',
 			isOwner: true
 		})
+	})
+
+	it('should map membership modules when present', async () => {
+		dbMock.membership.findFirst.mockResolvedValue({
+			...mockPrismaMember,
+			modules: [
+				{
+					id: 'mm1',
+					enabled: true,
+					config: { limit: 10 },
+					deletedAt: null,
+					module: { key: 'users', active: true, deletedAt: null }
+				}
+			]
+		})
+		const result = await repository.findById('m1')
+		expect(result?.modules).toEqual([
+			{
+				id: 'mm1',
+				enabled: true,
+				config: { limit: 10 },
+				deletedAt: null,
+				module: { key: 'users', active: true, deletedAt: null }
+			}
+		])
 	})
 
 	it('should return null if membership not found', async () => {
@@ -120,7 +153,15 @@ describe('MembershipRepository', () => {
 				organization: {
 					select: { id: true, name: true, timezone: true, scope: true }
 				},
-				role: { select: { id: true, name: true, label: true, scope: true } }
+				role: { select: { id: true, name: true, label: true, scope: true } },
+				modules: {
+					where: { deletedAt: null },
+					include: {
+						module: {
+							select: { key: true, active: true, deletedAt: true }
+						}
+					}
+				}
 			}
 		})
 		expect(result).toHaveLength(2)
@@ -137,7 +178,15 @@ describe('MembershipRepository', () => {
 				organization: {
 					select: { id: true, name: true, timezone: true, scope: true }
 				},
-				role: { select: { id: true, name: true, label: true, scope: true } }
+				role: { select: { id: true, name: true, label: true, scope: true } },
+				modules: {
+					where: { deletedAt: null },
+					include: {
+						module: {
+							select: { key: true, active: true, deletedAt: true }
+						}
+					}
+				}
 			}
 		})
 		expect(result).toHaveLength(1)

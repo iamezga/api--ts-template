@@ -34,7 +34,15 @@ const userAuthDetailsInclude = {
 					scope: true
 				}
 			},
-			role: true
+			role: true,
+			modules: {
+				where: { deletedAt: null },
+				include: {
+					module: {
+						select: { key: true, active: true, deletedAt: true }
+					}
+				}
+			}
 		}
 	}
 } as const
@@ -159,10 +167,13 @@ export class UserRepository implements UserRepositoryInterface {
 	): Promise<PaginatedResponse<User>> {
 		const where: Prisma.UserWhereInput = { deletedAt: null }
 		if (filters.organizationId) {
-			where.memberships = { some: { organizationId: filters.organizationId, deletedAt: null } }
+			where.memberships = {
+				some: { organizationId: filters.organizationId, deletedAt: null }
+			}
 		}
 		if (filters.status) where.status = filters.status
-		if (filters.email) where.email = { contains: filters.email, mode: 'insensitive' }
+		if (filters.email)
+			where.email = { contains: filters.email, mode: 'insensitive' }
 
 		const totalItems = await this.db.user.count({ where })
 		const records = await this.db.user.findMany({
@@ -174,7 +185,11 @@ export class UserRepository implements UserRepositoryInterface {
 
 		return {
 			items: this.userMapper.mapArrayToDomain(records),
-			pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit)
+			pagination: buildPaginationMeta(
+				totalItems,
+				pagination.page,
+				pagination.limit
+			)
 		}
 	}
 

@@ -54,13 +54,11 @@ describe('authMiddleware', () => {
 				child: vi.fn()
 			} as unknown as Logger,
 			getId: vi.fn().mockReturnValue('job-1'),
-			getMeta: vi
-				.fn()
-				.mockReturnValue({
-					timestamp: Date.now(),
-					method: 'GET',
-					url: '/v1/test'
-				}),
+			getMeta: vi.fn().mockReturnValue({
+				timestamp: Date.now(),
+				method: 'GET',
+				url: '/v1/test'
+			}),
 			getData: vi.fn().mockReturnValue({}),
 			getUser: vi.fn(),
 			getPublicUser: vi.fn(),
@@ -289,6 +287,70 @@ describe('authMiddleware', () => {
 			expect.objectContaining({ id: 'u1', name: 'Name', status: 'active' })
 		)
 		expect(sessionRepo.updateLastActivity).toHaveBeenCalledWith('s1', 60 * 60)
+		expect(next).toHaveBeenCalledWith()
+	})
+
+	it('should include active membership modules when setting the authenticated user', async () => {
+		const modules = [
+			{
+				id: 'mm1',
+				enabled: true,
+				config: {},
+				deletedAt: null,
+				module: { key: 'users', active: true, deletedAt: null }
+			}
+		]
+		sessionRepo.getSessionMetadata.mockResolvedValue({
+			sessionId: 's1',
+			userId: 'u1',
+			lastActivity: Date.now(),
+			maxInactiveTime: 60 * 60,
+			sessionStartTime: Date.now(),
+			maxSessionTime: 60 * 60
+		})
+		sessionRepo.getSessionContext.mockResolvedValue({
+			user: {
+				id: 'u1',
+				email: 'user@example.com',
+				name: 'Name',
+				surname: 'Test',
+				status: 'active',
+				config: {}
+			},
+			memberships: [],
+			activeMembership: {
+				id: 'm1',
+				organization: {
+					id: 'o1',
+					name: 'Org',
+					timezone: 'UTC',
+					scope: 'TENANT'
+				},
+				role: { id: 'r1', name: 'admin', label: 'Admin', scope: 'TENANT' },
+				modules,
+				selectedAt: Date.now()
+			}
+		})
+		userRepo.findStatusById.mockResolvedValue({
+			status: 'active',
+			config: {},
+			lastLogin: null,
+			createdAt: new Date(),
+			updatedAt: new Date(),
+			deletedAt: null
+		})
+		sessionRepo.updateLastActivity.mockResolvedValue(true)
+
+		await authMiddleware(req as Request, res as Response, next as NextFunction)
+
+		expect(jobMock.setUser).toHaveBeenCalledWith(
+			expect.objectContaining({
+				membership: expect.objectContaining({
+					id: 'm1',
+					modules
+				})
+			})
+		)
 		expect(next).toHaveBeenCalledWith()
 	})
 

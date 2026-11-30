@@ -23,6 +23,14 @@ const membershipInclude = {
 	},
 	role: {
 		select: { id: true, name: true, label: true, scope: true }
+	},
+	modules: {
+		where: { deletedAt: null },
+		include: {
+			module: {
+				select: { key: true, active: true, deletedAt: true }
+			}
+		}
 	}
 } as const
 
@@ -53,6 +61,17 @@ export class MembershipRepository implements MembershipRepositoryInterface {
 		createdAt: Date
 		updatedAt: Date
 		deletedAt: Date | null
+		modules?: Array<{
+			id: string
+			enabled: boolean
+			config: unknown
+			deletedAt: Date | null
+			module: {
+				key: string
+				active: boolean
+				deletedAt: Date | null
+			}
+		}>
 	}): Membership {
 		return {
 			id: member.id,
@@ -71,6 +90,13 @@ export class MembershipRepository implements MembershipRepositoryInterface {
 			status: member.status,
 			isOwner: member.isOwner,
 			config: member.config as Record<string, unknown>,
+			modules: member.modules?.map(item => ({
+				id: item.id,
+				enabled: item.enabled,
+				config: item.config as Record<string, unknown>,
+				deletedAt: item.deletedAt,
+				module: item.module
+			})),
 			invitedAt: member.invitedAt,
 			joinedAt: member.joinedAt,
 			createdAt: member.createdAt,
@@ -111,7 +137,11 @@ export class MembershipRepository implements MembershipRepositoryInterface {
 
 		return {
 			items: records.map(m => this.mapToEntity(m)),
-			pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit)
+			pagination: buildPaginationMeta(
+				totalItems,
+				pagination.page,
+				pagination.limit
+			)
 		}
 	}
 

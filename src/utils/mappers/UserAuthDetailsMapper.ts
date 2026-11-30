@@ -60,6 +60,13 @@ export class UserAuthDetailsMapper extends BaseMapper<
 				status: m.status,
 				isOwner: m.isOwner,
 				config: m.config as Record<string, unknown>,
+				modules: (m.modules || []).map(item => ({
+					id: item.id,
+					enabled: item.enabled,
+					config: item.config as Record<string, unknown>,
+					deletedAt: item.deletedAt,
+					module: item.module
+				})),
 				invitedAt: m.invitedAt,
 				joinedAt: m.joinedAt,
 				createdAt: m.createdAt,

@@ -54,7 +54,10 @@ export interface User {
 export interface AuthenticatedUser extends User {
 	memberships: Membership[]
 	membership:
-		| Pick<Membership, 'id' | 'organization' | 'role' | 'permissions'>
+		| Pick<
+				Membership,
+				'id' | 'organization' | 'role' | 'permissions' | 'modules'
+		  >
 		| undefined
 }
 

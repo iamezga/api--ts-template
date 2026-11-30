@@ -97,6 +97,7 @@ export class AuthLoginUseCase extends UseCase<AuthLoginJobInterface> {
 					permissions: await this.container.repositoryManager
 						.get('membership')
 						.getPermissions(defaultMembership.id),
+					modules: defaultMembership.modules,
 					selectedAt: currentTime.getTime()
 				}
 			: null

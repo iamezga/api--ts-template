@@ -961,6 +961,47 @@ async function main(): Promise<void> {
 		`Additional membership created for superadmin@system.io in ${tenantOrg1.name} (Role: ${tenantRoles[tenantOrg1.id].admin.name})`
 	)
 
+	// --- ENABLE MEMBERSHIP MODULES ---
+	// A membership gets a MembershipModule row for every module that owns at
+	// least one permission assigned to its role. moduleGuard reads these rows
+	// to decide whether a route's module is enabled for the active membership.
+	console.log('\n--- Enabling Membership Modules ---')
+	const seededMemberships = await prisma.membership.findMany({
+		where: { deletedAt: null },
+		select: { id: true, roleId: true }
+	})
+	for (const membership of seededMemberships) {
+		const rolePermissions = await prisma.rolePermission.findMany({
+			where: {
+				roleId: membership.roleId,
+				deletedAt: null,
+				permission: { active: true, deletedAt: null }
+			},
+			include: { permission: { include: { module: true } } }
+		})
+		const moduleIds = new Set(
+			rolePermissions
+				.map(rp => rp.permission.module)
+				.filter(
+					(module): module is Module =>
+						!!module && module.active && !module.deletedAt
+				)
+				.map(module => module.id)
+		)
+		for (const moduleId of moduleIds) {
+			await prisma.membershipModule.upsert({
+				where: {
+					memberId_moduleId: { memberId: membership.id, moduleId }
+				},
+				update: { enabled: true, deletedAt: null },
+				create: { memberId: membership.id, moduleId, enabled: true }
+			})
+		}
+		console.log(
+			`Modules enabled for membership ${membership.id}: ${moduleIds.size}`
+		)
+	}
+
 	console.log('Database seeding completed. ✅')
 }
 

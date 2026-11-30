@@ -120,6 +120,7 @@ export class MembershipSelectUseCase extends UseCase<
 				organization: membership.organization,
 				role: membership.role,
 				permissions,
+				modules: membership.modules,
 				selectedAt
 			}
 		}

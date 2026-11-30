@@ -36,7 +36,12 @@ describe('permission private routes', () => {
 				},
 				setRecaptchaResponse: () => {},
 				getUser: () => ({
-					membership: { permissions: key ? { [key]: {} } : {} }
+					membership: {
+						permissions: key ? { [key]: {} } : {},
+						modules: req.header('x-module-disabled')
+							? {}
+							: { permissions: true }
+					}
 				})
 			} as unknown as JobInterface
 			next()
@@ -99,6 +104,16 @@ describe('permission private routes', () => {
 			expect(await response.json()).toMatchObject({ name })
 		}
 	)
+
+	it('rejects requests when the permissions module is not enabled', async () => {
+		const response = await fetch(`${baseUrl}`, {
+			headers: {
+				'x-permission': 'permission.list',
+				'x-module-disabled': 'true'
+			}
+		})
+		expect(response.status).toBe(403)
+	})
 
 	it('converts and validates list filters and rejects invalid sorting', async () => {
 		const headers = { 'x-permission': 'permission.list' }

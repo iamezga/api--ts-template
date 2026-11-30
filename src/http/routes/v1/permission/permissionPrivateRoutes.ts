@@ -1,4 +1,5 @@
 import { permissionMiddleware } from '@/http/middlewares/permissionMiddleware'
+import { moduleGuard } from '@/http/middlewares/moduleGuard'
 import { requestPayloadMiddleware } from '@/http/middlewares/requestPayloadMiddleware'
 import { useCaseMiddleware } from '@/http/middlewares/useCaseMiddleware'
 import { validationMiddleware } from '@/http/middlewares/validationMiddleware'
@@ -9,6 +10,7 @@ const router = Router()
 router.get(
 	'/',
 	requestPayloadMiddleware({ params: false, body: false, files: false }),
+	moduleGuard('permissions'),
 	permissionMiddleware('PermissionListUseCase'),
 	validationMiddleware('permissionListUseCaseRules'),
 	useCaseMiddleware('PermissionListUseCase')
@@ -17,6 +19,7 @@ router.get(
 router.post(
 	'/',
 	requestPayloadMiddleware({ params: false, query: false, files: false }),
+	moduleGuard('permissions'),
 	permissionMiddleware('PermissionCreateUseCase'),
 	validationMiddleware('permissionCreateUseCaseRules'),
 	useCaseMiddleware('PermissionCreateUseCase')
@@ -25,6 +28,7 @@ router.post(
 router.get(
 	'/:id',
 	requestPayloadMiddleware({ body: false, query: false, files: false }),
+	moduleGuard('permissions'),
 	permissionMiddleware('PermissionGetUseCase'),
 	validationMiddleware('permissionGetUseCaseRules'),
 	useCaseMiddleware('PermissionGetUseCase')
@@ -38,6 +42,7 @@ router.patch(
 		job.setData({ ...job.getData(), id: req.params.id })
 		next()
 	},
+	moduleGuard('permissions'),
 	permissionMiddleware('PermissionUpdateUseCase'),
 	validationMiddleware('permissionUpdateUseCaseRules'),
 	useCaseMiddleware('PermissionUpdateUseCase')
@@ -46,6 +51,7 @@ router.patch(
 router.delete(
 	'/:id',
 	requestPayloadMiddleware({ body: false, query: false, files: false }),
+	moduleGuard('permissions'),
 	permissionMiddleware('PermissionDeleteUseCase'),
 	validationMiddleware('permissionDeleteUseCaseRules'),
 	useCaseMiddleware('PermissionDeleteUseCase')
