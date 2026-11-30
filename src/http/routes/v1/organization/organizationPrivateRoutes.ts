@@ -3,44 +3,59 @@ import { moduleGuard } from '@/http/middlewares/moduleGuard'
 import { requestPayloadMiddleware } from '@/http/middlewares/requestPayloadMiddleware'
 import { useCaseMiddleware } from '@/http/middlewares/useCaseMiddleware'
 import { validationMiddleware } from '@/http/middlewares/validationMiddleware'
+import { STABLE_USE_CASE_IDS } from '@/core/registry'
+import { applicationRegistry } from '@/modules/applicationManifest'
 import { Router } from 'express'
 
 const router = Router()
 
+const organizationCreate = applicationRegistry.getUseCase(
+	STABLE_USE_CASE_IDS.organization.create
+)
+const organizationGet = applicationRegistry.getUseCase(
+	STABLE_USE_CASE_IDS.organization.get
+)
+const organizationList = applicationRegistry.getUseCase(
+	STABLE_USE_CASE_IDS.organization.list
+)
+const organizationUpdate = applicationRegistry.getUseCase(
+	STABLE_USE_CASE_IDS.organization.update
+)
+
 router.get(
 	'/',
 	requestPayloadMiddleware({ params: false, body: false }),
-	validationMiddleware('organizationListUseCaseRules'),
+	validationMiddleware(organizationList),
 	moduleGuard('organizations'),
-	permissionMiddleware('OrganizationListUseCase'),
-	useCaseMiddleware('OrganizationListUseCase')
+	permissionMiddleware(organizationList),
+	useCaseMiddleware(organizationList)
 )
 
 router.post(
 	'/',
 	requestPayloadMiddleware(),
-	validationMiddleware('organizationCreateUseCaseRules'),
+	validationMiddleware(organizationCreate),
 	moduleGuard('organizations'),
-	permissionMiddleware('OrganizationCreateUseCase'),
-	useCaseMiddleware('OrganizationCreateUseCase')
+	permissionMiddleware(organizationCreate),
+	useCaseMiddleware(organizationCreate)
 )
 
 router.get(
 	'/:id',
 	requestPayloadMiddleware({ body: false, query: false }),
-	validationMiddleware('organizationGetUseCaseRules'),
+	validationMiddleware(organizationGet),
 	moduleGuard('organizations'),
-	permissionMiddleware('OrganizationGetUseCase'),
-	useCaseMiddleware('OrganizationGetUseCase')
+	permissionMiddleware(organizationGet),
+	useCaseMiddleware(organizationGet)
 )
 
 router.patch(
 	'/:id',
 	requestPayloadMiddleware(),
-	validationMiddleware('organizationUpdateUseCaseRules'),
+	validationMiddleware(organizationUpdate),
 	moduleGuard('organizations'),
-	permissionMiddleware('OrganizationUpdateUseCase'),
-	useCaseMiddleware('OrganizationUpdateUseCase')
+	permissionMiddleware(organizationUpdate),
+	useCaseMiddleware(organizationUpdate)
 )
 
 export { router as organizationPrivateRoutes }

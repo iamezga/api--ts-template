@@ -1,6 +1,5 @@
 import { vi } from 'vitest'
 // Mock all dependencies before importing the middleware
-vi.mock('@/modules', () => ({ rules: {} }))
 vi.mock('@/services/validationService', () => ({
 	validator: { validate: vi.fn() }
 }))
@@ -15,7 +14,7 @@ vi.mock('@/core/dependencyContainer', () => ({
 }))
 
 import { BadRequestError, UnauthorizedError } from '@/errors'
-import { rules } from '@/modules'
+import { UseCaseDescriptor } from '@/core/registry'
 import { validator } from '@/services/validationService'
 import { JobInterface } from '@/types/job/JobInterface'
 import { NextFunction, Request, Response } from 'express'
@@ -46,10 +45,17 @@ describe('validationMiddleware', () => {
 	let rulesMock: MutableRules
 	let validateMock: ReturnType<typeof vi.fn>
 
+	const getDescriptor = (name = 'testRule'): UseCaseDescriptor =>
+		({
+			id: 'test.test',
+			handler: class {},
+			rules: name === 'missingRule' ? null : (rulesMock[name] ?? null)
+		}) as unknown as UseCaseDescriptor
+
 	beforeEach(() => {
 		vi.clearAllMocks()
 		vi.resetModules()
-		rulesMock = rules as unknown as MutableRules
+		rulesMock = {}
 		validateMock = validator.validate as unknown as ReturnType<typeof vi.fn>
 
 		mockJob = {
@@ -67,7 +73,7 @@ describe('validationMiddleware', () => {
 	})
 
 	it('should error if job is missing', async () => {
-		const middleware = validationMiddleware('someRule' as keyof typeof rules)
+		const middleware = validationMiddleware(getDescriptor())
 		await middleware(
 			mockReq as Request,
 			mockRes as Response,
@@ -82,7 +88,7 @@ describe('validationMiddleware', () => {
 	it('should error if rules for useCaseRuleName are missing', async () => {
 		;(mockRes.locals as ResponseLocalsWithJob).job =
 			mockJob as unknown as JobInterface
-		const middleware = validationMiddleware('missingRule' as keyof typeof rules)
+		const middleware = validationMiddleware(getDescriptor('missingRule'))
 		await middleware(
 			mockReq as Request,
 			mockRes as Response,
@@ -90,7 +96,7 @@ describe('validationMiddleware', () => {
 		)
 		expect(mockNext).toHaveBeenCalledWith(expect.any(Error))
 		expect(mockNext.mock.calls[0][0].message).toContain(
-			'ValidationMiddleware: Validation rules for use case "missingRule" not found.'
+			'ValidationMiddleware: Validation rules for use case "test.test" not found.'
 		)
 	})
 
@@ -100,7 +106,7 @@ describe('validationMiddleware', () => {
 			mockJob as unknown as JobInterface
 		validateMock.mockResolvedValueOnce([{ type: 'error' }])
 
-		const middleware = validationMiddleware('testRule' as keyof typeof rules)
+		const middleware = validationMiddleware(getDescriptor())
 		await middleware(
 			mockReq as Request,
 			mockRes as Response,
@@ -116,7 +122,7 @@ describe('validationMiddleware', () => {
 			mockJob as unknown as JobInterface
 		validateMock.mockResolvedValueOnce([{ type: 'error' }])
 
-		const middleware = validationMiddleware('testRule' as keyof typeof rules)
+		const middleware = validationMiddleware(getDescriptor())
 		await middleware(
 			mockReq as Request,
 			mockRes as Response,
@@ -135,7 +141,7 @@ describe('validationMiddleware', () => {
 			mockJob as unknown as JobInterface
 		validateMock.mockResolvedValueOnce([{ type: 'error' }])
 
-		const middleware = validationMiddleware('testRule' as keyof typeof rules)
+		const middleware = validationMiddleware(getDescriptor())
 		await middleware(
 			mockReq as Request,
 			mockRes as Response,
@@ -156,7 +162,7 @@ describe('validationMiddleware', () => {
 			mockJob as unknown as JobInterface
 		validateMock.mockResolvedValueOnce([{ type: 'error' }])
 
-		const middleware = validationMiddleware('testRule' as keyof typeof rules)
+		const middleware = validationMiddleware(getDescriptor())
 		await middleware(
 			mockReq as Request,
 			mockRes as Response,
@@ -180,7 +186,7 @@ describe('validationMiddleware', () => {
 			mockJob as unknown as JobInterface
 		validateMock.mockResolvedValue([])
 
-		const middleware = validationMiddleware('testRule' as keyof typeof rules)
+		const middleware = validationMiddleware(getDescriptor())
 		await middleware(
 			mockReq as Request,
 			mockRes as Response,
@@ -198,7 +204,7 @@ describe('validationMiddleware', () => {
 			mockJob as unknown as JobInterface
 		validateMock.mockResolvedValueOnce([{}])
 
-		const middleware = validationMiddleware('testRule' as keyof typeof rules)
+		const middleware = validationMiddleware(getDescriptor())
 		await middleware(
 			mockReq as Request,
 			mockRes as Response,
@@ -217,7 +223,7 @@ describe('validationMiddleware', () => {
 			mockJob as unknown as JobInterface
 		validateMock.mockResolvedValueOnce([{}])
 
-		const middleware = validationMiddleware('testRule' as keyof typeof rules)
+		const middleware = validationMiddleware(getDescriptor())
 		await middleware(
 			mockReq as Request,
 			mockRes as Response,
@@ -238,7 +244,7 @@ describe('validationMiddleware', () => {
 			mockJob as unknown as JobInterface
 		validateMock.mockResolvedValueOnce([{}])
 
-		const middleware = validationMiddleware('testRule' as keyof typeof rules)
+		const middleware = validationMiddleware(getDescriptor())
 		await middleware(
 			mockReq as Request,
 			mockRes as Response,
@@ -257,7 +263,7 @@ describe('validationMiddleware', () => {
 			mockJob as unknown as JobInterface
 		validateMock.mockResolvedValue([])
 
-		const middleware = validationMiddleware('testRule' as keyof typeof rules)
+		const middleware = validationMiddleware(getDescriptor())
 		await middleware(
 			mockReq as Request,
 			mockRes as Response,

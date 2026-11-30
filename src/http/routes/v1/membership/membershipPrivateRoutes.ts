@@ -3,44 +3,65 @@ import { moduleGuard } from '@/http/middlewares/moduleGuard'
 import { requestPayloadMiddleware } from '@/http/middlewares/requestPayloadMiddleware'
 import { useCaseMiddleware } from '@/http/middlewares/useCaseMiddleware'
 import { validationMiddleware } from '@/http/middlewares/validationMiddleware'
+import { STABLE_USE_CASE_IDS } from '@/core/registry'
+import { applicationRegistry } from '@/modules/applicationManifest'
 import { Router } from 'express'
 
 const router = Router()
 
+const membershipCreate = applicationRegistry.getUseCase(
+	STABLE_USE_CASE_IDS.membership.create
+)
+const membershipGet = applicationRegistry.getUseCase(
+	STABLE_USE_CASE_IDS.membership.get
+)
+const membershipList = applicationRegistry.getUseCase(
+	STABLE_USE_CASE_IDS.membership.list
+)
+const membershipModuleActivate = applicationRegistry.getUseCase(
+	STABLE_USE_CASE_IDS.membership.activateModule
+)
+const membershipModuleDeactivate = applicationRegistry.getUseCase(
+	STABLE_USE_CASE_IDS.membership.deactivateModule
+)
+const membershipSelect = applicationRegistry.getUseCase(
+	STABLE_USE_CASE_IDS.membership.select
+)
+
 router.get(
 	'/',
 	requestPayloadMiddleware({ params: false, body: false }),
-	validationMiddleware('membershipListUseCaseRules'),
+	validationMiddleware(membershipList),
 	moduleGuard('memberships'),
-	permissionMiddleware('MembershipListUseCase'),
-	useCaseMiddleware('MembershipListUseCase')
+	permissionMiddleware(membershipList),
+	useCaseMiddleware(membershipList)
 )
 
 router.post(
 	'/',
 	requestPayloadMiddleware(),
-	validationMiddleware('membershipCreateUseCaseRules'),
+	validationMiddleware(membershipCreate),
 	moduleGuard('memberships'),
-	permissionMiddleware('MembershipCreateUseCase'),
-	useCaseMiddleware('MembershipCreateUseCase')
+	permissionMiddleware(membershipCreate),
+	useCaseMiddleware(membershipCreate)
 )
 
 router.get(
 	'/:id',
 	requestPayloadMiddleware({ body: false, query: false }),
-	validationMiddleware('membershipGetUseCaseRules'),
+	validationMiddleware(membershipGet),
 	moduleGuard('memberships'),
-	permissionMiddleware('MembershipGetUseCase'),
-	useCaseMiddleware('MembershipGetUseCase')
+	permissionMiddleware(membershipGet),
+	useCaseMiddleware(membershipGet)
 )
 
 router.get(
 	'/select/:id',
 	requestPayloadMiddleware(),
-	validationMiddleware('membershipSelectUseCaseRules'),
+	validationMiddleware(membershipSelect),
 	moduleGuard('memberships'),
-	permissionMiddleware('MembershipSelectUseCase'),
-	useCaseMiddleware('MembershipSelectUseCase')
+	permissionMiddleware(membershipSelect),
+	useCaseMiddleware(membershipSelect)
 )
 
 router.post(
@@ -52,9 +73,9 @@ router.post(
 		next()
 	},
 	moduleGuard('memberships'),
-	permissionMiddleware('MembershipModuleActivateUseCase'),
-	validationMiddleware('membershipModuleActivateUseCaseRules'),
-	useCaseMiddleware('MembershipModuleActivateUseCase')
+	permissionMiddleware(membershipModuleActivate),
+	validationMiddleware(membershipModuleActivate),
+	useCaseMiddleware(membershipModuleActivate)
 )
 
 router.delete(
@@ -66,9 +87,9 @@ router.delete(
 		next()
 	},
 	moduleGuard('memberships'),
-	permissionMiddleware('MembershipModuleDeactivateUseCase'),
-	validationMiddleware('membershipModuleDeactivateUseCaseRules'),
-	useCaseMiddleware('MembershipModuleDeactivateUseCase')
+	permissionMiddleware(membershipModuleDeactivate),
+	validationMiddleware(membershipModuleDeactivate),
+	useCaseMiddleware(membershipModuleDeactivate)
 )
 
 export { router as membershipPrivateRoutes }

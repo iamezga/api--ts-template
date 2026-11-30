@@ -12,8 +12,9 @@ vi.mock('@/core/dependencyContainer', () => ({
 
 vi.mock('@/http/middlewares/useCaseMiddleware', () => ({
 	useCaseMiddleware:
-		(name: string) => (_req: express.Request, res: express.Response) => {
-			res.json({ name, data: res.locals.job.getData() })
+		(descriptor: { id: string }) =>
+		(_req: express.Request, res: express.Response) => {
+			res.json({ name: descriptor.id, data: res.locals.job.getData() })
 		}
 }))
 
@@ -66,29 +67,23 @@ describe('permission private routes', () => {
 	})
 
 	it.each([
-		['GET', '/', 'permission.list', 'PermissionListUseCase', undefined],
+		['GET', '/', 'permission.list', 'permission.list', undefined],
 		[
 			'POST',
 			'/',
 			'permission.create',
-			'PermissionCreateUseCase',
+			'permission.create',
 			{ key: 'example.read', label: 'Read' }
 		],
-		['GET', `/${id}`, 'permission.get', 'PermissionGetUseCase', undefined],
+		['GET', `/${id}`, 'permission.get', 'permission.get', undefined],
 		[
 			'PATCH',
 			`/${id}`,
 			'permission.update',
-			'PermissionUpdateUseCase',
+			'permission.update',
 			{ label: 'Updated' }
 		],
-		[
-			'DELETE',
-			`/${id}`,
-			'permission.delete',
-			'PermissionDeleteUseCase',
-			undefined
-		]
+		['DELETE', `/${id}`, 'permission.delete', 'permission.delete', undefined]
 	])(
 		'%s %s requires its matching permission',
 		async (method, path, permission, name, body) => {

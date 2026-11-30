@@ -3,53 +3,67 @@ import { moduleGuard } from '@/http/middlewares/moduleGuard'
 import { requestPayloadMiddleware } from '@/http/middlewares/requestPayloadMiddleware'
 import { useCaseMiddleware } from '@/http/middlewares/useCaseMiddleware'
 import { validationMiddleware } from '@/http/middlewares/validationMiddleware'
+import { STABLE_USE_CASE_IDS } from '@/core/registry'
+import { applicationRegistry } from '@/modules/applicationManifest'
 import { Router } from 'express'
 
 const router = Router()
 
+const userCreate = applicationRegistry.getUseCase(
+	STABLE_USE_CASE_IDS.user.create
+)
+const userDelete = applicationRegistry.getUseCase(
+	STABLE_USE_CASE_IDS.user.delete
+)
+const userGet = applicationRegistry.getUseCase(STABLE_USE_CASE_IDS.user.get)
+const userList = applicationRegistry.getUseCase(STABLE_USE_CASE_IDS.user.list)
+const userUpdate = applicationRegistry.getUseCase(
+	STABLE_USE_CASE_IDS.user.update
+)
+
 router.get(
 	'/',
 	requestPayloadMiddleware({ params: false, body: false }),
-	validationMiddleware('userListUseCaseRules'),
+	validationMiddleware(userList),
 	moduleGuard('users'),
-	permissionMiddleware('UserListUseCase'),
-	useCaseMiddleware('UserListUseCase')
+	permissionMiddleware(userList),
+	useCaseMiddleware(userList)
 )
 
 router.post(
 	'/',
 	requestPayloadMiddleware(),
-	validationMiddleware('userCreateUseCaseRules'),
+	validationMiddleware(userCreate),
 	moduleGuard('users'),
-	permissionMiddleware('UserCreateUseCase'),
-	useCaseMiddleware('UserCreateUseCase')
+	permissionMiddleware(userCreate),
+	useCaseMiddleware(userCreate)
 )
 
 router.get(
 	'/:id',
 	requestPayloadMiddleware({ body: false, query: false }),
-	validationMiddleware('userGetUseCaseRules'),
+	validationMiddleware(userGet),
 	moduleGuard('users'),
-	permissionMiddleware('UserGetUseCase'),
-	useCaseMiddleware('UserGetUseCase')
+	permissionMiddleware(userGet),
+	useCaseMiddleware(userGet)
 )
 
 router.patch(
 	'/:id',
 	requestPayloadMiddleware(),
-	validationMiddleware('userUpdateUseCaseRules'),
+	validationMiddleware(userUpdate),
 	moduleGuard('users'),
-	permissionMiddleware('UserUpdateUseCase'),
-	useCaseMiddleware('UserUpdateUseCase')
+	permissionMiddleware(userUpdate),
+	useCaseMiddleware(userUpdate)
 )
 
 router.delete(
 	'/:id',
 	requestPayloadMiddleware({ body: false, query: false }),
-	validationMiddleware('userDeleteUseCaseRules'),
+	validationMiddleware(userDelete),
 	moduleGuard('users'),
-	permissionMiddleware('UserDeleteUseCase'),
-	useCaseMiddleware('UserDeleteUseCase')
+	permissionMiddleware(userDelete),
+	useCaseMiddleware(userDelete)
 )
 
 export { router as userPrivateRoutes }

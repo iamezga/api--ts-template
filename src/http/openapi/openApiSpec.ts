@@ -1,4 +1,5 @@
-import { RuleKeys, rules } from '@/modules'
+import { StableUseCaseId } from '@/core/registry'
+import { applicationRegistry } from '@/modules/applicationManifest'
 import { config } from '@/services/config'
 import { ValidationSchema } from 'fastest-validator'
 import {
@@ -13,7 +14,7 @@ import {
  * and consumed by the Scalar API reference at `/docs`.
  *
  * Request/response payload schemas are NOT duplicated here: each operation
- * references a `*UseCaseRules` entry by name and the `data` validation schema
+ * references a stable use-case ID and the descriptor's `data` validation schema
  * is converted to JSON Schema at runtime via `fastestValidatorToOpenApi`.
  * When a use case rule changes, the documentation updates automatically.
  */
@@ -27,8 +28,8 @@ interface ApiOperation {
 	summary: string
 	description?: string
 	tags: string[]
-	/** Name of the `*UseCaseRules` export used to infer the payload schema. */
-	rulesName?: RuleKeys
+	/** Stable semantic use-case ID used to infer the payload schema. */
+	useCaseId: StableUseCaseId
 	/** Whether the endpoint requires a Bearer JWT (private routes). */
 	authenticated?: boolean
 	/** Set to 'none' for non-GET endpoints that don't read a JSON body. */
@@ -44,7 +45,7 @@ const OPERATIONS: ApiOperation[] = [
 		description:
 			'Authenticates a user by email and password, creates a session and returns a JWT token.',
 		tags: ['Auth'],
-		rulesName: 'authLoginUseCaseRules'
+		useCaseId: 'auth.login'
 	},
 	{
 		method: 'post',
@@ -52,7 +53,7 @@ const OPERATIONS: ApiOperation[] = [
 		summary: 'Sign up',
 		description: 'Registers a new user account.',
 		tags: ['Auth'],
-		rulesName: 'authSignupUseCaseRules'
+		useCaseId: 'auth.signup'
 	},
 	{
 		method: 'post',
@@ -60,7 +61,7 @@ const OPERATIONS: ApiOperation[] = [
 		summary: 'Verify email',
 		description: 'Verifies a user email address using a verification token.',
 		tags: ['Auth'],
-		rulesName: 'authVerifyEmailUseCaseRules'
+		useCaseId: 'auth.verify.email'
 	},
 	{
 		method: 'post',
@@ -68,7 +69,7 @@ const OPERATIONS: ApiOperation[] = [
 		summary: 'Request password recovery',
 		description: 'Sends a password recovery token to the user email.',
 		tags: ['Auth'],
-		rulesName: 'authPasswordRecoveryRequestUseCaseRules'
+		useCaseId: 'auth.password.recovery.request'
 	},
 	{
 		method: 'post',
@@ -76,7 +77,7 @@ const OPERATIONS: ApiOperation[] = [
 		summary: 'Verify password recovery token',
 		description: 'Validates a password recovery token.',
 		tags: ['Auth'],
-		rulesName: 'authPasswordRecoveryVerifyUseCaseRules'
+		useCaseId: 'auth.password.recovery.verify'
 	},
 	{
 		method: 'post',
@@ -84,7 +85,7 @@ const OPERATIONS: ApiOperation[] = [
 		summary: 'Reset password',
 		description: 'Resets the user password using a recovery token.',
 		tags: ['Auth'],
-		rulesName: 'authPasswordResetUseCaseRules'
+		useCaseId: 'auth.password.reset'
 	},
 
 	// Auth (private)
@@ -95,7 +96,7 @@ const OPERATIONS: ApiOperation[] = [
 		description:
 			'Returns the authenticated user profile and active membership.',
 		tags: ['Auth'],
-		rulesName: 'authMeUseCaseRules',
+		useCaseId: 'auth.me',
 		authenticated: true
 	},
 	{
@@ -104,7 +105,7 @@ const OPERATIONS: ApiOperation[] = [
 		summary: 'Logout',
 		description: 'Invalidates the current session.',
 		tags: ['Auth'],
-		rulesName: 'authLogoutUseCaseRules',
+		useCaseId: 'auth.logout',
 		authenticated: true,
 		requestBody: 'none'
 	},
@@ -116,7 +117,7 @@ const OPERATIONS: ApiOperation[] = [
 		summary: 'List users',
 		description: 'Returns a paginated list of users.',
 		tags: ['Users'],
-		rulesName: 'userListUseCaseRules',
+		useCaseId: 'user.list',
 		authenticated: true
 	},
 	{
@@ -125,7 +126,7 @@ const OPERATIONS: ApiOperation[] = [
 		summary: 'Create user',
 		description: 'Creates a new user.',
 		tags: ['Users'],
-		rulesName: 'userCreateUseCaseRules',
+		useCaseId: 'user.create',
 		authenticated: true
 	},
 	{
@@ -134,7 +135,7 @@ const OPERATIONS: ApiOperation[] = [
 		summary: 'Get user',
 		description: 'Returns a user by ID.',
 		tags: ['Users'],
-		rulesName: 'userGetUseCaseRules',
+		useCaseId: 'user.get',
 		authenticated: true
 	},
 	{
@@ -143,7 +144,7 @@ const OPERATIONS: ApiOperation[] = [
 		summary: 'Update user',
 		description: 'Updates a user by ID.',
 		tags: ['Users'],
-		rulesName: 'userUpdateUseCaseRules',
+		useCaseId: 'user.update',
 		authenticated: true
 	},
 	{
@@ -152,7 +153,7 @@ const OPERATIONS: ApiOperation[] = [
 		summary: 'Delete user',
 		description: 'Deletes a user by ID.',
 		tags: ['Users'],
-		rulesName: 'userDeleteUseCaseRules',
+		useCaseId: 'user.delete',
 		authenticated: true,
 		requestBody: 'none'
 	},
@@ -164,7 +165,7 @@ const OPERATIONS: ApiOperation[] = [
 		summary: 'List memberships',
 		description: 'Returns a paginated list of memberships.',
 		tags: ['Memberships'],
-		rulesName: 'membershipListUseCaseRules',
+		useCaseId: 'membership.list',
 		authenticated: true
 	},
 	{
@@ -173,7 +174,7 @@ const OPERATIONS: ApiOperation[] = [
 		summary: 'Create membership',
 		description: 'Connects a user to an organization with a specific role.',
 		tags: ['Memberships'],
-		rulesName: 'membershipCreateUseCaseRules',
+		useCaseId: 'membership.create',
 		authenticated: true
 	},
 	{
@@ -182,7 +183,7 @@ const OPERATIONS: ApiOperation[] = [
 		summary: 'Get membership',
 		description: 'Returns a membership by ID.',
 		tags: ['Memberships'],
-		rulesName: 'membershipGetUseCaseRules',
+		useCaseId: 'membership.get',
 		authenticated: true
 	},
 	{
@@ -191,7 +192,7 @@ const OPERATIONS: ApiOperation[] = [
 		summary: 'Select membership',
 		description: 'Sets the active membership for the current session.',
 		tags: ['Memberships'],
-		rulesName: 'membershipSelectUseCaseRules',
+		useCaseId: 'membership.select',
 		authenticated: true
 	},
 	{
@@ -200,7 +201,7 @@ const OPERATIONS: ApiOperation[] = [
 		summary: 'Activate membership module',
 		description: 'Enables a module for a membership.',
 		tags: ['Memberships'],
-		rulesName: 'membershipModuleActivateUseCaseRules',
+		useCaseId: 'membership.module.activate',
 		authenticated: true
 	},
 	{
@@ -209,7 +210,7 @@ const OPERATIONS: ApiOperation[] = [
 		summary: 'Deactivate membership module',
 		description: 'Disables a module for a membership.',
 		tags: ['Memberships'],
-		rulesName: 'membershipModuleDeactivateUseCaseRules',
+		useCaseId: 'membership.module.deactivate',
 		authenticated: true,
 		requestBody: 'none'
 	},
@@ -221,7 +222,7 @@ const OPERATIONS: ApiOperation[] = [
 		summary: 'List modules',
 		description: 'Returns a paginated list of modules.',
 		tags: ['Modules'],
-		rulesName: 'moduleListUseCaseRules',
+		useCaseId: 'module.list',
 		authenticated: true
 	},
 	{
@@ -230,7 +231,7 @@ const OPERATIONS: ApiOperation[] = [
 		summary: 'Get module',
 		description: 'Returns a module by ID.',
 		tags: ['Modules'],
-		rulesName: 'moduleGetUseCaseRules',
+		useCaseId: 'module.get',
 		authenticated: true
 	},
 
@@ -241,7 +242,7 @@ const OPERATIONS: ApiOperation[] = [
 		summary: 'List organizations',
 		description: 'Returns a paginated list of organizations.',
 		tags: ['Organizations'],
-		rulesName: 'organizationListUseCaseRules',
+		useCaseId: 'organization.list',
 		authenticated: true
 	},
 	{
@@ -250,7 +251,7 @@ const OPERATIONS: ApiOperation[] = [
 		summary: 'Create organization',
 		description: 'Creates a new organization.',
 		tags: ['Organizations'],
-		rulesName: 'organizationCreateUseCaseRules',
+		useCaseId: 'organization.create',
 		authenticated: true
 	},
 	{
@@ -259,7 +260,7 @@ const OPERATIONS: ApiOperation[] = [
 		summary: 'Get organization',
 		description: 'Returns an organization by ID.',
 		tags: ['Organizations'],
-		rulesName: 'organizationGetUseCaseRules',
+		useCaseId: 'organization.get',
 		authenticated: true
 	},
 	{
@@ -268,7 +269,7 @@ const OPERATIONS: ApiOperation[] = [
 		summary: 'Update organization',
 		description: 'Updates an organization by ID.',
 		tags: ['Organizations'],
-		rulesName: 'organizationUpdateUseCaseRules',
+		useCaseId: 'organization.update',
 		authenticated: true
 	},
 
@@ -279,7 +280,7 @@ const OPERATIONS: ApiOperation[] = [
 		summary: 'List roles',
 		description: 'Returns a paginated list of roles.',
 		tags: ['Roles'],
-		rulesName: 'roleListUseCaseRules',
+		useCaseId: 'role.list',
 		authenticated: true
 	},
 	{
@@ -288,7 +289,7 @@ const OPERATIONS: ApiOperation[] = [
 		summary: 'Create role',
 		description: 'Creates a new role within an organization.',
 		tags: ['Roles'],
-		rulesName: 'roleCreateUseCaseRules',
+		useCaseId: 'role.create',
 		authenticated: true
 	},
 	{
@@ -297,7 +298,7 @@ const OPERATIONS: ApiOperation[] = [
 		summary: 'Get role',
 		description: 'Returns a role by ID.',
 		tags: ['Roles'],
-		rulesName: 'roleGetUseCaseRules',
+		useCaseId: 'role.get',
 		authenticated: true
 	},
 	{
@@ -306,7 +307,7 @@ const OPERATIONS: ApiOperation[] = [
 		summary: 'Update role',
 		description: 'Updates a role by ID.',
 		tags: ['Roles'],
-		rulesName: 'roleUpdateUseCaseRules',
+		useCaseId: 'role.update',
 		authenticated: true
 	},
 
@@ -316,7 +317,7 @@ const OPERATIONS: ApiOperation[] = [
 		path: '/private/permission',
 		summary: 'List permissions',
 		tags: ['Permissions'],
-		rulesName: 'permissionListUseCaseRules',
+		useCaseId: 'permission.list',
 		authenticated: true
 	},
 	{
@@ -324,7 +325,7 @@ const OPERATIONS: ApiOperation[] = [
 		path: '/private/permission',
 		summary: 'Create permission',
 		tags: ['Permissions'],
-		rulesName: 'permissionCreateUseCaseRules',
+		useCaseId: 'permission.create',
 		authenticated: true
 	},
 	{
@@ -332,7 +333,7 @@ const OPERATIONS: ApiOperation[] = [
 		path: '/private/permission/:id',
 		summary: 'Get permission',
 		tags: ['Permissions'],
-		rulesName: 'permissionGetUseCaseRules',
+		useCaseId: 'permission.get',
 		authenticated: true
 	},
 	{
@@ -340,7 +341,7 @@ const OPERATIONS: ApiOperation[] = [
 		path: '/private/permission/:id',
 		summary: 'Update permission',
 		tags: ['Permissions'],
-		rulesName: 'permissionUpdateUseCaseRules',
+		useCaseId: 'permission.update',
 		authenticated: true
 	},
 	{
@@ -348,7 +349,7 @@ const OPERATIONS: ApiOperation[] = [
 		path: '/private/permission/:id',
 		summary: 'Delete permission',
 		tags: ['Permissions'],
-		rulesName: 'permissionDeleteUseCaseRules',
+		useCaseId: 'permission.delete',
 		authenticated: true,
 		requestBody: 'none'
 	},
@@ -360,7 +361,7 @@ const OPERATIONS: ApiOperation[] = [
 		summary: 'List audit events',
 		description: 'Returns a filtered, paginated list of audit events.',
 		tags: ['Audit'],
-		rulesName: 'auditListUseCaseRules',
+		useCaseId: 'audit.list',
 		authenticated: true
 	},
 	{
@@ -369,7 +370,7 @@ const OPERATIONS: ApiOperation[] = [
 		summary: 'Get audit event',
 		description: 'Returns an audit event by ID.',
 		tags: ['Audit'],
-		rulesName: 'auditGetUseCaseRules',
+		useCaseId: 'audit.get',
 		authenticated: true
 	}
 ]
@@ -443,9 +444,8 @@ const pickDataFields = (
 
 const buildOperation = (operation: ApiOperation): Record<string, unknown> => {
 	const pathParams = extractPathParams(operation.path)
-	const dataSchema = operation.rulesName
-		? rules[operation.rulesName]?.data
-		: undefined
+	const descriptor = applicationRegistry.getUseCase(operation.useCaseId)
+	const dataSchema = descriptor.rules?.data
 
 	const parameters: Record<string, unknown>[] = pathParams.map(name => {
 		const rule = dataSchema?.[name]

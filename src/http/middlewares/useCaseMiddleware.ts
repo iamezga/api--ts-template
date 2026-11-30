@@ -1,7 +1,7 @@
 import { getContainer } from '@/core/dependencyContainer'
 import { useCaseFactory } from '@/core/useCaseFactory'
+import { UseCaseDescriptor } from '@/core/registry'
 import { AppError, HttpStatusCode } from '@/errors'
-import { UseCaseKeys } from '@/modules' // Objeto que contiene las clases de los casos de uso
 import { NextFunction, Request, RequestHandler, Response } from 'express'
 
 /**
@@ -13,10 +13,12 @@ import { NextFunction, Request, RequestHandler, Response } from 'express'
  * This middleware is a core part of the request processing pipeline, bridging the HTTP
  * layer with the application's business logic.
  *
- * @param {UseCaseKeys} useCaseName - The name of the use case to execute (e.g., 'UserCreateUseCase').
+ * @param {UseCaseDescriptor} descriptor - The resolved use-case descriptor.
  * @returns {RequestHandler} An Express middleware function.
  */
-export const useCaseMiddleware = (useCaseName: UseCaseKeys): RequestHandler => {
+export const useCaseMiddleware = (
+	descriptor: UseCaseDescriptor
+): RequestHandler => {
 	return async (_req: Request, res: Response, next: NextFunction) => {
 		try {
 			const { job } = res.locals
@@ -30,14 +32,14 @@ export const useCaseMiddleware = (useCaseName: UseCaseKeys): RequestHandler => {
 				)
 			}
 
-			const useCase = useCaseFactory(useCaseName)
+			const useCase = useCaseFactory(descriptor.id)
 			const useCaseResponse = await useCase.run(job)
 
 			await getContainer().services.auditService.record(
-				`endpoint.${String(useCaseName)}.success`,
+				`endpoint.${descriptor.id}.success`,
 				job,
 				'useCase',
-				String(useCaseName),
+				descriptor.id,
 				{
 					method: job.getMeta()?.method,
 					url: job.getMeta()?.url,

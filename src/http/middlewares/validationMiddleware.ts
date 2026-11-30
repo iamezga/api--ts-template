@@ -1,11 +1,11 @@
 import { getContainer } from '@/core/dependencyContainer'
+import { UseCaseDescriptor } from '@/core/registry'
 import {
 	AppError,
 	BadRequestError,
 	HttpStatusCode,
 	UnauthorizedError
 } from '@/errors'
-import { rules } from '@/modules'
 import { validator } from '@/services/validationService'
 import { NextFunction, Request, Response } from 'express'
 
@@ -13,7 +13,7 @@ import { NextFunction, Request, Response } from 'express'
  * Middleware responsible for validating the Job's data, user, and other properties.
  * It takes the name of the use case rule as an argument to fetch the correct rules.
  */
-export const validationMiddleware = (useCaseRuleName: keyof typeof rules) => {
+export const validationMiddleware = (descriptor: UseCaseDescriptor) => {
 	return async (_req: Request, res: Response, next: NextFunction) => {
 		try {
 			const { job } = res.locals
@@ -31,10 +31,10 @@ export const validationMiddleware = (useCaseRuleName: keyof typeof rules) => {
 			}
 
 			// Get rules by use case rule name
-			const useCaseRules = rules[useCaseRuleName]
+			const useCaseRules = descriptor.rules
 			if (!useCaseRules) {
 				throw new AppError(
-					`ValidationMiddleware: Validation rules for use case "${useCaseRuleName}" not found.`,
+					`ValidationMiddleware: Validation rules for use case "${descriptor.id}" not found.`,
 					HttpStatusCode.INTERNAL_SERVER_ERROR
 				)
 			}
