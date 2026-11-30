@@ -252,21 +252,27 @@ export class MembershipRepository implements MembershipRepositoryInterface {
 			<Record<string, Permission>>{}
 		)
 
-		const membershipPermissions = member.permissions.reduce(
+		const resolvedPermissions = member.permissions.reduce(
 			(acc, curr) => {
+				const key = curr.permission.key
+
+				if (curr.disabled) {
+					delete acc[key]
+					return acc
+				}
+
 				if (!curr.permission.active || curr.permission.deletedAt) return acc
+
 				const permission = this.container.utils.deepMerge(curr.permission, {
 					config: curr.config
 				}) as unknown as Permission
-				return (acc = { ...acc, [curr.permission.key]: permission })
-			},
 
-			<Record<string, Permission>>{}
+				acc[key] = permission
+				return acc
+			},
+			{ ...rolePermissions }
 		)
 
-		return this.container.utils.deepMerge(
-			rolePermissions,
-			membershipPermissions
-		) as Record<string, Permission>
+		return resolvedPermissions
 	}
 }
