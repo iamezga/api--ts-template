@@ -1,8 +1,4 @@
-import {
-	isStableUseCaseId,
-	ModuleManifest,
-	UseCaseDescriptor
-} from './contracts'
+import { ModuleManifest, UseCaseDescriptor } from './contracts'
 import { StableUseCaseId } from './stableIds'
 
 export interface ApplicationRegistry {
@@ -10,7 +6,12 @@ export interface ApplicationRegistry {
 	getRules(id: StableUseCaseId): ModuleManifest['useCases'][number]['rules']
 	getPermission(id: StableUseCaseId): string | undefined
 	getRepository(key: string): unknown
-	resolve(identifier: string): UseCaseDescriptor
+	getWiringReport(): {
+		moduleCount: number
+		useCaseCount: number
+		repositoryBindingCount: number
+		repositoryCount: number
+	}
 }
 
 export function createApplicationRegistry(
@@ -20,15 +21,12 @@ export function createApplicationRegistry(
 		StableUseCaseId,
 		ModuleManifest['useCases'][number]
 	>()
-	const aliases = new Map<string, StableUseCaseId>()
 	const repositories = new Map<string, unknown>()
+	let repositoryBindingCount = 0
 
 	for (const module of modules) {
 		for (const descriptor of module.useCases) {
 			useCases.set(descriptor.id, descriptor)
-			for (const alias of descriptor.aliases ?? []) {
-				aliases.set(alias, descriptor.id)
-			}
 		}
 		for (const binding of module.repositories) {
 			if (
@@ -38,6 +36,7 @@ export function createApplicationRegistry(
 				typeof binding.key === 'string'
 			) {
 				repositories.set(binding.key, binding)
+				repositoryBindingCount++
 			}
 		}
 	}
@@ -63,15 +62,13 @@ export function createApplicationRegistry(
 			}
 			return binding
 		},
-		resolve(identifier) {
-			if (isStableUseCaseId(identifier) && useCases.has(identifier)) {
-				return this.getUseCase(identifier)
+		getWiringReport() {
+			return {
+				moduleCount: modules.length,
+				useCaseCount: useCases.size,
+				repositoryBindingCount,
+				repositoryCount: repositories.size
 			}
-			const id = aliases.get(identifier)
-			if (!id) {
-				throw new Error(`Use-case identifier "${identifier}" is not registered`)
-			}
-			return this.getUseCase(id)
 		}
 	}
 }

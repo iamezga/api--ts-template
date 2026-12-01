@@ -18,12 +18,15 @@ Before writing code, read `docs/domain-map.md` (if it exists) to check which rep
 
 2. **Create the structure in `src/modules/{domain}/useCases/{action}/`:**
    - `{Domain}{Action}JobInterface.ts`: Extends `JobInterface` by strictly typing `data` (and `user` if private).
-   - `{domain}{Action}UseCaseRules.ts`: Exports the rules from `fastest-validator` (name must end in `Rules`).
-   - `{Domain}{Action}UseCase.ts`: Extends `UseCase<{Domain}{Action}JobInterface>` (name must end in `UseCase`). Orchestrate repositories via `this.container.repositoryManager.get(...)` and dispatch background jobs if applicable. **If the use case operates on a resource owned by an organization (i.e., it receives an `organizationId` that scopes a write or mutation), call `assertTenantScope(job, organizationId)` from `@/lib/assertTenantScope` as the first statement in `run()`, before any repository access.** For read use cases with an optional `organizationId` filter, derive the effective value from `job.getUser().membership?.organization.id` for TENANT users (see `AuditListUseCase` as the reference implementation).
+   - `{domain}{Action}UseCaseRules.ts`: Exports the rules from `fastest-validator`.
+   - `{Domain}{Action}UseCase.ts`: Extends `UseCase<{Domain}{Action}JobInterface>`. Orchestrate repositories via `this.container.repositoryManager.get(...)` and dispatch background jobs if applicable. **If the use case operates on a resource owned by an organization (i.e., it receives an `organizationId` that scopes a write or mutation), call `assertTenantScope(job, organizationId)` from `@/lib/assertTenantScope` as the first statement in `run()`, before any repository access.** For read use cases with an optional `organizationId` filter, derive the effective value from `job.getUser().membership?.organization.id` for TENANT users (see `AuditListUseCase` as the reference implementation).
    - `index.ts`: Export the three previous pieces.
 
 3. **Register exports:**
-   - Export the new use case and its rules in `src/modules/index.ts` so that auto-discovery detects them.
+   - Add a stable ID to `STABLE_USE_CASE_IDS`.
+   - Register the handler, rules and optional permission metadata with `defineUseCaseDescriptor()` in `src/modules/{domain}/{domain}.manifest.ts`.
+   - Add the domain manifest to `src/modules/applicationManifest.ts`.
+   - Register new repositories only through explicit `{ key, provider, create }` bindings in the domain manifest.
    - If it is an HTTP endpoint, add the route to the corresponding routes file, respecting the order of the project's middlewares.
 
 4.**Update documentation and verify:**

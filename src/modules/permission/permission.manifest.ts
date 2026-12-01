@@ -25,7 +25,6 @@ export const permissionManifest = defineModule({
 			handler: PermissionCreateUseCase,
 			rules: permissionCreateUseCaseRules,
 			permission: 'permission.create',
-			aliases: ['PermissionCreateUseCase'],
 			moduleKey: 'permission',
 			tenantScoped: true
 		}),
@@ -34,7 +33,6 @@ export const permissionManifest = defineModule({
 			handler: PermissionDeleteUseCase,
 			rules: permissionDeleteUseCaseRules,
 			permission: 'permission.delete',
-			aliases: ['PermissionDeleteUseCase'],
 			moduleKey: 'permission',
 			tenantScoped: true
 		}),
@@ -43,7 +41,6 @@ export const permissionManifest = defineModule({
 			handler: PermissionGetUseCase,
 			rules: permissionGetUseCaseRules,
 			permission: 'permission.get',
-			aliases: ['PermissionGetUseCase'],
 			moduleKey: 'permission',
 			tenantScoped: true
 		}),
@@ -52,7 +49,6 @@ export const permissionManifest = defineModule({
 			handler: PermissionListUseCase,
 			rules: permissionListUseCaseRules,
 			permission: 'permission.list',
-			aliases: ['PermissionListUseCase'],
 			moduleKey: 'permission',
 			tenantScoped: true
 		}),
@@ -61,7 +57,6 @@ export const permissionManifest = defineModule({
 			handler: PermissionUpdateUseCase,
 			rules: permissionUpdateUseCaseRules,
 			permission: 'permission.update',
-			aliases: ['PermissionUpdateUseCase'],
 			moduleKey: 'permission',
 			tenantScoped: true
 		})

@@ -6,34 +6,6 @@ import { JobInterface } from '../types/job/JobInterface'
 import { UseCaseInterface } from '../types/useCase/UseCaseInterface'
 import { UseCaseResponseInterface } from '../types/useCase/UseCaseResponseInterface'
 
-// --- MOCK useCases ---
-vi.mock('@/modules', () => {
-	class FakeUseCase implements UseCaseInterface {
-		permission?: string | undefined
-		container: DependencyContainer
-		options?: Record<string, unknown>
-		constructor(
-			container: DependencyContainer,
-			options?: Record<string, unknown>
-		) {
-			this.container = container
-			this.options = options
-		}
-
-		async run(_job: JobInterface): Promise<UseCaseResponseInterface> {
-			return { data: {} }
-		}
-	}
-	return {
-		useCases: {
-			FAKE_USECASE: FakeUseCase
-		},
-		UseCaseKeys: {
-			FAKE_USECASE: 'FAKE_USECASE'
-		}
-	}
-})
-
 vi.mock('@/modules/applicationManifest', () => {
 	class FakeUseCase implements UseCaseInterface {
 		permission?: string | undefined

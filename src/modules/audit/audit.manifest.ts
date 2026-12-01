@@ -20,7 +20,6 @@ export const auditManifest = defineModule({
 			handler: AuditGetUseCase,
 			rules: auditGetUseCaseRules,
 			permission: 'audit.get',
-			aliases: ['AuditGetUseCase'],
 			moduleKey: 'audit',
 			tenantScoped: true
 		}),
@@ -29,7 +28,6 @@ export const auditManifest = defineModule({
 			handler: AuditListUseCase,
 			rules: auditListUseCaseRules,
 			permission: 'audit.list',
-			aliases: ['AuditListUseCase'],
 			moduleKey: 'audit',
 			tenantScoped: true
 		})

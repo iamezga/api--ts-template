@@ -17,12 +17,6 @@ export interface UseCaseJobPayload {
 	}
 }
 
-export interface LegacyUseCaseJobPayload {
-	jobType: 'useCase'
-	useCaseName: string
-	jobData: UseCaseJobPayload['jobData']
-}
-
 /**
  * Defines the payload structure for a job that executes a self-contained JobScript.
  */
@@ -36,5 +30,4 @@ export interface JobScriptJobPayload {
 /**
  * A union type representing all possible job payload structures that the worker can process.
  */
-export type AnyJobPayload =
-	UseCaseJobPayload | LegacyUseCaseJobPayload | JobScriptJobPayload
+export type AnyJobPayload = UseCaseJobPayload | JobScriptJobPayload

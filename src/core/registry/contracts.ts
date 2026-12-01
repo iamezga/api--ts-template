@@ -5,7 +5,6 @@ import {
 } from '@/infrastructure/databaseManager'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { JobInterface } from '@/types/job/JobInterface'
-import { UseCaseResponseInterface } from '@/types/useCase/UseCaseResponseInterface'
 import { UseCasePermissionValidationData } from '@/types/useCase/UseCasePermissionValidationData'
 import { UseCaseRules } from '@/types/useCase/UseCaseRulesInterface'
 import { StableRepositoryId, StableUseCaseId } from './stableIds'
@@ -16,7 +15,7 @@ export type UseCaseConstructor = {
 		options?: Record<string, unknown>
 	): {
 		readonly permission?: string
-		run(job: never): Promise<UseCaseResponseInterface<unknown, unknown>>
+		run(job: never): Promise<unknown>
 	}
 	readonly permission?: string
 	readonly getPermissionValidationData?: (
@@ -32,7 +31,6 @@ export interface UseCaseDescriptor<
 	readonly handler: UseCaseConstructor
 	readonly rules: UseCaseRules | null
 	readonly permission?: string
-	readonly aliases?: readonly string[]
 	readonly moduleKey?: string
 	readonly tenantScoped?: boolean
 }
@@ -91,7 +89,6 @@ function validateUseCases(
 	moduleKey: string
 ): void {
 	const ids = new Set<string>()
-	const aliases = new Set<string>()
 
 	for (const descriptor of useCases) {
 		if (!isStableUseCaseId(descriptor.id)) {
@@ -134,24 +131,6 @@ function validateUseCases(
 			throw new RegistryValidationError(
 				`Use-case "${descriptor.id}" is public in the manifest but handler declares permission="${declaredPermission}"`
 			)
-		}
-
-		for (const alias of descriptor.aliases ?? []) {
-			if (
-				typeof alias !== 'string' ||
-				alias.trim().length === 0 ||
-				alias === descriptor.id
-			) {
-				throw new RegistryValidationError(
-					`Invalid alias "${String(alias)}" for use-case "${descriptor.id}"`
-				)
-			}
-			if (aliases.has(alias)) {
-				throw new RegistryValidationError(
-					`Duplicate use-case alias "${alias}" in module "${moduleKey}"`
-				)
-			}
-			aliases.add(alias)
 		}
 	}
 }
@@ -248,7 +227,6 @@ export function defineApplication<
 	const Modules extends readonly ModuleManifest[]
 >(application: { readonly modules: Modules }): ApplicationManifest<Modules> {
 	const useCaseIds = new Set<string>()
-	const useCaseAliases = new Map<string, string>()
 	const repositoryModules = new Map<string, string>()
 
 	for (const module of application.modules) {
@@ -261,16 +239,6 @@ export function defineApplication<
 				)
 			}
 			useCaseIds.add(descriptor.id)
-
-			for (const alias of descriptor.aliases ?? []) {
-				const target = useCaseAliases.get(alias)
-				if (target && target !== descriptor.id) {
-					throw new RegistryValidationError(
-						`Alias "${alias}" points to both "${target}" and "${descriptor.id}"`
-					)
-				}
-				useCaseAliases.set(alias, descriptor.id)
-			}
 		}
 
 		for (const binding of module.repositories) {

@@ -1,7 +1,7 @@
 import { getContainer } from '@/core/dependencyContainer'
 import { jobScriptFactory } from '@/core/jobScriptFactory'
 import { useCaseFactory } from '@/core/useCaseFactory'
-import { resolveWorkerUseCase } from '@/core/workerUseCaseAdapter'
+import { applicationRegistry } from '@/modules/applicationManifest'
 import { infrastructureManager } from '@/infrastructure'
 import { QUEUE_NAMES, QueueName } from '@/infrastructure/providers/Bullmq'
 import { Job as AppJob } from '@/lib/Job'
@@ -78,7 +78,15 @@ async function main() {
 
 				switch (jobType) {
 					case 'useCase': {
-						const descriptor = resolveWorkerUseCase(jobPayload, logger)
+						let descriptor
+						try {
+							descriptor = applicationRegistry.getUseCase(jobPayload.useCaseId)
+						} catch {
+							throw new AppError(
+								`Unknown use-case identifier: "${jobPayload.useCaseId}"`,
+								500
+							)
+						}
 						const useCaseId = descriptor.id
 						const { jobData } = jobPayload
 						try {

@@ -2,6 +2,7 @@ import { config } from '@/services/config'
 import logger from '@/services/logger'
 import { validateConfig } from './core/configValidator'
 import { validateUseCases } from './core/useCaseValidator'
+import { applicationRegistry } from './modules/applicationManifest'
 import { app } from './http/app'
 import { infrastructureManager } from './infrastructure'
 
@@ -15,6 +16,10 @@ const shutdown = async (signal: string) => {
 	try {
 		// Validate implementation of private use cases before starting the application
 		validateUseCases()
+		logger.info(
+			applicationRegistry.getWiringReport(),
+			'Application registry wiring validated'
+		)
 		// Validate configuration before starting the application
 		validateConfig()
 		// Connect and initialize all services

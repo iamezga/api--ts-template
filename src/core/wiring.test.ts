@@ -1,11 +1,10 @@
 /**
  * Wiring integration tests
  *
- * Guards against silent discovery breaks caused by renaming a repository's
- * `static name` or a use case's export name without updating the wiring.
+ * Guards the explicit application manifest and stable semantic IDs.
  */
-import { useCases } from '@/modules'
 import { applicationManifest } from '@/modules/applicationManifest'
+import { applicationRegistry } from '@/modules/applicationManifest'
 import { UseCaseDescriptor } from '@/core/registry'
 
 describe('Repository wiring (R-DISC-01)', () => {
@@ -42,12 +41,6 @@ describe('Repository wiring (R-DISC-01)', () => {
 })
 
 describe('Use case wiring (R-DISC-01)', () => {
-	it('all discovered use cases are constructor functions', () => {
-		for (const [key, Ctor] of Object.entries(useCases)) {
-			expect(typeof Ctor, `"${key}" is not a function`).toBe('function')
-		}
-	})
-
 	it('every manifest use case is registered once by stable ID', () => {
 		const descriptors = applicationManifest.modules.flatMap(module => [
 			...module.useCases
@@ -58,10 +51,18 @@ describe('Use case wiring (R-DISC-01)', () => {
 		expect(ids).toHaveLength(39)
 
 		for (const descriptor of descriptors) {
-			expect(useCases[descriptor.id]).toBe(descriptor.handler)
-			for (const alias of descriptor.aliases ?? []) {
-				expect(useCases[alias]).toBe(descriptor.handler)
-			}
+			expect(applicationRegistry.getUseCase(descriptor.id).handler).toBe(
+				descriptor.handler
+			)
 		}
+	})
+
+	it('reports deterministic startup wiring counts', () => {
+		expect(applicationRegistry.getWiringReport()).toEqual({
+			moduleCount: 9,
+			useCaseCount: 39,
+			repositoryBindingCount: 11,
+			repositoryCount: 10
+		})
 	})
 })

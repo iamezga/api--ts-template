@@ -23,7 +23,6 @@ export const roleManifest = defineModule({
 			handler: RoleCreateUseCase,
 			rules: roleCreateUseCaseRules,
 			permission: 'role.create',
-			aliases: ['RoleCreateUseCase'],
 			moduleKey: 'role',
 			tenantScoped: true
 		}),
@@ -32,7 +31,6 @@ export const roleManifest = defineModule({
 			handler: RoleGetUseCase,
 			rules: roleGetUseCaseRules,
 			permission: 'role.get',
-			aliases: ['RoleGetUseCase'],
 			moduleKey: 'role',
 			tenantScoped: true
 		}),
@@ -41,7 +39,6 @@ export const roleManifest = defineModule({
 			handler: RoleListUseCase,
 			rules: roleListUseCaseRules,
 			permission: 'role.list',
-			aliases: ['RoleListUseCase'],
 			moduleKey: 'role',
 			tenantScoped: true
 		}),
@@ -50,7 +47,6 @@ export const roleManifest = defineModule({
 			handler: RoleUpdateUseCase,
 			rules: roleUpdateUseCaseRules,
 			permission: 'role.update',
-			aliases: ['RoleUpdateUseCase'],
 			moduleKey: 'role',
 			tenantScoped: true
 		})

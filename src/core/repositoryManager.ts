@@ -6,18 +6,37 @@ import {
 	PROVIDERS
 } from '@/infrastructure/databaseManager'
 import { applicationManifest } from '@/modules/applicationManifest'
-import { RepositoryMap } from '@/modules/repositories'
 import { config } from '@/services/config'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { ModuleManifest } from '@/core/registry/contracts'
+import { AuditRepositoryInterface } from '@/modules/audit/entities/AuditRepositoryInterface'
+import { MembershipRepositoryInterface } from '@/modules/membership/entities/MembershipRepositoryInterface'
+import { ModuleRepositoryInterface } from '@/modules/module/entities/ModuleRepositoryInterface'
+import { OrganizationRepositoryInterface } from '@/modules/organization/entities/OrganizationRepositoryInterface'
+import { PasswordRecoveryTokenRepositoryInterface } from '@/modules/auth/entities/PasswordRecoveryTokenRepositoryInterface'
+import { SignupVerificationTokenRepositoryInterface } from '@/modules/auth/entities/SignupVerificationTokenRepositoryInterface'
+import { PermissionRepositoryInterface } from '@/modules/permission/entities/PermissionRepositoryInterface'
+import { RoleRepositoryInterface } from '@/modules/role/entities/RoleRepositoryInterface'
+import { SessionRepositoryInterface } from '@/modules/session/entities/SessionRepositoryInterface'
+import { UserRepositoryInterface } from '@/modules/user/entities/UserRepositoryInterface'
+
+export interface RepositoryMap {
+	audit: AuditRepositoryInterface
+	membership: MembershipRepositoryInterface
+	module: ModuleRepositoryInterface
+	organization: OrganizationRepositoryInterface
+	passwordRecoveryToken: PasswordRecoveryTokenRepositoryInterface
+	permission: PermissionRepositoryInterface
+	role: RoleRepositoryInterface
+	session: SessionRepositoryInterface
+	signUpVerificationToken: SignupVerificationTokenRepositoryInterface
+	user: UserRepositoryInterface
+}
 
 type RuntimeRepositoryBinding = {
 	key: keyof RepositoryMap
 	provider: Provider
-	create: (
-		client: unknown,
-		container: DependencyContainer
-	) => unknown
+	create: (client: unknown, container: DependencyContainer) => unknown
 }
 
 export interface RepositoryManager {
@@ -81,9 +100,7 @@ export function createRepositoryManager(
 	if (
 		bindings.some(binding => binding.key === 'audit') &&
 		!bindings.some(
-			binding =>
-				binding.key === 'audit' &&
-				binding.provider === auditProvider
+			binding => binding.key === 'audit' && binding.provider === auditProvider
 		)
 	) {
 		throw new AppError(

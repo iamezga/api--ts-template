@@ -34,7 +34,6 @@ export const authManifest = defineModule({
 			handler: AuthLoginUseCase,
 			rules: authLoginUseCaseRules,
 			permission: 'auth.login',
-			aliases: ['AuthLoginUseCase'],
 			moduleKey: 'auth'
 		}),
 		defineUseCaseDescriptor({
@@ -42,63 +41,54 @@ export const authManifest = defineModule({
 			handler: AuthLogoutUseCase,
 			rules: authLogoutUseCaseRules,
 			permission: 'auth.logout',
-			aliases: ['AuthLogoutUseCase'],
 			moduleKey: 'auth'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.auth.me,
 			handler: AuthMeUseCase,
 			rules: authMeUseCaseRules,
-			aliases: ['AuthMeUseCase'],
 			moduleKey: 'auth'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.auth.passwordRecoveryRequest,
 			handler: AuthPasswordRecoveryRequestUseCase,
 			rules: authPasswordRecoveryRequestUseCaseRules,
-			aliases: ['AuthPasswordRecoveryRequestUseCase'],
 			moduleKey: 'auth'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.auth.passwordRecoveryVerify,
 			handler: AuthPasswordRecoveryVerifyUseCase,
 			rules: authPasswordRecoveryVerifyUseCaseRules,
-			aliases: ['AuthPasswordRecoveryVerifyUseCase'],
 			moduleKey: 'auth'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.auth.passwordReset,
 			handler: AuthPasswordResetUseCase,
 			rules: authPasswordResetUseCaseRules,
-			aliases: ['AuthPasswordResetUseCase'],
 			moduleKey: 'auth'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.auth.sendPasswordResetEmail,
 			handler: AuthSendPasswordResetEmailUseCase,
 			rules: null,
-			aliases: ['AuthSendPasswordResetEmailUseCase'],
 			moduleKey: 'auth'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.auth.sendPasswordResetConfirmationEmail,
 			handler: AuthSendPasswordResetConfirmationEmailUseCase,
 			rules: null,
-			aliases: ['AuthSendPasswordResetConfirmationEmailUseCase'],
 			moduleKey: 'auth'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.auth.signup,
 			handler: AuthSignupUseCase,
 			rules: authSignupUseCaseRules,
-			aliases: ['AuthSignupUseCase'],
 			moduleKey: 'auth'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.auth.verifyEmail,
 			handler: AuthVerifyEmailUseCase,
 			rules: authVerifyEmailUseCaseRules,
-			aliases: ['AuthVerifyEmailUseCase'],
 			moduleKey: 'auth'
 		})
 	],

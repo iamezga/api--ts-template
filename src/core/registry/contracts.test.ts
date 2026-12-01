@@ -21,8 +21,7 @@ describe('module registry contracts', () => {
 		const descriptor = defineUseCaseDescriptor({
 			id: 'test.create',
 			handler: TestUseCase,
-			rules: null,
-			aliases: ['TestCreateUseCase']
+			rules: null
 		})
 		const repository = defineRepositoryBinding({
 			key: 'test',
@@ -177,52 +176,6 @@ describe('module registry contracts', () => {
 			})
 		).toThrow(
 			'Use-case "test.create" declares permission="test.create" but is missing getPermissionValidationData()'
-		)
-	})
-
-	it('rejects invalid and conflicting aliases', () => {
-		expect(() =>
-			defineModule({
-				key: 'test',
-				useCases: [
-					{
-						id: 'test.create',
-						handler: TestUseCase,
-						rules: null,
-						aliases: ['']
-					}
-				],
-				repositories: []
-			})
-		).toThrow('Invalid alias "" for use-case "test.create"')
-
-		const first = defineModule({
-			key: 'first',
-			useCases: [
-				{
-					id: 'test.create',
-					handler: TestUseCase,
-					rules: null,
-					aliases: ['TestCreateUseCase']
-				}
-			],
-			repositories: []
-		})
-		const second = defineModule({
-			key: 'second',
-			useCases: [
-				{
-					id: 'test.update',
-					handler: TestUseCase,
-					rules: null,
-					aliases: ['TestCreateUseCase']
-				}
-			],
-			repositories: []
-		})
-
-		expect(() => defineApplication({ modules: [first, second] })).toThrow(
-			'Alias "TestCreateUseCase" points to both "test.create" and "test.update"'
 		)
 	})
 

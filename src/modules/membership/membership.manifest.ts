@@ -27,7 +27,6 @@ export const membershipManifest = defineModule({
 			handler: MembershipCreateUseCase,
 			rules: membershipCreateUseCaseRules,
 			permission: 'membership.create',
-			aliases: ['MembershipCreateUseCase'],
 			moduleKey: 'membership',
 			tenantScoped: true
 		}),
@@ -36,7 +35,6 @@ export const membershipManifest = defineModule({
 			handler: MembershipGetUseCase,
 			rules: membershipGetUseCaseRules,
 			permission: 'membership.get',
-			aliases: ['MembershipGetUseCase'],
 			moduleKey: 'membership',
 			tenantScoped: true
 		}),
@@ -45,7 +43,6 @@ export const membershipManifest = defineModule({
 			handler: MembershipListUseCase,
 			rules: membershipListUseCaseRules,
 			permission: 'membership.list',
-			aliases: ['MembershipListUseCase'],
 			moduleKey: 'membership',
 			tenantScoped: true
 		}),
@@ -54,7 +51,6 @@ export const membershipManifest = defineModule({
 			handler: MembershipSelectUseCase,
 			rules: membershipSelectUseCaseRules,
 			permission: 'membership.select',
-			aliases: ['MembershipSelectUseCase'],
 			moduleKey: 'membership',
 			tenantScoped: true
 		}),
@@ -63,7 +59,6 @@ export const membershipManifest = defineModule({
 			handler: MembershipModuleActivateUseCase,
 			rules: membershipModuleActivateUseCaseRules,
 			permission: 'membership.update',
-			aliases: ['MembershipModuleActivateUseCase'],
 			moduleKey: 'membership',
 			tenantScoped: true
 		}),
@@ -72,7 +67,6 @@ export const membershipManifest = defineModule({
 			handler: MembershipModuleDeactivateUseCase,
 			rules: membershipModuleDeactivateUseCaseRules,
 			permission: 'membership.update',
-			aliases: ['MembershipModuleDeactivateUseCase'],
 			moduleKey: 'membership',
 			tenantScoped: true
 		})

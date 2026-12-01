@@ -19,7 +19,6 @@ export const moduleManifest = defineModule({
 			handler: ModuleGetUseCase,
 			rules: moduleGetUseCaseRules,
 			permission: 'module.get',
-			aliases: ['ModuleGetUseCase'],
 			moduleKey: 'module',
 			tenantScoped: false
 		}),
@@ -28,7 +27,6 @@ export const moduleManifest = defineModule({
 			handler: ModuleListUseCase,
 			rules: moduleListUseCaseRules,
 			permission: 'module.list',
-			aliases: ['ModuleListUseCase'],
 			moduleKey: 'module',
 			tenantScoped: false
 		})

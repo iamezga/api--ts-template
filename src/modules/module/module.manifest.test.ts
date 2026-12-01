@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { applicationManifest, applicationRegistry } from '../applicationManifest'
+import {
+	applicationManifest,
+	applicationRegistry
+} from '../applicationManifest'
 import { STABLE_USE_CASE_IDS } from '@/core/registry'
 
 describe('module manifest', () => {
 	it('composes all pilot use cases and their repositories', () => {
 		expect(applicationManifest.modules).toHaveLength(9)
-		expect(applicationRegistry.getUseCase(STABLE_USE_CASE_IDS.module.get).id).toBe(
-			'module.get'
-		)
+		expect(
+			applicationRegistry.getUseCase(STABLE_USE_CASE_IDS.module.get).id
+		).toBe('module.get')
 		expect(
 			applicationRegistry.getUseCase(STABLE_USE_CASE_IDS.module.list).id
 		).toBe('module.list')
@@ -24,29 +27,19 @@ describe('module manifest', () => {
 			applicationRegistry.getRules(STABLE_USE_CASE_IDS.module.get)
 		)
 		expect(descriptor.permission).toBe('module.get')
-		expect(applicationRegistry.getPermission(STABLE_USE_CASE_IDS.module.get)).toBe(
-			'module.get'
-		)
-	})
-
-	it('keeps stable semantic IDs independent from legacy names', () => {
 		expect(
-			applicationRegistry.resolve('ModuleGetUseCase').id
-		).toBe(STABLE_USE_CASE_IDS.module.get)
-		expect(applicationRegistry.resolve('module.get').id).toBe(
-			STABLE_USE_CASE_IDS.module.get
-		)
-		expect(() => applicationRegistry.resolve('ModuleMissingUseCase')).toThrow(
-			'Use-case identifier "ModuleMissingUseCase" is not registered'
-		)
+			applicationRegistry.getPermission(STABLE_USE_CASE_IDS.module.get)
+		).toBe('module.get')
 	})
 
-	it('resolves the existing legacy consumer names', () => {
-		expect(applicationRegistry.resolve('ModuleGetUseCase').handler.name).toBe(
-			'ModuleGetUseCase'
-		)
-		expect(applicationRegistry.resolve('ModuleListUseCase').handler.name).toBe(
-			'ModuleListUseCase'
-		)
+	it('resolves stable semantic IDs through the registry', () => {
+		expect(
+			applicationRegistry.getUseCase(STABLE_USE_CASE_IDS.module.get).id
+		).toBe(STABLE_USE_CASE_IDS.module.get)
+		expect(() =>
+			applicationRegistry.getUseCase(
+				'module.missing' as typeof STABLE_USE_CASE_IDS.module.get
+			)
+		).toThrow('Use case "module.missing" is not registered')
 	})
 })

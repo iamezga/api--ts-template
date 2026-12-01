@@ -56,15 +56,16 @@ Each business domain lives in `src/modules/{domain}/` with this layout:
 {domain}/
 ├── entities/           # Domain entities, interfaces, DTOs
 ├── repository/         # Concrete repository implementation
-└── useCases/
-    └── {action}/
-        ├── {Domain}{Action}UseCase.ts       # Extends UseCase<JobInterface>
-        ├── {Domain}{Action}JobInterface.ts  # Typed Job for this use case
-        ├── {domain}{Action}UseCaseRules.ts  # fastest-validator schema
-        └── index.ts
+├── useCases/
+│   └── {action}/
+│       ├── {Domain}{Action}UseCase.ts       # Extends UseCase<JobInterface>
+│       ├── {Domain}{Action}JobInterface.ts  # Typed Job for this use case
+│       ├── {domain}{Action}UseCaseRules.ts  # fastest-validator schema
+│       └── index.ts
+└── {domain}.manifest.ts # Stable use-case IDs, handlers, rules and repository bindings
 ```
 
-[`src/modules/index.ts`](src/modules/index.ts) auto-discovers exports by suffix: names ending in `UseCase` → `useCases` map; names ending in `Rules` → `rules` map. **If you rename or forget to export these, the wiring breaks silently.**
+Domain manifests and [`src/modules/applicationManifest.ts`](src/modules/applicationManifest.ts) are the only registration sources. Stable IDs in `STABLE_USE_CASE_IDS` and repository bindings in `STABLE_REPOSITORY_IDS` define the application contracts; renaming classes, rules variables or files does not change wiring.
 
 ### Use Cases
 
@@ -114,16 +115,17 @@ Custom aliases (`password`, `compare`, `multiAll`) live in [`src/services/valida
 
 ### Repository Wiring
 
-Repositories are registered via their **static properties**, not by filename:
+Repositories are registered with explicit bindings in the domain manifest:
 
 ```ts
-export class UserRepository implements UserRepositoryInterface {
-	static name = 'user' as const // key used by repositoryManager.get('user')
-	static provider: keyof DatabaseClientsMap = 'postgres'
-}
+defineRepositoryBinding({
+	key: STABLE_REPOSITORY_IDS.user,
+	provider: 'postgres',
+	create: (client, container) => new UserRepository(client, container)
+})
 ```
 
-[`src/modules/repositories.ts`](src/modules/repositories.ts) lists all repository classes. `createRepositoryManager` in [`src/core/repositoryManager.ts`](src/core/repositoryManager.ts) instantiates them from `DatabaseClientsMap`. The `audit` repository has two implementations (`MongoAuditRepository`, `PostgresAuditRepository`) — only the one matching `AUDIT_PROVIDER` env var is activated.
+Domain manifests list repository bindings explicitly. [`src/core/repositoryManager.ts`](src/core/repositoryManager.ts) instantiates the active binding from `DatabaseClientsMap`. The `audit` repository has two implementations (`MongoAuditRepository`, `PostgresAuditRepository`) — only the one matching `AUDIT_PROVIDER` env var is activated.
 
 ### Dependency Container
 
@@ -164,12 +166,12 @@ Dispatch from a use case via:
 ```ts
 await this.container.services.jobService.dispatchUseCase(
 	'emails',
-	'UserSendWelcomeEmailUseCase',
+	STABLE_USE_CASE_IDS.user.sendWelcomeEmail,
 	job
 )
 ```
 
-The worker ([`src/worker.ts`](src/worker.ts)) routes by `jobType` in the payload: `'useCase'` → `useCaseFactory`, `'jobScript'` → `jobScriptFactory`, `'simpleTask'` → inline handler.
+The worker ([`src/worker.ts`](src/worker.ts)) routes by `jobType` in the payload: `'useCase'` resolves a semantic use-case ID through `applicationRegistry`, then instantiates it with `useCaseFactory`; `'jobScript'` → `jobScriptFactory`.
 
 Valid queue names come from `QUEUE_NAMES` in [`src/infrastructure/providers/Bullmq.ts`](src/infrastructure/providers/Bullmq.ts). Currently only `['emails']`.
 
@@ -192,20 +194,22 @@ Private routes: prefix router applies `authMiddleware → authLoggerMiddleware �
 ## Checklist for Adding a New Feature / Use Case
 
 1. **Entities & DTOs:** Define interfaces in `src/modules/{domain}/entities/`.
-2. **Repository (if new):** Implement interface with `static name` and `static provider`, and register it in `src/modules/repositories.ts`.
+2. **Repository (if new):** Implement the domain interface and register an explicit `{ key, provider, create }` binding in the domain manifest.
 3. **Use Case folder (`src/modules/{domain}/useCases/{action}/`):**
    - `{Domain}{Action}JobInterface.ts`
-   - `{domain}{Action}UseCaseRules.ts` (must end in `Rules` for auto-discovery)
-   - `{Domain}{Action}UseCase.ts` (must end in `UseCase`; include `static permission` AND `static getPermissionValidationData` if private)
-   - `index.ts` exporting all of the above, re-exported in `src/modules/index.ts`.
+   - `{domain}{Action}UseCaseRules.ts`
+   - `{Domain}{Action}UseCase.ts` (include `static permission` and `static getPermissionValidationData()` if private)
+   - `index.ts` exporting the domain implementation as needed
+   - `{domain}.manifest.ts` with `defineUseCaseDescriptor()` for the stable ID, handler and rules
+   - Add the domain manifest to `src/modules/applicationManifest.ts`
 4. **Route:** Wire middleware chain in the corresponding router (never attach `permissionMiddleware` to public use cases).
 5. **Tenant scope guard:** If the use case operates on a resource owned by an organization (i.e., it receives an `organizationId` that identifies whose resource to touch), call `assertTenantScope(job, organizationId)` from `src/lib/assertTenantScope.ts` as the **first statement** in `run()`, before any repository access. SYSTEM-scoped users bypass the check automatically; TENANT-scoped users are blocked if the requested org differs from their token's org. For read use cases with an optional `organizationId` filter, derive the effective value from `membership?.organization.id` for TENANT users instead of using the request body directly — see `AuditListUseCase` as reference.
-6. **API docs:** In non-production environments the API exposes Scalar docs at `/docs` and the OpenAPI spec at `/api/v1/openapi.json` (see `src/http/openapi/`). Add an entry to `OPERATIONS` in `src/http/openapi/openApiSpec.ts` for every new route (method, path with `:param` syntax relative to `/api/v1`, summary, tags, `rulesName`, `authenticated` for private routes). Payload schemas are inferred automatically from the `*UseCaseRules` — never duplicate them.
+6. **API docs:** In non-production environments the API exposes Scalar docs at `/docs` and the OpenAPI spec at `/api/v1/openapi.json` (see `src/http/openapi/`). Add an entry to `OPERATIONS` in `src/http/openapi/openApiSpec.ts` for every new route (method, path with `:param` syntax relative to `/api/v1`, summary, tags, `useCaseId`, `authenticated` for private routes). Payload schemas come from the registered descriptor's rules — never duplicate them.
 7. **Verification:** Run `npx vitest run <path-to-test>` and `npm run typecheck` and `npm run build` before finishing.
 
 ## Agent Workflow & Token Optimization
 
-- **Do not scan the whole repository:** Before searching globally, check `src/modules/index.ts`, `src/modules/repositories.ts`, and `prisma/schema.prisma` to understand available domains and models.
+- **Do not scan the whole repository:** Before searching globally, check `src/modules/applicationManifest.ts`, the domain manifests, and `prisma/schema.prisma` to understand available domains and models.
 - For architectural exploration, impact analysis, or tracing call chains across modules, prefer `codebase-memory` MCP tools over reading multiple files manually: `trace_path` (call chains), `search_graph` / `search_code` (semantic search), `detect_changes` (impact analysis), `get_architecture` (high-level view), `query_graph` (Cypher queries).
 - **Before creating new business logic or querying multiple repositories**, read `docs/domain-map.md` to check existing Use Cases that can be reused or composed.
 - **Ignore heavy paths:** Never read `node_modules/`, `dist/`, `coverage/`, or historical files in `prisma/migrations/`.

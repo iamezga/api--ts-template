@@ -28,67 +28,67 @@
 
 ## User
 
-**Repository:** `user` (`static name = 'user'`, provider: `postgres`)
+**Repository:** `user` (manifest binding, provider: `postgres`)
 
-| Use Case                      | Route                                    | Repos accessed | Dispatches (worker)           |
-| ----------------------------- | ---------------------------------------- | -------------- | ----------------------------- |
-| `UserCreateUseCase`           | 🔒✅ `POST /user/` · perm: `user.create` | `user`         | `UserSendWelcomeEmailUseCase` |
-| `UserListUseCase`             | 🔒✅ `GET /user/` · perm: `user.list`    | `user` 🛡️      | —                             |
-| `UserGetUseCase`              | 🔒✅ `GET /user/:id` · perm: `user.get`  | `user` 🛡️      | —                             |
-| `UserUpdateUseCase`           | 🔒✅ `PATCH /user/:id` · perm: `user.update` | `user` 🛡️  | —                             |
-| `UserDeleteUseCase`           | 🔒✅ `DELETE /user/:id` · perm: `user.delete` | `user` 🛡️ | —                             |
-| `UserSendWelcomeEmailUseCase` | ⚙️ queue: `emails`                       | —              | `emailService.send()`         |
+| Use Case                      | Route                                         | Repos accessed | Dispatches (worker)           |
+| ----------------------------- | --------------------------------------------- | -------------- | ----------------------------- |
+| `UserCreateUseCase`           | 🔒✅ `POST /user/` · perm: `user.create`      | `user`         | `UserSendWelcomeEmailUseCase` |
+| `UserListUseCase`             | 🔒✅ `GET /user/` · perm: `user.list`         | `user` 🛡️      | —                             |
+| `UserGetUseCase`              | 🔒✅ `GET /user/:id` · perm: `user.get`       | `user` 🛡️      | —                             |
+| `UserUpdateUseCase`           | 🔒✅ `PATCH /user/:id` · perm: `user.update`  | `user` 🛡️      | —                             |
+| `UserDeleteUseCase`           | 🔒✅ `DELETE /user/:id` · perm: `user.delete` | `user` 🛡️      | —                             |
+| `UserSendWelcomeEmailUseCase` | ⚙️ queue: `emails`                            | —              | `emailService.send()`         |
 
 ---
 
 ## Membership
 
-**Repository:** `membership` (`static name = 'membership'`, provider: `postgres`)
+**Repository:** `membership` (manifest binding, provider: `postgres`)
 
-| Use Case                  | Route                                                         | Repos accessed                    | Dispatches (worker) |
-| ------------------------- | ------------------------------------------------------------- | --------------------------------- | ------------------- |
+| Use Case                  | Route                                                         | Repos accessed                                  | Dispatches (worker) |
+| ------------------------- | ------------------------------------------------------------- | ----------------------------------------------- | ------------------- |
 | `MembershipCreateUseCase` | 🔒✅ `POST /membership/` · perm: `membership.create`          | `user`, `role`, `membership`, `organization` 🛡️ | —                   |
-| `MembershipListUseCase`   | 🔒✅ `GET /membership/` · perm: `membership.list`             | `membership` 🛡️                   | —                   |
-| `MembershipGetUseCase`    | 🔒✅ `GET /membership/:id` · perm: `membership.get`           | `membership` 🛡️                   | —                   |
-| `MembershipSelectUseCase` | 🔒✅ `GET /membership/select/:id` · perm: `membership.select` | `membership`, `session`           | —                   |
+| `MembershipListUseCase`   | 🔒✅ `GET /membership/` · perm: `membership.list`             | `membership` 🛡️                                 | —                   |
+| `MembershipGetUseCase`    | 🔒✅ `GET /membership/:id` · perm: `membership.get`           | `membership` 🛡️                                 | —                   |
+| `MembershipSelectUseCase` | 🔒✅ `GET /membership/select/:id` · perm: `membership.select` | `membership`, `session`                         | —                   |
 
 ---
 
 ## Organization
 
-**Repository:** `organization` (`static name = 'organization'`, provider: `postgres`)
+**Repository:** `organization` (manifest binding, provider: `postgres`)
 
-| Use Case                    | Route                                                       | Repos accessed      | Dispatches (worker) |
-| --------------------------- | ----------------------------------------------------------- | ------------------- | ------------------- |
-| `OrganizationCreateUseCase` | 🔒✅ `POST /organization/` · perm: `organization.create`    | `organization`      | —                   |
-| `OrganizationListUseCase`   | 🔒✅ `GET /organization/` · perm: `organization.list`       | `organization` 🛡️   | —                   |
-| `OrganizationGetUseCase`    | 🔒✅ `GET /organization/:id` · perm: `organization.get`     | `organization` 🛡️   | —                   |
-| `OrganizationUpdateUseCase` | 🔒✅ `PATCH /organization/:id` · perm: `organization.update`| `organization` 🛡️   | —                   |
+| Use Case                    | Route                                                        | Repos accessed    | Dispatches (worker) |
+| --------------------------- | ------------------------------------------------------------ | ----------------- | ------------------- |
+| `OrganizationCreateUseCase` | 🔒✅ `POST /organization/` · perm: `organization.create`     | `organization`    | —                   |
+| `OrganizationListUseCase`   | 🔒✅ `GET /organization/` · perm: `organization.list`        | `organization` 🛡️ | —                   |
+| `OrganizationGetUseCase`    | 🔒✅ `GET /organization/:id` · perm: `organization.get`      | `organization` 🛡️ | —                   |
+| `OrganizationUpdateUseCase` | 🔒✅ `PATCH /organization/:id` · perm: `organization.update` | `organization` 🛡️ | —                   |
 
 ---
 
 ## Role
 
-**Repository:** `role` (`static name = 'role'`, provider: `postgres`)
+**Repository:** `role` (manifest binding, provider: `postgres`)
 
-| Use Case            | Route                                      | Repos accessed            | Dispatches (worker) |
-| ------------------- | ------------------------------------------ | ------------------------- | ------------------- |
-| `RoleCreateUseCase` | 🔒✅ `POST /role/` · perm: `role.create`   | `organization`, `role` 🛡️ | —                   |
-| `RoleListUseCase`   | 🔒✅ `GET /role/` · perm: `role.list`      | `role` 🛡️                 | —                   |
-| `RoleGetUseCase`    | 🔒✅ `GET /role/:id` · perm: `role.get`    | `role` 🛡️                 | —                   |
-| `RoleUpdateUseCase` | 🔒✅ `PATCH /role/:id` · perm: `role.update` | `role` 🛡️               | —                   |
+| Use Case            | Route                                        | Repos accessed            | Dispatches (worker) |
+| ------------------- | -------------------------------------------- | ------------------------- | ------------------- |
+| `RoleCreateUseCase` | 🔒✅ `POST /role/` · perm: `role.create`     | `organization`, `role` 🛡️ | —                   |
+| `RoleListUseCase`   | 🔒✅ `GET /role/` · perm: `role.list`        | `role` 🛡️                 | —                   |
+| `RoleGetUseCase`    | 🔒✅ `GET /role/:id` · perm: `role.get`      | `role` 🛡️                 | —                   |
+| `RoleUpdateUseCase` | 🔒✅ `PATCH /role/:id` · perm: `role.update` | `role` 🛡️                 | —                   |
 
 ---
 
 ## Permission
 
-**Repository:** `permission` (`static name = 'permission'`, provider: `postgres`)
+**Repository:** `permission` (manifest binding, provider: `postgres`)
 
 The permission catalog is global; write access should be granted only to trusted platform administrators.
 Permissions are cached in session context, so catalog changes are reflected in existing sessions only after their context is refreshed (for example, by selecting a membership again).
 
-| Use Case                  | Route                                                    | Repos accessed |
-| ------------------------- | -------------------------------------------------------- | -------------- |
+| Use Case                  | Route                                                     | Repos accessed |
+| ------------------------- | --------------------------------------------------------- | -------------- |
 | `PermissionListUseCase`   | 🔒✅ `GET /permission/` · perm: `permission.list`         | `permission`   |
 | `PermissionCreateUseCase` | 🔒✅ `POST /permission/` · perm: `permission.create`      | `permission`   |
 | `PermissionGetUseCase`    | 🔒✅ `GET /permission/:id` · perm: `permission.get`       | `permission`   |
@@ -99,7 +99,7 @@ Permissions are cached in session context, so catalog changes are reflected in e
 
 ## Session
 
-**Repository:** `session` (`static name = 'session'`, provider: `redis`)
+**Repository:** `session` (manifest binding, provider: `redis`)
 
 No standalone use cases. Consumed directly by `Auth` and `Membership` use cases.
 
@@ -108,10 +108,10 @@ No standalone use cases. Consumed directly by `Auth` and `Membership` use cases.
 ## Audit
 
 **Repositories:** `MongoAuditRepository` · `PostgresAuditRepository`
-Only the one matching `AUDIT_PROVIDER` env var is activated. Both register as `static name = 'audit'`.
+Only the one matching `AUDIT_PROVIDER` env var is activated. Both use the explicit `audit` manifest binding.
 `AuditService` (singleton in `dependencyContainer`) wraps the active repo; every use case execution and security event records to it automatically via `useCaseMiddleware` / `errorMiddleware`.
 
-| Use Case           | Route                              | Repos accessed |
-| ------------------ | ---------------------------------- | -------------- |
-| `AuditListUseCase` | 🔒✅ `GET /audit/` · perm: `audit.list` | `audit` 🛡️ |
-| `AuditGetUseCase`  | 🔒✅ `GET /audit/:id` · perm: `audit.get` | `audit` 🛡️ |
+| Use Case           | Route                                     | Repos accessed |
+| ------------------ | ----------------------------------------- | -------------- |
+| `AuditListUseCase` | 🔒✅ `GET /audit/` · perm: `audit.list`   | `audit` 🛡️     |
+| `AuditGetUseCase`  | 🔒✅ `GET /audit/:id` · perm: `audit.get` | `audit` 🛡️     |

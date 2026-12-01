@@ -1,14 +1,9 @@
 import { getContainer } from '@/core/dependencyContainer'
 import { AppError, HttpStatusCode } from '@/errors'
-import { StableUseCaseId } from '@/core/registry'
+import { StableUseCaseId, UseCaseConstructor } from '@/core/registry'
 import { applicationRegistry } from '@/modules/applicationManifest'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { UseCaseInterface } from '@/types/useCase/UseCaseInterface'
-
-type UseCaseClass = new (
-	container: DependencyContainer,
-	options?: Record<string, unknown>
-) => UseCaseInterface
 
 interface UseCaseFactoryOptions {
 	container?: DependencyContainer
@@ -28,10 +23,10 @@ export function useCaseFactory(
 	useCaseId: StableUseCaseId,
 	{ container = getContainer(), options }: UseCaseFactoryOptions = {}
 ): UseCaseInterface {
-	let useCaseClass: UseCaseClass | undefined
+	let useCaseClass: UseCaseConstructor | undefined
 	try {
 		const descriptor = applicationRegistry.getUseCase(useCaseId)
-		useCaseClass = descriptor.handler as unknown as UseCaseClass
+		useCaseClass = descriptor.handler
 	} catch {
 		useCaseClass = undefined
 	}
@@ -42,5 +37,5 @@ export function useCaseFactory(
 		)
 	}
 
-	return new useCaseClass(container, options)
+	return new useCaseClass(container, options) as UseCaseInterface
 }

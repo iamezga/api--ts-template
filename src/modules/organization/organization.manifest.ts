@@ -23,7 +23,6 @@ export const organizationManifest = defineModule({
 			handler: OrganizationCreateUseCase,
 			rules: organizationCreateUseCaseRules,
 			permission: 'organization.create',
-			aliases: ['OrganizationCreateUseCase'],
 			moduleKey: 'organization',
 			tenantScoped: true
 		}),
@@ -32,7 +31,6 @@ export const organizationManifest = defineModule({
 			handler: OrganizationGetUseCase,
 			rules: organizationGetUseCaseRules,
 			permission: 'organization.get',
-			aliases: ['OrganizationGetUseCase'],
 			moduleKey: 'organization',
 			tenantScoped: true
 		}),
@@ -41,7 +39,6 @@ export const organizationManifest = defineModule({
 			handler: OrganizationListUseCase,
 			rules: organizationListUseCaseRules,
 			permission: 'organization.list',
-			aliases: ['OrganizationListUseCase'],
 			moduleKey: 'organization',
 			tenantScoped: true
 		}),
@@ -50,7 +47,6 @@ export const organizationManifest = defineModule({
 			handler: OrganizationUpdateUseCase,
 			rules: organizationUpdateUseCaseRules,
 			permission: 'organization.update',
-			aliases: ['OrganizationUpdateUseCase'],
 			moduleKey: 'organization',
 			tenantScoped: true
 		})

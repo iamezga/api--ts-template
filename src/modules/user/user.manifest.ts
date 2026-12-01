@@ -26,7 +26,6 @@ export const userManifest = defineModule({
 			handler: UserCreateUseCase,
 			rules: userCreateUseCaseRules,
 			permission: 'user.create',
-			aliases: ['UserCreateUseCase'],
 			moduleKey: 'user',
 			tenantScoped: true
 		}),
@@ -35,7 +34,6 @@ export const userManifest = defineModule({
 			handler: UserDeleteUseCase,
 			rules: userDeleteUseCaseRules,
 			permission: 'user.delete',
-			aliases: ['UserDeleteUseCase'],
 			moduleKey: 'user',
 			tenantScoped: true
 		}),
@@ -44,7 +42,6 @@ export const userManifest = defineModule({
 			handler: UserGetUseCase,
 			rules: userGetUseCaseRules,
 			permission: 'user.get',
-			aliases: ['UserGetUseCase'],
 			moduleKey: 'user',
 			tenantScoped: true
 		}),
@@ -53,7 +50,6 @@ export const userManifest = defineModule({
 			handler: UserListUseCase,
 			rules: userListUseCaseRules,
 			permission: 'user.list',
-			aliases: ['UserListUseCase'],
 			moduleKey: 'user',
 			tenantScoped: true
 		}),
@@ -61,7 +57,6 @@ export const userManifest = defineModule({
 			id: STABLE_USE_CASE_IDS.user.sendWelcomeEmail,
 			handler: UserSendWelcomeEmailUseCase,
 			rules: null,
-			aliases: ['UserSendWelcomeEmailUseCase'],
 			moduleKey: 'user',
 			tenantScoped: true
 		}),
@@ -70,7 +65,6 @@ export const userManifest = defineModule({
 			handler: UserUpdateUseCase,
 			rules: userUpdateUseCaseRules,
 			permission: 'user.update',
-			aliases: ['UserUpdateUseCase'],
 			moduleKey: 'user',
 			tenantScoped: true
 		})

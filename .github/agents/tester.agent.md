@@ -1,6 +1,5 @@
 ---
 description: 'Fast and economical agent to generate and execute unit tests with Vitest.'
-model: 'GPT-4o mini' # OR 'Claude Haiku 4.5' / 'Gemini 2.5 Flash' depending on those available in your VS Code launcher
 tools: ['editFiles', 'runInTerminal', 'search', 'codebase']
 ---
 
