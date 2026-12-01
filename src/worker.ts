@@ -1,6 +1,7 @@
 import { getContainer } from '@/core/dependencyContainer'
 import { jobScriptFactory } from '@/core/jobScriptFactory'
 import { useCaseFactory } from '@/core/useCaseFactory'
+import { resolveWorkerUseCase } from '@/core/workerUseCaseAdapter'
 import { infrastructureManager } from '@/infrastructure'
 import { QUEUE_NAMES, QueueName } from '@/infrastructure/providers/Bullmq'
 import { Job as AppJob } from '@/lib/Job'
@@ -77,8 +78,9 @@ async function main() {
 
 				switch (jobType) {
 					case 'useCase': {
-						// Type safety: jobPayload is now correctly inferred as UseCaseJobPayload
-						const { useCaseName, jobData } = jobPayload
+						const descriptor = resolveWorkerUseCase(jobPayload, logger)
+						const useCaseId = descriptor.id
+						const { jobData } = jobPayload
 						try {
 							const appJob = new AppJob({
 								// Use the propagated correlation ID
@@ -90,14 +92,14 @@ async function main() {
 									initiatedBy: jobData.user ? 'user' : 'system'
 								},
 								user: jobData.user,
-								logger: logger.child({ jobId: job.id, useCase: useCaseName })
+								logger: logger.child({ jobId: job.id, useCase: useCaseId })
 							})
 							appJob.setData(jobData.payload)
 
-							const useCase = useCaseFactory(useCaseName, { container })
+							const useCase = useCaseFactory(useCaseId, { container })
 							const result = await useCase.run(appJob)
 							logger.debug(
-								{ useCaseName, jobId: job.id },
+								{ useCaseId, jobId: job.id },
 								`Job completed successfully.`
 							)
 							return result
@@ -105,12 +107,12 @@ async function main() {
 							const errorInfo = getErrorInfo(error)
 							logger.error(
 								{
-									useCaseName,
+									useCaseId,
 									jobId: job.id,
 									error: errorInfo.message,
 									stack: errorInfo.stack
 								},
-								`Job failed: ${useCaseName}`
+								`Job failed: ${useCaseId}`
 							)
 							throw error // Re-throw to let BullMQ handle the job failure.
 						}

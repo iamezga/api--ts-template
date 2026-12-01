@@ -1,4 +1,5 @@
 import { BadRequestError } from '@/errors'
+import { STABLE_USE_CASE_IDS } from '@/core/registry'
 import { UseCase } from '@/lib/UseCase'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { JobInterface } from '@/types/job/JobInterface'
@@ -98,7 +99,7 @@ export class AuthSignupUseCase extends UseCase<AuthSignupJobInterface> {
 		// Dispatch the background job to send the welcome email
 		await this.container.services.jobService.dispatchUseCase(
 			'emails',
-			'UserSendWelcomeEmailUseCase',
+			STABLE_USE_CASE_IDS.user.sendWelcomeEmail,
 			job
 		)
 		return {

@@ -34,6 +34,34 @@ vi.mock('@/modules', () => {
 	}
 })
 
+vi.mock('@/modules/applicationManifest', () => {
+	class FakeUseCase implements UseCaseInterface {
+		permission?: string | undefined
+		container: DependencyContainer
+		options?: Record<string, unknown>
+		constructor(
+			container: DependencyContainer,
+			options?: Record<string, unknown>
+		) {
+			this.container = container
+			this.options = options
+		}
+		async run(_job: JobInterface): Promise<UseCaseResponseInterface> {
+			return { data: {} }
+		}
+	}
+	return {
+		applicationRegistry: {
+			getUseCase: vi.fn((id: string) => {
+				if (id === 'test.test') {
+					return { id: 'test.test', handler: FakeUseCase, rules: null }
+				}
+				throw new Error(`Use case "${id}" is not registered`)
+			})
+		}
+	}
+})
+
 vi.mock('@/core/dependencyContainer', async () => {
 	const originalModule = await import('@/core/dependencyContainer')
 	return {
@@ -46,9 +74,7 @@ vi.mock('@/core/dependencyContainer', async () => {
 
 describe('useCaseFactory', () => {
 	let containerMock: DependencyContainer
-	const useCaseName = 'FAKE_USECASE' as unknown as Parameters<
-		typeof useCaseFactory
-	>[0]
+	const useCaseName = 'test.test' as Parameters<typeof useCaseFactory>[0]
 
 	beforeEach(() => {
 		containerMock = { someValue: true } as unknown as DependencyContainer

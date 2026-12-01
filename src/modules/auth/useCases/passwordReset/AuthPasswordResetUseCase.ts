@@ -1,4 +1,5 @@
 import { BadRequestError } from '@/errors'
+import { STABLE_USE_CASE_IDS } from '@/core/registry'
 import { UseCase } from '@/lib/UseCase'
 import { PasswordRecoveryTokenRepositoryInterface } from '@/modules/auth/entities/PasswordRecoveryTokenRepositoryInterface'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
@@ -144,7 +145,7 @@ export class AuthPasswordResetUseCase extends UseCase<AuthPasswordResetJobInterf
 
 		await this.container.services.jobService.dispatchUseCase(
 			'emails',
-			'AuthSendPasswordResetConfirmationEmailUseCase',
+			STABLE_USE_CASE_IDS.auth.sendPasswordResetConfirmationEmail,
 			job,
 			{
 				priority: 8, // High priority for confirmation emails

@@ -1,7 +1,9 @@
 import { QueueName } from '@/infrastructure/providers/Bullmq'
 import { QueueManager } from '@/infrastructure/queueManager'
 import { JobScriptKeys } from '@/jobScripts'
-import { UseCaseKeys } from '@/modules'
+import { StableUseCaseId } from '@/core/registry'
+import { applicationRegistry } from '@/modules/applicationManifest'
+import { AppError, HttpStatusCode } from '@/errors'
 import { JobInterface } from '@/types/job/JobInterface'
 import {
 	AnyJobPayload,
@@ -36,20 +38,29 @@ export class JobService implements JobServiceInterface {
 	/**
 	 * Dispatches a UseCase job to the specified queue.
 	 * @param queueName
-	 * @param useCaseName
+	 * @param useCaseId
 	 * @param job
 	 * @param options?
 	 * @returns
 	 */
 	dispatchUseCase(
 		queueName: QueueName,
-		useCaseName: UseCaseKeys,
+		useCaseId: StableUseCaseId,
 		job: JobInterface,
 		options: JobsOptions = {}
 	) {
+		try {
+			applicationRegistry.getUseCase(useCaseId)
+		} catch {
+			throw new AppError(
+				`Unknown use-case identifier: "${useCaseId}"`,
+				HttpStatusCode.INTERNAL_SERVER_ERROR
+			)
+		}
 		const payload: UseCaseJobPayload = {
+			payloadVersion: 1,
 			jobType: 'useCase',
-			useCaseName,
+			useCaseId,
 			jobData: {
 				id: job.getId(),
 				payload: job.getData(),
@@ -57,7 +68,7 @@ export class JobService implements JobServiceInterface {
 				user: job.getPublicUser() ? job.getUser() : undefined
 			}
 		}
-		return this.dispatch(queueName, useCaseName, payload, options)
+		return this.dispatch(queueName, useCaseId, payload, options)
 	}
 
 	/**

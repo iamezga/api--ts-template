@@ -2,7 +2,7 @@ import { Mocked, vi } from 'vitest'
 import { QueueName } from '../infrastructure/providers/Bullmq'
 import { QueueManager } from '../infrastructure/queueManager'
 import { JobScriptKeys } from '../jobScripts'
-import { UseCaseKeys } from '../modules'
+import { STABLE_USE_CASE_IDS } from '../core/registry'
 import { JobInterface } from '../types/job/JobInterface'
 import { JobService } from './jobService'
 
@@ -54,6 +54,19 @@ describe('JobService', () => {
 	})
 
 	describe('dispatchUseCase', () => {
+		it('should reject unknown use-case IDs', async () => {
+			const mockJob = {
+				getId: vi.fn().mockReturnValue('job-unknown'),
+				getData: vi.fn().mockReturnValue({}),
+				getMeta: vi.fn().mockReturnValue({}),
+				getPublicUser: vi.fn().mockReturnValue(false)
+			} as unknown as JobInterface
+
+			expect(() =>
+				jobService.dispatchUseCase('emails', 'unknown.use.case', mockJob)
+			).toThrow('Unknown use-case identifier: "unknown.use.case"')
+		})
+
 		it('should dispatch a use case job correctly', async () => {
 			const mockJob = {
 				getId: vi.fn().mockReturnValue('job-123'),
@@ -65,7 +78,7 @@ describe('JobService', () => {
 
 			await jobService.dispatchUseCase(
 				'emails',
-				'UserCreateUseCase' as unknown as UseCaseKeys,
+				STABLE_USE_CASE_IDS.user.create,
 				mockJob,
 				{
 					priority: 1
@@ -74,10 +87,11 @@ describe('JobService', () => {
 
 			expect(mockQueueManager.get).toHaveBeenCalledWith('emails')
 			expect(mockQueue.add).toHaveBeenCalledWith(
-				'UserCreateUseCase',
+				'user.create',
 				{
+					payloadVersion: 1,
 					jobType: 'useCase',
-					useCaseName: 'UserCreateUseCase',
+					useCaseId: 'user.create',
 					jobData: {
 						id: 'job-123',
 						payload: { userId: 'user-1' },
@@ -100,7 +114,7 @@ describe('JobService', () => {
 
 			await jobService.dispatchUseCase(
 				'emails',
-				'SomeUseCase' as unknown as UseCaseKeys,
+				STABLE_USE_CASE_IDS.auth.login,
 				mockJob
 			)
 		})
@@ -115,12 +129,12 @@ describe('JobService', () => {
 
 			await jobService.dispatchUseCase(
 				'emails',
-				'TestUseCase' as unknown as UseCaseKeys,
+				STABLE_USE_CASE_IDS.auth.logout,
 				mockJob
 			)
 
 			expect(mockQueue.add).toHaveBeenCalledWith(
-				'TestUseCase',
+				'auth.logout',
 				expect.any(Object),
 				{}
 			)

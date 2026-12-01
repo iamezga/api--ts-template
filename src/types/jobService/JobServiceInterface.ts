@@ -1,6 +1,8 @@
 import { QueueName } from '@/infrastructure/providers/Bullmq'
 import { JobsOptions } from 'bullmq'
 import { AnyJobPayload } from '../jobScript/JobPayload'
+import { StableUseCaseId } from '@/core/registry'
+import { JobInterface } from '../job/JobInterface'
 
 /**
  * @interface JobServiceInterface
@@ -20,6 +22,12 @@ export interface JobServiceInterface {
 		queueName: QueueName,
 		jobName: string,
 		payload: AnyJobPayload,
+		options?: JobsOptions
+	): Promise<void>
+	dispatchUseCase(
+		queueName: QueueName,
+		useCaseId: StableUseCaseId,
+		job: JobInterface,
 		options?: JobsOptions
 	): Promise<void>
 }

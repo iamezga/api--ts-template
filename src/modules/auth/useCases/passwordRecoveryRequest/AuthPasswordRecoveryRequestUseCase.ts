@@ -1,4 +1,5 @@
 import { UseCase } from '@/lib/UseCase'
+import { STABLE_USE_CASE_IDS } from '@/core/registry'
 import { PasswordRecoveryTokenRepositoryInterface } from '@/modules/auth/entities/PasswordRecoveryTokenRepositoryInterface'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { JobInterface } from '@/types/job/JobInterface'
@@ -114,7 +115,7 @@ export class AuthPasswordRecoveryRequestUseCase extends UseCase<AuthPasswordReco
 
 				await this.container.services.jobService.dispatchUseCase(
 					'emails',
-					'AuthSendPasswordResetEmailUseCase',
+					STABLE_USE_CASE_IDS.auth.sendPasswordResetEmail,
 					job,
 					{
 						priority: 10, // High priority for password reset emails

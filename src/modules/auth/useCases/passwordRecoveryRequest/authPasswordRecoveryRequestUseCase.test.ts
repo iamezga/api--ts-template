@@ -1,5 +1,6 @@
 import { Logger } from 'pino'
 import { vi } from 'vitest'
+import { STABLE_USE_CASE_IDS } from '@/core/registry'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
 import { AuthPasswordRecoveryRequestJobInterface } from './AuthPasswordRecoveryRequestJobInterface'
 import { AuthPasswordRecoveryRequestUseCase } from './AuthPasswordRecoveryRequestUseCase'
@@ -144,7 +145,7 @@ describe('AuthPasswordRecoveryRequestUseCase', () => {
 		// Verify email job dispatched
 		expect(jobService.dispatchUseCase).toHaveBeenCalledWith(
 			'emails',
-			'AuthSendPasswordResetEmailUseCase',
+			STABLE_USE_CASE_IDS.auth.sendPasswordResetEmail,
 			expect.objectContaining({
 				getData: expect.any(Function)
 			}),

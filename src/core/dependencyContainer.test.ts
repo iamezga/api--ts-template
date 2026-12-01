@@ -24,6 +24,7 @@ describe('dependencyContainer', () => {
 
 		// databaseManager simple stub
 		vi.doMock('@/infrastructure/databaseManager', () => ({
+			PROVIDERS: ['postgres', 'redis', 'mongo'],
 			databaseManager: { __mocked: true }
 		}))
 
@@ -153,6 +154,7 @@ describe('dependencyContainer', () => {
 
 		// Setup all basic mocks
 		vi.doMock('@/infrastructure/databaseManager', () => ({
+			PROVIDERS: ['postgres', 'redis', 'mongo'],
 			databaseManager: { __mocked: true }
 		}))
 		vi.doMock('@/core/repositoryManager', () => ({
