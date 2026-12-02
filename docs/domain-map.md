@@ -105,6 +105,21 @@ No standalone use cases. Consumed directly by `Auth` and `Membership` use cases.
 
 ---
 
+## Billing
+
+**Repository:** `billing` (manifest binding, provider: `postgres`)
+
+| Use Case                 | Route                                      | Repos accessed |
+| ------------------------ | ------------------------------------------ | -------------- |
+| `BillingPlanListUseCase` | 🌐 `GET /billing/plans`                    | `billing`      |
+| `BillingWebhookUseCase`  | 🌐 `POST /billing/webhook`                 | `billing`, `organization`, `module`, `membership` |
+| `BillingCheckoutUseCase` | 🔒✅ `POST /private/billing/checkout` · perm: `billing.checkout` | `billing`, `organization` 🛡️ |
+| `BillingPortalUseCase`   | 🔒✅ `GET /private/billing/portal` · perm: `billing.portal` | `organization` 🛡️ |
+
+The plan catalog is stored in Prisma and Stripe prices are mapped through `Plan.stripePriceId`. Webhooks are signature-verified, idempotent, and synchronize `Organization.planType` plus membership modules. `planEnforcement(requiredPlan)` compares data-driven plan ranks and composes with `moduleGuard`.
+
+---
+
 ## Audit
 
 **Repositories:** `MongoAuditRepository` · `PostgresAuditRepository`

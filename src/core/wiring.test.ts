@@ -27,6 +27,7 @@ describe('Repository wiring (R-DISC-01)', () => {
 		expect(keys).toEqual([
 			'audit',
 			'audit',
+			'billing',
 			'membership',
 			'module',
 			'organization',
@@ -48,7 +49,7 @@ describe('Use case wiring (R-DISC-01)', () => {
 		const ids = descriptors.map(descriptor => descriptor.id).sort()
 
 		expect(new Set(ids).size).toBe(ids.length)
-		expect(ids).toHaveLength(39)
+		expect(ids).toHaveLength(43)
 
 		for (const descriptor of descriptors) {
 			expect(applicationRegistry.getUseCase(descriptor.id).handler).toBe(
@@ -59,10 +60,10 @@ describe('Use case wiring (R-DISC-01)', () => {
 
 	it('reports deterministic startup wiring counts', () => {
 		expect(applicationRegistry.getWiringReport()).toEqual({
-			moduleCount: 9,
-			useCaseCount: 39,
-			repositoryBindingCount: 11,
-			repositoryCount: 10
+			moduleCount: 10,
+			useCaseCount: 43,
+			repositoryBindingCount: 12,
+			repositoryCount: 11
 		})
 	})
 })

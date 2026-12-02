@@ -8,6 +8,7 @@ declare global {
 	namespace Express {
 		interface Request {
 			requestData: RequestData
+			rawBody?: Buffer
 		}
 		interface Locals {
 			job: JobInterface

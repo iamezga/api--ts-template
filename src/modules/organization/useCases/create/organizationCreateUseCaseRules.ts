@@ -42,11 +42,6 @@ export const organizationCreateUseCaseRules: UseCaseRules = {
 			values: ['personal', 'small', 'medium', 'enterprise'],
 			optional: true
 		},
-		planType: {
-			type: 'enum',
-			values: ['free', 'starter', 'pro', 'enterprise'],
-			optional: true
-		},
 		config: {
 			type: 'object',
 			optional: true,

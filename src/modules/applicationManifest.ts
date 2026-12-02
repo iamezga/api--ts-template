@@ -1,6 +1,7 @@
 import { createApplicationRegistry, defineApplication } from '@/core/registry'
 import { auditManifest } from './audit/audit.manifest'
 import { authManifest } from './auth/auth.manifest'
+import { billingManifest } from './billing/billing.manifest'
 import { membershipManifest } from './membership/membership.manifest'
 import { moduleManifest } from './module/module.manifest'
 import { organizationManifest } from './organization/organization.manifest'
@@ -13,6 +14,7 @@ export const applicationManifest = defineApplication({
 	modules: [
 		auditManifest,
 		authManifest,
+		billingManifest,
 		membershipManifest,
 		moduleManifest,
 		organizationManifest,

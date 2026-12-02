@@ -10,8 +10,9 @@ import { OrganizationCreateJobInterface } from './OrganizationCreateJobInterface
 /**
  * @class OrganizationCreateUseCase
  * @description Handles the creation of a new organization.
- * Creates an organization with specified type and plan, auto-generating slug if not provided.
- * Supports different organization types (personal, small, medium, enterprise) and plan types (free, starter, pro, enterprise).
+ * Creates an organization with specified type, auto-generating slug if not provided.
+ * Supports different organization types (personal, small, medium, enterprise).
+ * The plan is assigned later through the billing flow, never at creation time.
  * This use case requires organization.create permission.
  * @permission organization.create
  */
@@ -53,8 +54,7 @@ export class OrganizationCreateUseCase extends UseCase<OrganizationCreateJobInte
 			address,
 			timezone,
 			config,
-			organizationType,
-			planType
+			organizationType
 		} = job.getData()
 
 		const slug = providedSlug || this.generateSlug(name)
@@ -75,8 +75,7 @@ export class OrganizationCreateUseCase extends UseCase<OrganizationCreateJobInte
 			timezone: timezone || 'UTC',
 			scope: 'TENANT' as const,
 			config: config || {},
-			organizationType: organizationType || null,
-			planType: planType || null
+			organizationType: organizationType || null
 		}
 
 		const createdOrganization = await this.container.repositoryManager

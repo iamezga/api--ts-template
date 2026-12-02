@@ -34,8 +34,18 @@ describe('OrganizationUpdateUseCase', () => {
 				id: 'user-1',
 				membership: {
 					id: 'membership-1',
-					organization: { id: 'org-1', name: 'Org', timezone: 'UTC', scope: 'TENANT' },
-					role: { id: 'role-1', name: 'admin', label: 'Admin', scope: 'TENANT' },
+					organization: {
+						id: 'org-1',
+						name: 'Org',
+						timezone: 'UTC',
+						scope: 'TENANT'
+					},
+					role: {
+						id: 'role-1',
+						name: 'admin',
+						label: 'Admin',
+						scope: 'TENANT'
+					},
 					permissions: { 'organization.update': {} }
 				}
 			}),
@@ -86,19 +96,48 @@ describe('OrganizationUpdateUseCase', () => {
 		expect(result.data).toEqual(updated)
 	})
 
+	it('does not forward non-editable fields such as planType', async () => {
+		orgRepo.findById.mockResolvedValue(mockOrg)
+		orgRepo.update.mockResolvedValue({ ...mockOrg, name: 'New Name' })
+
+		await new OrganizationUpdateUseCase(makeContainer()).run(
+			makeJob({
+				id: 'org-1',
+				name: 'New Name',
+				planType: 'enterprise',
+				scope: 'SYSTEM',
+				deletedAt: null
+			})
+		)
+
+		expect(orgRepo.update).toHaveBeenCalledWith('org-1', {
+			name: 'New Name'
+		})
+	})
+
 	it('throws NotFoundError when the organization does not exist', async () => {
 		orgRepo.findById.mockResolvedValue(null)
 
-		await expect(new OrganizationUpdateUseCase(makeContainer()).run(makeJob({ id: 'org-1' }))).rejects
-			.toThrow(NotFoundError)
+		await expect(
+			new OrganizationUpdateUseCase(makeContainer()).run(
+				makeJob({ id: 'org-1' })
+			)
+		).rejects.toThrow(NotFoundError)
 	})
 
 	it('throws BadRequestError when slug is already in use', async () => {
 		orgRepo.findById.mockResolvedValue(mockOrg)
-		orgRepo.findBySlug.mockResolvedValue({ ...mockOrg, id: 'other-org', slug: 'taken' })
+		orgRepo.findBySlug.mockResolvedValue({
+			...mockOrg,
+			id: 'other-org',
+			slug: 'taken'
+		})
 
-		await expect(new OrganizationUpdateUseCase(makeContainer()).run(makeJob({ id: 'org-1', slug: 'taken' }))).rejects
-			.toThrow(BadRequestError)
+		await expect(
+			new OrganizationUpdateUseCase(makeContainer()).run(
+				makeJob({ id: 'org-1', slug: 'taken' })
+			)
+		).rejects.toThrow(BadRequestError)
 	})
 
 	it('throws ForbiddenError when a TENANT user updates another org', async () => {
@@ -109,15 +148,26 @@ describe('OrganizationUpdateUseCase', () => {
 				id: 'user-1',
 				membership: {
 					id: 'membership-1',
-					organization: { id: 'org-1', name: 'Org', timezone: 'UTC', scope: 'TENANT' },
-					role: { id: 'role-1', name: 'admin', label: 'Admin', scope: 'TENANT' },
+					organization: {
+						id: 'org-1',
+						name: 'Org',
+						timezone: 'UTC',
+						scope: 'TENANT'
+					},
+					role: {
+						id: 'role-1',
+						name: 'admin',
+						label: 'Admin',
+						scope: 'TENANT'
+					},
 					permissions: {}
 				}
 			}),
 			logger
 		} as unknown as OrganizationUpdateJobInterface
 
-		await expect(new OrganizationUpdateUseCase(makeContainer()).run(crossOrgJob)).rejects
-			.toMatchObject({ statusCode: 403 })
+		await expect(
+			new OrganizationUpdateUseCase(makeContainer()).run(crossOrgJob)
+		).rejects.toMatchObject({ statusCode: 403 })
 	})
 })

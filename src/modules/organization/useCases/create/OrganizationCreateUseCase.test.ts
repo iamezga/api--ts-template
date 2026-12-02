@@ -114,8 +114,7 @@ describe('OrganizationCreateUseCase', () => {
 			phone: '+1234567890',
 			address: '123 Main St, City, State',
 			timezone: 'America/New_York',
-			organizationType: 'medium',
-			planType: 'pro'
+			organizationType: 'medium'
 		})
 
 		const result = await useCase.run(job)
@@ -129,9 +128,11 @@ describe('OrganizationCreateUseCase', () => {
 				phone: '+1234567890',
 				address: '123 Main St, City, State',
 				timezone: 'America/New_York',
-				organizationType: 'medium',
-				planType: 'pro'
+				organizationType: 'medium'
 			})
+		)
+		expect(organizationRepo.create).toHaveBeenCalledWith(
+			expect.not.objectContaining({ planType: expect.anything() })
 		)
 
 		expect(result.data).toEqual(mockOrganization)
@@ -512,34 +513,22 @@ describe('OrganizationCreateUseCase', () => {
 		}
 	})
 
-	it('should support all plan types', async () => {
+	it('should ignore planType sent in the payload', async () => {
 		const container = makeContainer()
 		const useCase = new OrganizationCreateUseCase(container)
 
-		const plans = ['free', 'starter', 'pro', 'enterprise']
+		organizationRepo.findBySlug.mockResolvedValue(null)
+		organizationRepo.create.mockResolvedValue(mockOrganization)
 
-		for (const plan of plans) {
-			organizationRepo.findBySlug.mockResolvedValue(null)
-			organizationRepo.create.mockResolvedValue({
-				...mockOrganization,
-				planType: plan
-			})
+		const job = makeJob({
+			name: 'Test Org',
+			planType: 'enterprise'
+		})
 
-			const job = makeJob({
-				name: 'Test Org',
-				planType: plan
-			})
+		await useCase.run(job)
 
-			await useCase.run(job)
-
-			expect(organizationRepo.create).toHaveBeenCalledWith(
-				expect.objectContaining({
-					planType: plan
-				})
-			)
-
-			vi.clearAllMocks()
-		}
+		const createInput = organizationRepo.create.mock.calls[0][0]
+		expect(createInput).not.toHaveProperty('planType')
 	})
 
 	it('should return proper response structure', async () => {

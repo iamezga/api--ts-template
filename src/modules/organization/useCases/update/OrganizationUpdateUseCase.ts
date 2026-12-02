@@ -5,7 +5,10 @@ import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { JobInterface } from '@/types/job/JobInterface'
 import { UseCasePermissionValidationData } from '@/types/useCase/UseCasePermissionValidationData'
 import { UseCaseResponseInterface } from '@/types/useCase/UseCaseResponseInterface'
-import { Organization } from '../../entities/Organization'
+import {
+	Organization,
+	OrganizationUpdateInput
+} from '../../entities/Organization'
 import { OrganizationUpdateJobInterface } from './OrganizationUpdateJobInterface'
 
 /**
@@ -30,7 +33,8 @@ export class OrganizationUpdateUseCase extends UseCase<OrganizationUpdateJobInte
 	public async run(
 		job: OrganizationUpdateJobInterface
 	): Promise<UseCaseResponseInterface<Organization>> {
-		const { id, ...updateFields } = job.getData()
+		const { id, name, slug, email, phone, address, timezone, config } =
+			job.getData()
 		assertTenantScope(job, id)
 
 		const orgRepo = this.container.repositoryManager.get('organization')
@@ -40,12 +44,24 @@ export class OrganizationUpdateUseCase extends UseCase<OrganizationUpdateJobInte
 			throw new NotFoundError(`Organization with ID '${id}' not found`)
 		}
 
-		if (updateFields.slug && updateFields.slug !== existing.slug) {
-			const taken = await orgRepo.findBySlug(updateFields.slug)
+		if (slug && slug !== existing.slug) {
+			const taken = await orgRepo.findBySlug(slug)
 			if (taken) {
 				throw new BadRequestError('Organization slug already in use')
 			}
 		}
+
+		const updateFields: OrganizationUpdateInput = Object.fromEntries(
+			Object.entries({
+				name,
+				slug,
+				email,
+				phone,
+				address,
+				timezone,
+				config
+			}).filter(([, value]) => value !== undefined)
+		)
 
 		const updated = await orgRepo.update(id, updateFields)
 

@@ -183,6 +183,20 @@ export const config = convict({
 			}
 		}
 	},
+	stripe: {
+		secretKey: {
+			format: String,
+			env: 'STRIPE_SECRET_KEY',
+			default: '',
+			sensitive: true
+		},
+		webhookSecret: {
+			format: String,
+			env: 'STRIPE_WEBHOOK_SECRET',
+			default: '',
+			sensitive: true
+		}
+	},
 	jwt: {
 		secret: {
 			format: String,

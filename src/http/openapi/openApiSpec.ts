@@ -214,7 +214,43 @@ const OPERATIONS: ApiOperation[] = [
 		authenticated: true,
 		requestBody: 'none'
 	},
-
+	// Billing
+	{
+		method: 'get',
+		path: '/billing/plans',
+		summary: 'List billing plans',
+		description: 'Returns available plans, their modules and limits.',
+		tags: ['Billing'],
+		useCaseId: 'billing.plans'
+	},
+	{
+		method: 'post',
+		path: '/billing/webhook',
+		summary: 'Receive Stripe webhook',
+		description: 'Validates and processes Stripe subscription events.',
+		tags: ['Billing'],
+		useCaseId: 'billing.webhook',
+		requestBody: 'json'
+	},
+	{
+		method: 'post',
+		path: '/private/billing/checkout',
+		summary: 'Create Stripe checkout session',
+		description: 'Creates a Stripe Checkout subscription session.',
+		tags: ['Billing'],
+		useCaseId: 'billing.checkout',
+		authenticated: true
+	},
+	{
+		method: 'get',
+		path: '/private/billing/portal',
+		summary: 'Open Stripe customer portal',
+		description: 'Creates a Stripe Customer Portal session.',
+		tags: ['Billing'],
+		useCaseId: 'billing.portal',
+		authenticated: true,
+		requestBody: 'none'
+	},
 	// Modules
 	{
 		method: 'get',
@@ -272,7 +308,6 @@ const OPERATIONS: ApiOperation[] = [
 		useCaseId: 'organization.update',
 		authenticated: true
 	},
-
 	// Roles
 	{
 		method: 'get',
@@ -310,7 +345,6 @@ const OPERATIONS: ApiOperation[] = [
 		useCaseId: 'role.update',
 		authenticated: true
 	},
-
 	// Permissions
 	{
 		method: 'get',
@@ -353,7 +387,6 @@ const OPERATIONS: ApiOperation[] = [
 		authenticated: true,
 		requestBody: 'none'
 	},
-
 	// Audit
 	{
 		method: 'get',

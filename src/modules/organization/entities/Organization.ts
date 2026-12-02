@@ -61,5 +61,6 @@ export interface OrganizationUpdateInput {
 	address?: string | null
 	timezone?: string
 	config?: Record<string, unknown>
+	planType?: string | null
 	deletedAt?: Date | null
 }

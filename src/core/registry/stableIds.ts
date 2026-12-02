@@ -19,6 +19,12 @@ export const STABLE_USE_CASE_IDS = {
 		get: 'audit.get',
 		list: 'audit.list'
 	},
+	billing: {
+		checkout: 'billing.checkout',
+		portal: 'billing.portal',
+		plans: 'billing.plans',
+		webhook: 'billing.webhook'
+	},
 	membership: {
 		create: 'membership.create',
 		get: 'membership.get',
@@ -62,6 +68,7 @@ export const STABLE_USE_CASE_IDS = {
 
 export const STABLE_REPOSITORY_IDS = {
 	audit: 'audit',
+	billing: 'billing',
 	membership: 'membership',
 	module: 'module',
 	organization: 'organization',

@@ -8,6 +8,7 @@ import {
 } from '@/infrastructure/databaseManager'
 import { applicationManifest } from '@/modules/applicationManifest'
 import { AuditRepositoryInterface } from '@/modules/audit/entities/AuditRepositoryInterface'
+import { BillingRepositoryInterface } from '@/modules/billing/entities/BillingRepositoryInterface'
 import { PasswordRecoveryTokenRepositoryInterface } from '@/modules/auth/entities/PasswordRecoveryTokenRepositoryInterface'
 import { SignupVerificationTokenRepositoryInterface } from '@/modules/auth/entities/SignupVerificationTokenRepositoryInterface'
 import { MembershipRepositoryInterface } from '@/modules/membership/entities/MembershipRepositoryInterface'
@@ -23,6 +24,7 @@ import { DependencyContainer } from '@/types/core/dependencyContainer'
 /** Maps each stable repository key to its domain repository interface. */
 export interface RepositoryMap {
 	audit: AuditRepositoryInterface
+	billing: BillingRepositoryInterface
 	membership: MembershipRepositoryInterface
 	module: ModuleRepositoryInterface
 	organization: OrganizationRepositoryInterface

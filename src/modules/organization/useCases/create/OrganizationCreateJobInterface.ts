@@ -4,8 +4,9 @@ import { JobInterface } from '@/types/job/JobInterface'
  * @interface OrganizationCreateJobInterface
  * @description Defines the specific structure of the Job for the OrganizationCreateUseCase.
  * It extends the base JobInterface to strongly type the expected input data for organization creation.
- * This use case creates a new organization with optional type and plan specifications.
- * Supports different organization types (personal, small, medium, enterprise) and plan types (free, starter, pro, enterprise).
+ * This use case creates a new organization with optional type specifications.
+ * Supports different organization types (personal, small, medium, enterprise).
+ * The plan is assigned later through the billing flow, never at creation time.
  */
 export interface OrganizationCreateJobInterface extends JobInterface {
 	/**
@@ -21,6 +22,5 @@ export interface OrganizationCreateJobInterface extends JobInterface {
 		timezone?: string
 		config?: Record<string, unknown>
 		organizationType?: string | null // "personal", "small", "medium", "enterprise"
-		planType?: string | null // "free", "starter", "pro", "enterprise"
 	}
 }

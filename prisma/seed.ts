@@ -127,9 +127,50 @@ async function main(): Promise<void> {
 	const auditModule: Module | undefined = createdModules.find(
 		m => m.key === 'audit'
 	)
+	const billingModule: Module | undefined = createdModules.find(
+		m => m.key === 'billing'
+	)
 	const coreModule: Module | undefined = createdModules.find(
 		m => m.key === 'core'
 	)
+
+	await prisma.plan.upsert({
+		where: { key: 'free' },
+		update: {
+			name: 'Free',
+			modules: [
+				'core',
+				'users',
+				'roles',
+				'permissions',
+				'organizations',
+				'memberships',
+				'audit',
+				'billing'
+			],
+			limits: {},
+			rank: 0,
+			active: true,
+			deletedAt: null
+		},
+		create: {
+			key: 'free',
+			name: 'Free',
+			modules: [
+				'core',
+				'users',
+				'roles',
+				'permissions',
+				'organizations',
+				'memberships',
+				'audit',
+				'billing'
+			],
+			limits: {},
+			rank: 0,
+			active: true
+		}
+	})
 
 	// --- CREATE PERMISSIONS ---
 	console.log('\n--- Creating Permissions ---')
@@ -217,8 +258,6 @@ async function main(): Promise<void> {
 			scope: PermissionScope.SYSTEM,
 			active: true
 		},
-
-		// Module Permissions
 		{
 			key: 'user.create',
 			label: 'Create Users',
@@ -339,8 +378,6 @@ async function main(): Promise<void> {
 			moduleId: permissionsModule?.id,
 			active: true
 		},
-
-		// M2 — user (granular)
 		{
 			key: 'user.get',
 			label: 'Get User',
@@ -357,8 +394,6 @@ async function main(): Promise<void> {
 			moduleId: usersModule?.id,
 			active: true
 		},
-
-		// M2 — role (granular)
 		{
 			key: 'role.get',
 			label: 'Get Role',
@@ -375,8 +410,6 @@ async function main(): Promise<void> {
 			moduleId: rolesModule?.id,
 			active: true
 		},
-
-		// M2 — organization (granular)
 		{
 			key: 'organization.create',
 			label: 'Create Organizations',
@@ -400,8 +433,6 @@ async function main(): Promise<void> {
 			moduleId: organizationsModule?.id,
 			active: true
 		},
-
-		// M2 — membership
 		{
 			key: 'membership.create',
 			label: 'Create Membership',
@@ -458,8 +489,22 @@ async function main(): Promise<void> {
 			moduleId: coreModule?.id,
 			active: true
 		},
-
-		// M2 — audit
+		{
+			key: 'billing.checkout',
+			label: 'Create Billing Checkout',
+			description: 'Allows creating a Stripe Checkout session.',
+			scope: PermissionScope.MODULE,
+			moduleId: billingModule?.id,
+			active: true
+		},
+		{
+			key: 'billing.portal',
+			label: 'Open Billing Portal',
+			description: 'Allows opening the Stripe Customer Portal.',
+			scope: PermissionScope.MODULE,
+			moduleId: billingModule?.id,
+			active: true
+		},
 		{
 			key: 'audit.get',
 			label: 'Get Audit Entry',
@@ -619,6 +664,8 @@ async function main(): Promise<void> {
 		'role.list',
 		'role.update',
 		'role.delete',
+		'billing.checkout',
+		'billing.portal',
 		'organization.get',
 		'organization.list',
 		'organization.update',

@@ -7,4 +7,6 @@ export type ModuleRepositoryInterface = RepositoryInterface<
 	{ key: string; label: string; active?: boolean },
 	{ key?: string; label?: string; active?: boolean; deletedAt?: Date | null },
 	ModuleFilters
->
+> & {
+	findByKey(key: string): Promise<Module | null>
+}

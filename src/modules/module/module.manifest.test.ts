@@ -7,7 +7,7 @@ import { STABLE_USE_CASE_IDS } from '@/core/registry'
 
 describe('module manifest', () => {
 	it('composes all pilot use cases and their repositories', () => {
-		expect(applicationManifest.modules).toHaveLength(9)
+		expect(applicationManifest.modules).toHaveLength(10)
 		expect(
 			applicationRegistry.getUseCase(STABLE_USE_CASE_IDS.module.get).id
 		).toBe('module.get')

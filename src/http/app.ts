@@ -3,7 +3,7 @@ require('@/services/sentry')
 import { config } from '@/services/config'
 import * as Sentry from '@sentry/node'
 import cors from 'cors'
-import express from 'express'
+import express, { Request } from 'express'
 import helmetBase from 'helmet'
 import { errorMiddleware } from './middlewares/errorMiddleware'
 import { requestDataMiddleware } from './middlewares/requestDataMiddleware'
@@ -19,7 +19,14 @@ app.use(
 )
 app.set('trust proxy', true)
 app.use(cors({ origin: config.get('express.corsOrigin') }))
-app.use(express.json({ limit: config.get('express.requestBodySize') }))
+app.use(
+	express.json({
+		limit: config.get('express.requestBodySize'),
+		verify: (req: Request, _res, buf) => {
+			req.rawBody = buf
+		}
+	})
+)
 app.use(
 	express.urlencoded({
 		extended: true,
