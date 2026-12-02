@@ -99,4 +99,21 @@ describe('RoleUpdateUseCase', () => {
 		await expect(new RoleUpdateUseCase(makeContainer()).run(makeJob({ id: 'role-1', name: 'viewer' }))).rejects
 			.toThrow(BadRequestError)
 	})
+
+	it('should provide permission validation data', async () => {
+		const job = {
+			getUser: () => ({
+				id: 'user-123',
+				membership: { permissions: { 'role.update': true } }
+			})
+		} as unknown as RoleUpdateJobInterface
+
+		const result = await RoleUpdateUseCase.getPermissionValidationData(
+			job,
+			{} as unknown as DependencyContainer
+		)
+
+		expect(result.schema).toHaveProperty('permission')
+		expect(result.data).toEqual({ permission: 'role.update' })
+	})
 })

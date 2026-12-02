@@ -42,4 +42,10 @@ describe('module manifest', () => {
 			)
 		).toThrow('Use case "module.missing" is not registered')
 	})
+
+	it('throws when resolving an unregistered repository', () => {
+		expect(() => applicationRegistry.getRepository('missing')).toThrow(
+			'Repository "missing" is not registered'
+		)
+	})
 })

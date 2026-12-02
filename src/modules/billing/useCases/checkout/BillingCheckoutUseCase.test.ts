@@ -236,4 +236,21 @@ describe('BillingCheckoutUseCase', () => {
 			new BillingCheckoutUseCase(makeContainer()).run(makeJob())
 		).rejects.toBeInstanceOf(BadRequestError)
 	})
+
+	it('should provide permission validation data', async () => {
+		const job = {
+			getUser: () => ({
+				id: 'user-123',
+				membership: { permissions: { 'billing.checkout': true } }
+			})
+		} as unknown as BillingCheckoutJobInterface
+
+		const result = await BillingCheckoutUseCase.getPermissionValidationData(
+			job,
+			{} as unknown as DependencyContainer
+		)
+
+		expect(result.schema).toHaveProperty('permission')
+		expect(result.data).toEqual({ permission: 'billing.checkout' })
+	})
 })

@@ -156,4 +156,21 @@ describe('BillingPortalUseCase', () => {
 		expect(result.data).toEqual({ url: 'https://billing.stripe.com/portal' })
 		expect(result.metadata?.attempts).toBe(1)
 	})
+
+	it('should provide permission validation data', async () => {
+		const job = {
+			getUser: () => ({
+				id: 'user-123',
+				membership: { permissions: { 'billing.portal': true } }
+			})
+		} as unknown as BillingPortalJobInterface
+
+		const result = await BillingPortalUseCase.getPermissionValidationData(
+			job,
+			{} as unknown as DependencyContainer
+		)
+
+		expect(result.schema).toHaveProperty('permission')
+		expect(result.data).toEqual({ permission: 'billing.portal' })
+	})
 })

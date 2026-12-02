@@ -207,4 +207,12 @@ describe('compare alias (ValidationService)', () => {
 		const errors = await v.validate({ value: 5 }, schema)
 		expect(errors).toEqual([])
 	})
+
+	it('should coerce non-ordered values to strings for ordered comparisons', async () => {
+		const schema = {
+			value: { type: 'compare', comparison: 'gt', value: false }
+		}
+		const errors = await v.validate({ value: true }, schema)
+		expect(errors).toEqual([])
+	})
 })

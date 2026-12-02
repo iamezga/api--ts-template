@@ -86,4 +86,21 @@ describe('UserGetUseCase', () => {
 		await expect(new UserGetUseCase(makeContainer()).run(makeJob('missing'))).rejects
 			.toThrow(NotFoundError)
 	})
+
+	it('should provide permission validation data', async () => {
+		const job = {
+			getUser: () => ({
+				id: 'user-123',
+				membership: { permissions: { 'user.get': true } }
+			})
+		} as unknown as UserGetJobInterface
+
+		const result = await UserGetUseCase.getPermissionValidationData(
+			job,
+			{} as unknown as DependencyContainer
+		)
+
+		expect(result.schema).toHaveProperty('permission')
+		expect(result.data).toEqual({ permission: 'user.get' })
+	})
 })

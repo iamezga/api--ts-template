@@ -87,4 +87,21 @@ describe('RoleGetUseCase', () => {
 		await expect(new RoleGetUseCase(makeContainer()).run(makeJob('missing'))).rejects
 			.toMatchObject({ statusCode: 404 })
 	})
+
+	it('should provide permission validation data', async () => {
+		const job = {
+			getUser: () => ({
+				id: 'user-123',
+				membership: { permissions: { 'role.get': true } }
+			})
+		} as unknown as RoleGetJobInterface
+
+		const result = await RoleGetUseCase.getPermissionValidationData(
+			job,
+			{} as unknown as DependencyContainer
+		)
+
+		expect(result.schema).toHaveProperty('permission')
+		expect(result.data).toEqual({ permission: 'role.get' })
+	})
 })

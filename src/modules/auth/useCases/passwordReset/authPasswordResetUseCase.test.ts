@@ -352,6 +352,32 @@ describe('AuthPasswordResetUseCase', () => {
 		)
 	})
 
+	it('should throw BadRequestError if auth details are missing', async () => {
+		const container = makeContainer()
+		const useCase = new AuthPasswordResetUseCase(container)
+
+		const mockUser = {
+			id: 'user-123',
+			email: 'user@example.com',
+			name: 'John Doe',
+			status: 'active',
+			deletedAt: null
+		}
+
+		passwordRecoveryTokenRepo.verifyAndGetUserId.mockResolvedValueOnce(
+			'user-123'
+		)
+		userRepo.findById.mockResolvedValueOnce(mockUser)
+		userRepo.findUserAuthDetailsByEmail.mockResolvedValueOnce(null)
+
+		const job = makeJob({ token: validToken, password: newPassword })
+		const promise = useCase.run(job)
+
+		await expect(promise).rejects.toThrow(BadRequestError)
+		await expect(promise).rejects.toThrow('User account is not active')
+		expect(userRepo.update).not.toHaveBeenCalled()
+	})
+
 	it('should reject password reuse', async () => {
 		const container = makeContainer()
 		const useCase = new AuthPasswordResetUseCase(container)

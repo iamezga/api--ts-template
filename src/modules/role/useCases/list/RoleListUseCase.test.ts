@@ -92,4 +92,21 @@ describe('RoleListUseCase', () => {
 			expect.any(Object)
 		)
 	})
+
+	it('should provide permission validation data', async () => {
+		const job = {
+			getUser: () => ({
+				id: 'user-123',
+				membership: { permissions: { 'role.list': true } }
+			})
+		} as unknown as RoleListJobInterface
+
+		const result = await RoleListUseCase.getPermissionValidationData(
+			job,
+			{} as unknown as DependencyContainer
+		)
+
+		expect(result.schema).toHaveProperty('permission')
+		expect(result.data).toEqual({ permission: 'role.list' })
+	})
 })

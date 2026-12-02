@@ -275,4 +275,41 @@ describe('AuthSignupUseCase', () => {
 		// Compensating action must have been called with the created user's id
 		expect(userRepository.hardDelete).toHaveBeenCalledWith('new-user-id')
 	})
+
+	it('should log an error when the rollback hard-delete also fails', async () => {
+		const container = makeContainer()
+		const useCase = new AuthSignupUseCase(container)
+
+		const job = new Job({
+			id: 'test-job-id',
+			attempts: 1,
+			logger: container.logger
+		})
+		job.setData({
+			name: 'Carol',
+			email: 'carol@example.com',
+			password: 'SecurePassword123'
+		})
+
+		userRepository.findByEmail.mockResolvedValue(null)
+		userRepository.create.mockResolvedValue({
+			id: 'new-user-id',
+			email: 'carol@example.com',
+			status: 'pending'
+		})
+
+		const tokenError = new Error('Redis unavailable')
+		const deleteError = new Error('Postgres unavailable')
+		signUpVerificationTokenRepository.createToken.mockRejectedValue(tokenError)
+		userRepository.hardDelete.mockRejectedValue(deleteError)
+
+		await expect(
+			useCase.run(job as unknown as AuthSignupJobInterface)
+		).rejects.toThrow('Redis unavailable')
+
+		expect(mockLogger.error).toHaveBeenCalledWith(
+			expect.objectContaining({ error: deleteError, userId: 'new-user-id' }),
+			expect.stringContaining('Failed to rollback user creation')
+		)
+	})
 })

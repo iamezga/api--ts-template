@@ -111,4 +111,21 @@ describe('UserCreateUseCase', () => {
 
 		expect(userRepo.create).not.toHaveBeenCalled()
 	})
+
+	it('should provide permission validation data', async () => {
+		const job = {
+			getUser: () => ({
+				id: 'user-123',
+				membership: { permissions: { 'user.create': true } }
+			})
+		} as unknown as UserCreateJobInterface
+
+		const result = await UserCreateUseCase.getPermissionValidationData(
+			job,
+			{} as unknown as DependencyContainer
+		)
+
+		expect(result.schema).toHaveProperty('permission')
+		expect(result.data).toEqual({ permission: 'user.create' })
+	})
 })

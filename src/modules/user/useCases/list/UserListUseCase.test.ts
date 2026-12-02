@@ -97,4 +97,21 @@ describe('UserListUseCase', () => {
 		)
 		expect(result.data).toEqual(paginated)
 	})
+
+	it('should provide permission validation data', async () => {
+		const job = {
+			getUser: () => ({
+				id: 'user-123',
+				membership: { permissions: { 'user.list': true } }
+			})
+		} as unknown as UserListJobInterface
+
+		const result = await UserListUseCase.getPermissionValidationData(
+			job,
+			{} as unknown as DependencyContainer
+		)
+
+		expect(result.schema).toHaveProperty('permission')
+		expect(result.data).toEqual({ permission: 'user.list' })
+	})
 })

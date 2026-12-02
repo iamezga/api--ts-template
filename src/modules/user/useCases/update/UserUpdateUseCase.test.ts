@@ -107,4 +107,21 @@ describe('UserUpdateUseCase', () => {
 		).rejects.toBeInstanceOf(BadRequestError)
 		expect(userRepo.update).not.toHaveBeenCalled()
 	})
+
+	it('should provide permission validation data', async () => {
+		const job = {
+			getUser: () => ({
+				id: 'user-123',
+				membership: { permissions: { 'user.update': true } }
+			})
+		} as unknown as UserUpdateJobInterface
+
+		const result = await UserUpdateUseCase.getPermissionValidationData(
+			job,
+			{} as unknown as DependencyContainer
+		)
+
+		expect(result.schema).toHaveProperty('permission')
+		expect(result.data).toEqual({ permission: 'user.update' })
+	})
 })

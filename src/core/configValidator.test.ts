@@ -92,5 +92,19 @@ describe('configValidator', () => {
 
 			expect(() => validateConfig()).not.toThrow()
 		})
+
+		it('should throw when audit.provider is in database.providers but unsupported', () => {
+			mockGet.mockImplementation((key: string) => {
+				if (key === 'audit.provider') return 'redis'
+				if (key === 'database.providers') return ['postgres', 'mongo', 'redis']
+				if (key === 'jwt.secret') return 'secret'
+				if (key === 'jwt.expiresIn') return '1h'
+				return undefined
+			})
+
+			expect(() => validateConfig()).toThrow(
+				'Unsupported audit.provider="redis"'
+			)
+		})
 	})
 })

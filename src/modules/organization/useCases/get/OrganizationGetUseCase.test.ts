@@ -108,4 +108,21 @@ describe('OrganizationGetUseCase', () => {
 		await expect(new OrganizationGetUseCase(makeContainer()).run(crossOrgJob)).rejects
 			.toMatchObject({ statusCode: 403 })
 	})
+
+	it('should provide permission validation data', async () => {
+		const job = {
+			getUser: () => ({
+				id: 'user-123',
+				membership: { permissions: { 'organization.get': true } }
+			})
+		} as unknown as OrganizationGetJobInterface
+
+		const result = await OrganizationGetUseCase.getPermissionValidationData(
+			job,
+			{} as unknown as DependencyContainer
+		)
+
+		expect(result.schema).toHaveProperty('permission')
+		expect(result.data).toEqual({ permission: 'organization.get' })
+	})
 })

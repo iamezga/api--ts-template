@@ -88,4 +88,21 @@ describe('UserDeleteUseCase', () => {
 		).rejects.toBeInstanceOf(NotFoundError)
 		expect(userRepo.delete).not.toHaveBeenCalled()
 	})
+
+	it('should provide permission validation data', async () => {
+		const job = {
+			getUser: () => ({
+				id: 'user-123',
+				membership: { permissions: { 'user.delete': true } }
+			})
+		} as unknown as UserDeleteJobInterface
+
+		const result = await UserDeleteUseCase.getPermissionValidationData(
+			job,
+			{} as unknown as DependencyContainer
+		)
+
+		expect(result.schema).toHaveProperty('permission')
+		expect(result.data).toEqual({ permission: 'user.delete' })
+	})
 })

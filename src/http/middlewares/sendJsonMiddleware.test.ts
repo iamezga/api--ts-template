@@ -45,4 +45,14 @@ describe('sendJsonMiddleware', () => {
 			metadata: { total: 1 }
 		})
 	})
+
+	it('should call next when there is no useCaseResponse', () => {
+		mockRes.locals = { job: mockJob }
+
+		sendJsonMiddleware(mockReq as Request, mockRes as Response, mockNext)
+
+		expect(mockNext).toHaveBeenCalledTimes(1)
+		expect(mockRes.status).not.toHaveBeenCalled()
+		expect(mockRes.json).not.toHaveBeenCalled()
+	})
 })

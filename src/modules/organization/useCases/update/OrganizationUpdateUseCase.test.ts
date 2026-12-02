@@ -170,4 +170,21 @@ describe('OrganizationUpdateUseCase', () => {
 			new OrganizationUpdateUseCase(makeContainer()).run(crossOrgJob)
 		).rejects.toMatchObject({ statusCode: 403 })
 	})
+
+	it('should provide permission validation data', async () => {
+		const job = {
+			getUser: () => ({
+				id: 'user-123',
+				membership: { permissions: { 'organization.update': true } }
+			})
+		} as unknown as OrganizationUpdateJobInterface
+
+		const result = await OrganizationUpdateUseCase.getPermissionValidationData(
+			job,
+			{} as unknown as DependencyContainer
+		)
+
+		expect(result.schema).toHaveProperty('permission')
+		expect(result.data).toEqual({ permission: 'organization.update' })
+	})
 })

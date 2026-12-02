@@ -1,6 +1,7 @@
 import * as Sentry from '@sentry/node'
 import { vi } from 'vitest'
 import { AuditRepositoryInterface } from '../modules/audit'
+import { AuditResultStatus } from '../modules/audit/entities/AuditCatalog'
 import { JobInterface } from '../types/job/JobInterface'
 import { AuditService } from './auditService'
 
@@ -150,6 +151,27 @@ describe('AuditService', () => {
 			userId: 'system',
 			userEmail: 'system@local'
 		})
+	})
+
+	it('should fall back to the default result status when an invalid one is provided', async () => {
+		const service = new AuditService(mockAuditRepository)
+
+		await service.record(
+			'auth.login',
+			baseJob as unknown as JobInterface,
+			'session',
+			'123',
+			undefined,
+			undefined,
+			{
+				result: { status: 'bogus' as AuditResultStatus }
+			}
+		)
+
+		expect(mockInsert).toHaveBeenCalledTimes(1)
+		expect(mockInsert.mock.calls[0][0].classification.result.status).toBe(
+			'success'
+		)
 	})
 
 	it('should log error and send to Sentry if insert fails', async () => {
