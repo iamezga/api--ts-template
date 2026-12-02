@@ -56,10 +56,8 @@ export class UserCreateUseCase extends UseCase<UserCreateJobInterface> {
 			throw new BadRequestError('Email already in use')
 		}
 
-		// Hash password
 		const passwordHash = await this.container.libs.argon2.hash(password)
 
-		// Prepare user data
 		const newUserData = {
 			...rest,
 			email,
@@ -68,12 +66,10 @@ export class UserCreateUseCase extends UseCase<UserCreateJobInterface> {
 			config: rest.config ?? {} // Default to empty object if not provided
 		}
 
-		// Create user
 		const createdUser = await this.container.repositoryManager
 			.get('user')
 			.create(newUserData)
 
-		// Dispatch the background job to send the welcome email
 		await this.container.services.jobService.dispatchUseCase(
 			'emails',
 			STABLE_USE_CASE_IDS.user.sendWelcomeEmail,

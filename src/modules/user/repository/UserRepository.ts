@@ -22,7 +22,6 @@ import {
 } from '../entities/User'
 import { UserFilters } from '../entities/UserFilters'
 
-// This type ensures that the permissions and the related permission data are loaded.
 const userAuthDetailsInclude = {
 	memberships: {
 		include: {
@@ -47,7 +46,6 @@ const userAuthDetailsInclude = {
 	}
 } as const
 
-// The type for the raw Prisma user object with the required relations
 export type UserAuthDetailsPayload = Prisma.UserGetPayload<{
 	include: typeof userAuthDetailsInclude
 }>
@@ -56,11 +54,6 @@ export type UserAuthDetailsPayload = Prisma.UserGetPayload<{
  * @class UserRepository
  * @description Handles all user-related database operations using Prisma.
  *
- * Constructor Injection:
- * - Receives DependencyContainer in constructor
- * - Extracts only needed dependencies (repositoryManager, logger)
- * - 100% ready to use immediately after instantiation
- * - No two-phase initialization required
  */
 export class UserRepository implements UserRepositoryInterface {
 	private userMapper = new UserMapper()
@@ -68,17 +61,6 @@ export class UserRepository implements UserRepositoryInterface {
 	private userStatusMapper = new UserStatusMapper()
 	private readonly logger: Logger
 
-	/**
-	 * Creates a new UserRepository instance.
-	 *
-	 * @param {DatabaseClientsMap['postgres']} db - The Prisma client for Postgres
-	 * @param {DependencyContainer} container - The dependency container with services and other repositories
-	 *
-	 * Architecture:
-	 * - Extract only required dependencies from container
-	 * - Allows flexible dependency changes in future (no breaking changes to constructor)
-	 * - Makes dependencies explicit and testable
-	 */
 	constructor(
 		private readonly db: DatabaseClientsMap['postgres'],
 		container: DependencyContainer

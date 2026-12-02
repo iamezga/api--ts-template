@@ -3,7 +3,7 @@ import { HttpStatusCode } from './httpStatusCode'
 
 /**
  * @class UnauthorizedError
- * @extends Error
+ * @extends AppError
  * @description Represents an authentication error when a user is not authenticated
  * or their credentials are invalid.
  *
@@ -26,11 +26,6 @@ import { HttpStatusCode } from './httpStatusCode'
  * ```
  */
 export class UnauthorizedError extends AppError {
-	/**
-	 * Creates a new UnauthorizedError instance.
-	 *
-	 * @param {string} message - Description of the authentication failure
-	 */
 	constructor(message: string) {
 		super(message, HttpStatusCode.UNAUTHORIZED)
 	}

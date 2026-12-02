@@ -6,7 +6,6 @@ import { UseCaseRules } from '@/types/useCase/UseCaseRulesInterface'
  * Validates user signup data including name, email, and password requirements.
  */
 export const authSignupUseCaseRules: UseCaseRules = {
-	// Rules to validate `job.data` (payload)
 	data: {
 		name: {
 			type: 'string',

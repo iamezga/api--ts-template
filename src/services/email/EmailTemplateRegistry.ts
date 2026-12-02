@@ -1,7 +1,3 @@
-/**
- * In-memory implementation of EmailTemplateRegistry.
- * Responsible for storing, validating, and rendering templates.
- */
 import { BadRequestError, NotFoundError } from '@/errors'
 import {
 	EmailTemplate,
@@ -76,7 +72,6 @@ export class InMemoryEmailTemplateRegistry implements EmailTemplateRegistry {
 		template: string,
 		data: Record<string, unknown>
 	): string {
-		// Simple mustache-like replacement {{var}}
 		return template.replace(/{{\s*([\w.]+)\s*}}/g, (_match, key) => {
 			const value = this.resolvePath(data, key)
 			return value === undefined || value === null ? '' : String(value)

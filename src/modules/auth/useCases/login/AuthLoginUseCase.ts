@@ -54,7 +54,6 @@ export class AuthLoginUseCase extends UseCase<AuthLoginJobInterface> {
 		const userRepository = this.container.repositoryManager.get('user')
 		const sessionRepository = this.container.repositoryManager.get('session')
 
-		// Search user and memberships
 		const rawUserAuthDetails =
 			await userRepository.findUserAuthDetailsByEmail(email)
 		if (!rawUserAuthDetails || rawUserAuthDetails.deletedAt) {
@@ -66,7 +65,6 @@ export class AuthLoginUseCase extends UseCase<AuthLoginJobInterface> {
 				}
 			])
 		}
-		// Verify password
 		const passwordMatch = await this.container.libs.argon2.verify(
 			rawUserAuthDetails.passwordHash,
 			password
@@ -80,7 +78,6 @@ export class AuthLoginUseCase extends UseCase<AuthLoginJobInterface> {
 				}
 			])
 		}
-		// Build session context and metadata
 		const currentTime = new Date()
 
 		// Auto-select a default active membership (owned memberships first) so the
@@ -123,7 +120,6 @@ export class AuthLoginUseCase extends UseCase<AuthLoginJobInterface> {
 			maxSessionTime: 0,
 			maxInactiveTime: 0
 		}
-		// Session TTL
 		const jwtExpiresInSeconds = this.container.utils.getTimeInSeconds(
 			this.container.config.get('jwt.expiresIn') as string
 		)
@@ -143,7 +139,6 @@ export class AuthLoginUseCase extends UseCase<AuthLoginJobInterface> {
 				HttpStatusCode.INTERNAL_SERVER_ERROR
 			)
 		}
-		// Generate JWT
 		const jwtPayload: JwtUserPayload = {
 			userId: rawUserAuthDetails.id,
 			sessionId
@@ -179,7 +174,6 @@ export class AuthLoginUseCase extends UseCase<AuthLoginJobInterface> {
 		})
 		job.updateMeta({ sessionId })
 
-		// Log successful login and audit
 		const meta = job.getMeta()
 		await this.container.services.auditService.record(
 			'auth.login',
@@ -193,7 +187,6 @@ export class AuthLoginUseCase extends UseCase<AuthLoginJobInterface> {
 				sessionId
 			}
 		)
-		// Prepare basic response
 		const userForOutput: UserLoginDetails = {
 			id: rawUserAuthDetails.id,
 			email: rawUserAuthDetails.email,

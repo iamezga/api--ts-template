@@ -33,12 +33,10 @@ const ALLOWED_RESULT_STATUSES: ReadonlyArray<AuditResultStatus> = [
 	'failed',
 	'denied'
 ]
-
+/**
+ * Service responsible for recording and managing audit events.
+ */
 export class AuditService {
-	/**
-	 * Creates a new instance of the AuditService.
-	 * @param {AuditRepositoryInterface} auditRepository - The repository for audit logs.
-	 */
 	constructor(private readonly auditRepository: AuditRepositoryInterface) {}
 
 	private normalizeCategory(

@@ -1,10 +1,15 @@
 import ms, { StringValue } from 'ms'
 
 /**
+ * Converts a duration to seconds.
  *
- * @param value - value to convert
- * @param defaultValue - number in seconds
- * @returns
+ * - Strings are parsed with `ms` (e.g. `'2 days'`, `'1h'`) and converted to seconds.
+ * - Numbers are assumed to already be in seconds.
+ * - `0`, `NaN` and unparseable values fall back to `defaultValue`.
+ *
+ * @param value - Duration as a `ms`-compatible string or a number of seconds.
+ * @param defaultValue - Fallback in seconds when `value` cannot be resolved.
+ * @returns The duration in seconds.
  */
 export const getTimeInSeconds = (
 	value: number | string,
@@ -14,6 +19,5 @@ export const getTimeInSeconds = (
 		const msValue = ms(value as StringValue)
 		return !isNaN(msValue) && msValue !== 0 ? msValue / 1000 : defaultValue
 	}
-	// Assume number is already in seconds, which is a good standard
 	return !isNaN(value) && value !== 0 ? value : defaultValue
 }

@@ -1,6 +1,3 @@
-/**
- * Password reset email template
- */
 import { EmailTemplate } from '@/types/services'
 
 export const passwordResetEmailTemplate: EmailTemplate = {

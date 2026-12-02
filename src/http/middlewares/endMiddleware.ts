@@ -13,17 +13,14 @@ export const endMiddleware = (
 	try {
 		const { job } = res.locals
 		if (!job) {
-			// If the job is missing, we can't log anything meaningful.
 			return next()
 		}
 
 		const jobLogger = job.logger as Logger
 		const meta = job.getMeta()
 
-		// Calculate request latency
 		const latencyMs = Date.now() - meta.timestamp
 
-		// Final log entry for the request
 		jobLogger.debug(
 			{
 				responseStatus: res.statusCode,
@@ -35,7 +32,6 @@ export const endMiddleware = (
 
 		next()
 	} catch (error: unknown) {
-		// If an error occurs here, just pass it on.
 		next(error)
 	}
 }

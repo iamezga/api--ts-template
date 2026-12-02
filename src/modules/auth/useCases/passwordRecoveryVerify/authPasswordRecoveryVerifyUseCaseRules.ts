@@ -1,7 +1,6 @@
 import { UseCaseRules } from '@/types/useCase/UseCaseRulesInterface'
 
 export const authPasswordRecoveryVerifyUseCaseRules: UseCaseRules = {
-	// Rules to validate `job.data` (payload)
 	data: {
 		token: {
 			type: 'string',

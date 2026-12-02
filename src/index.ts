@@ -2,9 +2,9 @@ import { config } from '@/services/config'
 import logger from '@/services/logger'
 import { validateConfig } from './core/configValidator'
 import { validateUseCases } from './core/useCaseValidator'
-import { applicationRegistry } from './modules/applicationManifest'
 import { app } from './http/app'
 import { infrastructureManager } from './infrastructure'
+import { applicationRegistry } from './modules/applicationManifest'
 
 const shutdown = async (signal: string) => {
 	logger.info(`${signal} signal received. Shutting down gracefully.`)
@@ -20,17 +20,13 @@ const shutdown = async (signal: string) => {
 			applicationRegistry.getWiringReport(),
 			'Application registry wiring validated'
 		)
-		// Validate configuration before starting the application
 		validateConfig()
-		// Connect and initialize all services
 		await infrastructureManager.initialize()
 
-		// Run server
 		app.listen(config.get('port') || 5000, () =>
 			logger.info(`Running on port ${config.get('port')}`)
 		)
 
-		// Process listeners for graceful shutdown
 		process.on('SIGTERM', () => shutdown('SIGTERM'))
 		process.on('SIGINT', () => shutdown('SIGINT'))
 	} catch (error: unknown) {

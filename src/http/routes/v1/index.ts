@@ -8,7 +8,6 @@ import { publicRoutes } from './publicRoutes'
 
 const router = Router()
 
-// Global middlewares
 router.use(jobMiddleware)
 // Auth public routes
 router.use('/auth', authPublicRoutes)

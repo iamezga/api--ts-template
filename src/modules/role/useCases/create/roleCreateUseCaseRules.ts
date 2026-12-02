@@ -6,7 +6,6 @@ import { UseCaseRules } from '@/types/useCase/UseCaseRulesInterface'
  * Validates role creation data including name uniqueness within organization and optional permission assignments.
  */
 export const roleCreateUseCaseRules: UseCaseRules = {
-	// Rules to validate `job.data` (payload)
 	data: {
 		organizationId: {
 			type: 'uuid',

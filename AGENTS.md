@@ -217,6 +217,10 @@ Private routes: prefix router applies `authMiddleware â†’ authLoggerMiddleware â
 - **No unsolicited refactoring:** Only modify files directly related to the requested task, unless fixing type errors required for `npm run typecheck` and `npm run build` to pass.
 - Always check docs/ROADMAP.md (if it exists) before proposing architectural changes to align with active milestones and design principles.
 
+## Comments & Documentation Policy
+
+- Always verify that comments and jsdoc agree with the edited code and its logic
+
 ## TypeScript & Database Conventions
 
 - **Strict typing:** Never use `any` or `@ts-ignore`. Reuse Prisma generated types (`@/generated/prisma/client`; never import from `@prisma/client`) or domain entities instead of duplicating interfaces.

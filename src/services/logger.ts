@@ -13,7 +13,7 @@ const pinoConfig: pino.LoggerOptions = {
 						translateTime: 'SYS:HH:MM:ss Z',
 						ignore: 'pid,hostname'
 					}
-			  }
+				}
 			: undefined,
 
 	base: {
@@ -25,5 +25,6 @@ const pinoConfig: pino.LoggerOptions = {
 	}
 }
 
+/** Shared pino logger instance used application-wide. */
 const logger = pino(pinoConfig)
 export default logger

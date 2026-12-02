@@ -6,7 +6,6 @@ import { UseCaseRules } from '@/types/useCase/UseCaseRulesInterface'
  * Validates membership creation data including user, organization, role references and status.
  */
 export const membershipCreateUseCaseRules: UseCaseRules = {
-	// Rules to validate `job.data` (payload)
 	data: {
 		userId: {
 			type: 'uuid',

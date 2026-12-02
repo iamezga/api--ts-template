@@ -17,18 +17,6 @@ import { createClient, RedisClientType } from 'redis'
  * - Password recovery tokens: Secure temporary token storage
  * - Queue backend: BullMQ job queue persistence
  *
- * Features:
- * - Automatic reconnection with exponential backoff (max 5 attempts)
- * - Connection pooling via node-redis
- * - Event-driven monitoring (connect, error, reconnecting, end)
- * - Password authentication support
- * - Database selection (0-15)
- *
- * Architecture:
- * - Returns RedisClientType for direct Redis operations
- * - Singleton pattern enforced by DatabaseManager
- * - Used by rate limiter, sessions, and BullMQ
- *
  * @implements {ProviderInterface}
  */
 export class Redis implements ProviderInterface {
@@ -58,7 +46,7 @@ export class Redis implements ProviderInterface {
 	 * Connects to Redis server with automatic reconnection strategy.
 	 * Implements exponential backoff with max 5 retry attempts.
 	 * @returns {Promise<RedisClientType>} The connected Redis client
-	 * @throws {Error} If connection fails after max retry attempts
+	 * @throws {AppError} If connection fails after max retry attempts
 	 */
 	public async connect(): Promise<RedisClientType> {
 		if (this.client && this.client.isReady) {

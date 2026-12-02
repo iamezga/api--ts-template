@@ -23,5 +23,6 @@ export const applicationManifest = defineApplication({
 	]
 })
 
-export const applicationRegistry =
-	createApplicationRegistry(applicationManifest.modules)
+export const applicationRegistry = createApplicationRegistry(
+	applicationManifest.modules
+)

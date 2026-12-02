@@ -26,7 +26,7 @@ export class ValidationService extends Validator {
 	constructor(options?: ValidatorConstructorOptions) {
 		super({
 			...options,
-			useNewCustomCheckerFunction: true // using new version
+			useNewCustomCheckerFunction: true
 		})
 	}
 
@@ -51,7 +51,6 @@ export class ValidationService extends Validator {
 
 const validator = new ValidationService()
 
-// Add aliases
 Object.entries(aliases).forEach(([alias, rules]) =>
 	validator.alias(alias, rules)
 )

@@ -3,7 +3,7 @@ import { HttpStatusCode } from './httpStatusCode'
 
 /**
  * @class NotFoundError
- * @extends Error
+ * @extends AppError
  * @description Represents an error when a requested resource cannot be found.
  * This error is thrown when attempting to access or operate on a resource
  * that does not exist in the system.
@@ -26,11 +26,6 @@ import { HttpStatusCode } from './httpStatusCode'
  * ```
  */
 export class NotFoundError extends AppError {
-	/**
-	 * Creates a new NotFoundError instance.
-	 *
-	 * @param {string} message - Description of what resource was not found
-	 */
 	constructor(message: string) {
 		super(message, HttpStatusCode.NOT_FOUND)
 	}

@@ -57,10 +57,8 @@ export class OrganizationCreateUseCase extends UseCase<OrganizationCreateJobInte
 			planType
 		} = job.getData()
 
-		// Auto-generate slug if not provided
 		const slug = providedSlug || this.generateSlug(name)
 
-		// Check if slug is already in use
 		const existingOrg = await this.container.repositoryManager
 			.get('organization')
 			.findBySlug(slug)
@@ -68,7 +66,6 @@ export class OrganizationCreateUseCase extends UseCase<OrganizationCreateJobInte
 			throw new BadRequestError('Organization slug already in use')
 		}
 
-		// Prepare organization data
 		const organizationData = {
 			name,
 			slug,
@@ -82,7 +79,6 @@ export class OrganizationCreateUseCase extends UseCase<OrganizationCreateJobInte
 			planType: planType || null
 		}
 
-		// Create organization
 		const createdOrganization = await this.container.repositoryManager
 			.get('organization')
 			.create(organizationData)

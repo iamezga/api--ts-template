@@ -12,8 +12,8 @@ import { Logger } from 'pino'
 import {
 	Membership,
 	MembershipCreateInput,
-	MembershipUpdateInput,
-	MembershipModule
+	MembershipModule,
+	MembershipUpdateInput
 } from '../entities/Membership'
 import { MembershipFilters } from '../entities/MembershipFilters'
 import { MembershipRepositoryInterface } from '../entities/MembershipRepositoryInterface'

@@ -1,5 +1,4 @@
 import { AppError, HttpStatusCode } from '@/errors'
-import { DatabaseClientsMap } from '@/infrastructure/databaseManager'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { randomBytes } from 'node:crypto'
 import { Logger } from 'pino'
@@ -137,7 +136,6 @@ export class PasswordRecoveryTokenRepository implements PasswordRecoveryTokenRep
 	async deleteAllUserTokens(userId: string): Promise<number> {
 		const userTokensSetKey = this.getUserTokensSetKey(userId)
 
-		// Get all tokens for the user
 		const tokens = await this.db.sMembers(userTokensSetKey)
 
 		if (tokens.length === 0) {
@@ -147,7 +145,6 @@ export class PasswordRecoveryTokenRepository implements PasswordRecoveryTokenRep
 		const pipeline = this.db.multi()
 		pipeline.del(userTokensSetKey)
 
-		// Delete each token mapping
 		for (const token of tokens) {
 			pipeline.del(this.getTokenKey(token))
 		}

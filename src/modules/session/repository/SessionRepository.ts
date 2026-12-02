@@ -1,4 +1,3 @@
-import { DatabaseClientsMap } from '@/infrastructure/databaseManager'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { randomUUID } from 'node:crypto'
 import { Logger } from 'pino'
@@ -16,7 +15,6 @@ import { SessionRepositoryInterface } from '../entities/SessionRepositoryInterfa
  * session metadata and session context per sessionId, plus user session indexes.
  */
 export class SessionRepository implements SessionRepositoryInterface {
-
 	// Redis key prefixes
 	private static readonly SESSION_CONTEXT_KEY_PREFIX = 'session:context:'
 	private static readonly SESSION_METADATA_KEY_PREFIX = 'session:metadata:'

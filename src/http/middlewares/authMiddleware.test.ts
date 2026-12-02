@@ -73,6 +73,7 @@ describe('authMiddleware', () => {
 			setRecaptchaResponse: vi.fn(),
 			markFailed: vi.fn(),
 			markCompleted: vi.fn(),
+			markInProgress: vi.fn(),
 			updateProgress: vi.fn()
 		}
 		res = { locals: { job: jobMock } }

@@ -58,7 +58,6 @@ export const errorMiddleware = async (
 			errors = err.errors
 		}
 	} else {
-		// Error >= 500 (or not handled)
 		errorName = 'InternalServerError'
 		if (config.get('env') !== 'production') {
 			message = err.message || message
@@ -66,7 +65,6 @@ export const errorMiddleware = async (
 		}
 
 		if (config.get('sentry.dsn')) {
-			// Set sentry scope
 			Sentry.withScope(scope => {
 				scope.setTag('errorId', errorId)
 				if (job) {
@@ -147,7 +145,6 @@ export const errorMiddleware = async (
 		}
 	}
 
-	// Update Job status
 	job?.markFailed(errorId, err)
 
 	res.status(statusCode).json({

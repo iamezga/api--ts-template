@@ -4,7 +4,7 @@ import { HttpStatusCode } from './httpStatusCode'
 
 /**
  * @class BadRequestError
- * @extends Error
+ * @extends AppError
  * @description Represents a client error due to invalid input or malformed request data.
  * This error is thrown when request validation fails or when the client provides
  * invalid data that cannot be processed.

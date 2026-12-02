@@ -68,10 +68,8 @@ export class AuthPasswordRecoveryVerifyUseCase extends UseCase<AuthPasswordRecov
 			])
 		}
 
-		// Get user repository
 		const userRepository = this.container.repositoryManager.get('user')
 
-		// Verify user still exists and is active
 		const user = await userRepository.findById(userId)
 
 		if (!user || user.status !== 'active' || user.deletedAt) {

@@ -13,8 +13,6 @@ export const jobMiddleware = (
 	res: Response,
 	next: NextFunction
 ) => {
-	// We'll need the requestData from the previous middleware.
-	// If it's missing, something went wrong in the middleware chain.
 	if (!req.requestData) {
 		return next(
 			new AppError(
@@ -26,7 +24,6 @@ export const jobMiddleware = (
 
 	const { id, attempts, meta } = req.requestData
 
-	// Create a child logger with job-specific data.
 	const jobLogger = logger.child({
 		jobId: id,
 		attempts,
@@ -36,7 +33,6 @@ export const jobMiddleware = (
 		}
 	})
 
-	// Create a new Job instance with basic request data.
 	const job = new Job({
 		id,
 		attempts,
@@ -44,10 +40,8 @@ export const jobMiddleware = (
 		logger: jobLogger
 	})
 
-	// Attach the Job to res.locals so it's accessible by the next middlewares
 	res.locals.job = job
 
-	// Set response headers for traceability.
 	res.set({
 		'x-job-id': job.getId(),
 		'x-job-attempts': job.getAttempts(),

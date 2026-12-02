@@ -10,8 +10,8 @@ import { validator } from '@/services/validationService'
 import { NextFunction, Request, Response } from 'express'
 
 /**
- * Middleware responsible for validating the Job's data, user, and other properties.
- * It takes the name of the use case rule as an argument to fetch the correct rules.
+ * Validates the job's `user`, `attempts`, `data` and `recaptchaResponse`
+ * against the use case's registered rules, throwing on the first failure.
  */
 export const validationMiddleware = (descriptor: UseCaseDescriptor) => {
 	return async (_req: Request, res: Response, next: NextFunction) => {
@@ -24,13 +24,11 @@ export const validationMiddleware = (descriptor: UseCaseDescriptor) => {
 				)
 			}
 
-			// to extend validator meta
 			const extendedMeta = {
 				job,
 				container: getContainer()
 			}
 
-			// Get rules by use case rule name
 			const useCaseRules = descriptor.rules
 			if (!useCaseRules) {
 				throw new AppError(
@@ -39,7 +37,6 @@ export const validationMiddleware = (descriptor: UseCaseDescriptor) => {
 				)
 			}
 
-			// Validate de job.user
 			if (useCaseRules.user) {
 				const userErrors = await validator.validate(
 					job.getUser() || {},
@@ -51,7 +48,6 @@ export const validationMiddleware = (descriptor: UseCaseDescriptor) => {
 				}
 			}
 
-			// Validate job.attempts
 			if (useCaseRules.attempts) {
 				const attemptsErrors = await validator.validate(
 					{ attempts: job.getAttempts() },
@@ -66,7 +62,6 @@ export const validationMiddleware = (descriptor: UseCaseDescriptor) => {
 				}
 			}
 
-			// Validate job.data
 			if (useCaseRules.data) {
 				const data = job.getData()
 				const dataErrors = await validator.validate(
@@ -80,7 +75,6 @@ export const validationMiddleware = (descriptor: UseCaseDescriptor) => {
 				job.setData(data) // Set the (potentially) transformed data back to the job
 			}
 
-			// Validate job.recaptchaResponses
 			if (useCaseRules.recaptchaResponse) {
 				const recaptchaErrors = await validator.validate(
 					{ recaptchaResponse: job.getRecaptchaResponse() || '' },
@@ -95,7 +89,6 @@ export const validationMiddleware = (descriptor: UseCaseDescriptor) => {
 				}
 			}
 
-			// everything ok
 			return next()
 		} catch (error: unknown) {
 			next(error)

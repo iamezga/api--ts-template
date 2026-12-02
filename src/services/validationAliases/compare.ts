@@ -134,7 +134,6 @@ export const compare: ValidationRuleObject = {
 			}
 		}
 
-		// Comparison operator required
 		if (!comparison) {
 			errors.push({
 				type: 'compare',
@@ -144,7 +143,6 @@ export const compare: ValidationRuleObject = {
 			return value
 		}
 
-		// Get field value or fallback
 		if (field && !op.has(_data, field)) {
 			errors.push({
 				type: 'compare',
@@ -169,7 +167,6 @@ export const compare: ValidationRuleObject = {
 		const compareTo =
 			field !== undefined ? op.get(_data, field) : comparisonValue
 
-		// Strict type check
 		if (strict && !hasSamePrimitiveType(value, compareTo)) {
 			errors.push({
 				type: 'compare',

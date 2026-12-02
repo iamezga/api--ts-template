@@ -1,5 +1,5 @@
-import { BadRequestError } from '@/errors'
 import { STABLE_USE_CASE_IDS } from '@/core/registry'
+import { BadRequestError } from '@/errors'
 import { UseCase } from '@/lib/UseCase'
 import { PasswordRecoveryTokenRepositoryInterface } from '@/modules/auth/entities/PasswordRecoveryTokenRepositoryInterface'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
@@ -56,7 +56,6 @@ export class AuthPasswordResetUseCase extends UseCase<AuthPasswordResetJobInterf
 	): Promise<UseCaseResponseInterface<{ message: string }>> {
 		const { token, password } = job.getData()
 
-		// Verify token and get user ID
 		const passwordRecoveryTokenRepository: PasswordRecoveryTokenRepositoryInterface =
 			this.container.repositoryManager.get('passwordRecoveryToken')
 		const userId =
@@ -72,11 +71,9 @@ export class AuthPasswordResetUseCase extends UseCase<AuthPasswordResetJobInterf
 			])
 		}
 
-		// Get user repository
 		const userRepository = this.container.repositoryManager.get('user')
 		const sessionRepository = this.container.repositoryManager.get('session')
 
-		// Verify user still exists and is active
 		const user = await userRepository.findById(userId)
 
 		if (!user || user.status != 'active' || user.deletedAt) {
@@ -122,10 +119,8 @@ export class AuthPasswordResetUseCase extends UseCase<AuthPasswordResetJobInterf
 			)
 		}
 
-		// Hash new password
 		const passwordHash = await this.container.libs.argon2.hash(password)
 
-		// Update user password
 		await userRepository.update(userId, { passwordHash })
 
 		// Delete recovery token (enforces one-time use)
@@ -137,7 +132,6 @@ export class AuthPasswordResetUseCase extends UseCase<AuthPasswordResetJobInterf
 		// Invalidate all user sessions (force re-login for security)
 		await sessionRepository.deleteAllUserSessions(userId)
 
-		// Dispatch confirmation email to background queue
 		job.setData({
 			email: user.email,
 			name: user.name

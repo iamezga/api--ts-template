@@ -59,4 +59,3 @@ export class AuditGetUseCase extends UseCase<AuditGetJobInterface> {
 		}
 	}
 }
-

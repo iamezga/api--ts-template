@@ -7,8 +7,12 @@ export interface JobMetaInterface {
 	userAgent?: string
 	referer?: string
 	origin?: string
-	timezone?: string // Client's IANA timezone (e.g., 'Europe/Madrid') from X-Timezone header
-	sessionId?: string // Active session ID, populated by authMiddleware from the session store
-	executionSource?: 'http' | 'worker' | 'scheduler' | 'system' // Origin of the job execution
-	initiatedBy?: 'user' | 'anonymous' | 'system' // Actor type that triggered the job
+	/** Client's IANA timezone (e.g., 'Europe/Madrid') from X-Timezone header. */
+	timezone?: string
+	/** Active session ID, populated by authMiddleware from the session store. */
+	sessionId?: string
+	/** Origin of the job execution. */
+	executionSource?: 'http' | 'worker' | 'scheduler' | 'system'
+	/** Actor type that triggered the job. */
+	initiatedBy?: 'user' | 'anonymous' | 'system'
 }

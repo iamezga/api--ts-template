@@ -6,29 +6,13 @@ import { buildOpenApiDocument } from '../openapi/openApiSpec'
 import { v1 } from './v1'
 
 /**
- * Router with version and module structure
- * @example tree
- * src/
- * └── http/
- *     ├── middlewares/
- *     │   ├── authMiddleware.ts
- *     │   └── ...
- *     └── routes/
- *         ├── v1/
- *         │   ├── index.ts                     // Main Routing of the V1
- *         │   ├── authRoutes.ts                // Authentication routes
- *         │   ├── publicRoutes.ts              // public routes
- *         │   ├── privateRoutes.ts             // private routes with authMiddleware
- *         │   └── example/				        // [MODULES]
- *         │       └── index.ts                 // Example routes (privates)
- *         │       └── examplePrivateRoutes.ts  // Private routes
- *         │       └── examplePublicRoutes.ts   // Public routes (If there are public routes of a module)
- *         └── index.ts                         // init routes
+ * Mounts all API routes on the Express app: versioned routers under `/api/v1`,
+ * the OpenAPI document and interactive docs (non-production only), and a
+ * `NotFoundError` fallback for unmatched routes.
  *
- * @param app
+ * @param app - Express application instance.
  */
 export const initRoutes = (app: Express) => {
-	// Interactive API documentation (Scalar) — never exposed in production
 	if (config.get('env') !== 'production') {
 		const openApiDocument = buildOpenApiDocument()
 		app.get('/api/v1/openapi.json', (_req, res) => {
@@ -95,7 +79,6 @@ export const initRoutes = (app: Express) => {
 
 	app.use('/api/v1', v1)
 
-	// Fallback
 	app.use((_req, _res) => {
 		throw new NotFoundError('Route not found')
 	})

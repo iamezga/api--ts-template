@@ -1,3 +1,4 @@
+// Initializes the Sentry SDK; must run before any other module import.
 require('@/services/sentry')
 import { config } from '@/services/config'
 import * as Sentry from '@sentry/node'
@@ -27,12 +28,9 @@ app.use(
 )
 app.use(requestDataMiddleware())
 
-// Initialize routes
 initRoutes(app)
 
-// handle error
 app.use(errorMiddleware)
-// Sentry error handler
 if (config.get('sentry.dsn')) {
 	Sentry.setupExpressErrorHandler(app)
 }

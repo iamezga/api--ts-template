@@ -3,8 +3,8 @@ import { RepositoryInterface } from '@/types/repository/RepositoryInterface'
 import {
 	Membership,
 	MembershipCreateInput,
-	MembershipUpdateInput,
-	MembershipModule
+	MembershipModule,
+	MembershipUpdateInput
 } from './Membership'
 import { MembershipFilters } from './MembershipFilters'
 

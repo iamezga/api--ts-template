@@ -3,15 +3,13 @@ import { getContainer } from '@/core/dependencyContainer'
 import { applicationManifest } from '@/modules/applicationManifest'
 
 /**
- * Validates that all use cases with a declared `permission` property
- * also implement the required `getPermissionValidationData` static method.
+ * Validates at startup that every use case registered in the application
+ * manifest can be instantiated with the dependency container.
  *
- * Use cases without a `permission` property are considered public and are skipped.
- * Public use cases (e.g., password recovery, public endpoints) should NOT declare a permission.
+ * This catches wiring errors (missing handlers, broken constructors) early,
+ * before the application starts serving traffic.
  *
- * This validation runs at application startup to catch configuration errors early.
- *
- * @throws {Error} If a use case has a `permission` but is missing `getPermissionValidationData`.
+ * @throws {AppError} If any registered use case fails to instantiate.
  */
 export function validateUseCases(): void {
 	const errors: string[] = []

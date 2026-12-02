@@ -12,7 +12,7 @@ export const infrastructureManager = {
 		const auditProvider = config.get('audit.provider') as Provider
 
 		try {
-			databaseManager.get(auditProvider) // throws si no inicializado
+			databaseManager.get(auditProvider)
 		} catch (err) {
 			logger.error(
 				{ err },

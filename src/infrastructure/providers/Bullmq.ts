@@ -32,18 +32,6 @@ type QueuesMap = {
  * - Job progress tracking
  * - Queue metrics and monitoring
  *
- * Use Cases:
- * - Email sending: Async email delivery without blocking requests
- * - Report generation: Long-running background processes
- * - Data processing: Batch operations and ETL tasks
- * - Notifications: Push notifications and alerts
- *
- * Architecture:
- * - Queues are defined centrally in QUEUE_NAMES constant
- * - Each queue is initialized with Redis connection
- * - Jobs are processed by worker.ts (separate process)
- * - Auto-cleanup: Completed jobs are automatically removed
- *
  * Queue Configuration:
  * - Connection: Uses same Redis instance as other services
  * - Socket timeout: 3000ms
@@ -83,7 +71,7 @@ export class Bullmq implements ProviderInterface {
 	 * Connects and initializes all queues defined in QUEUE_NAMES.
 	 * Creates a Queue instance for each queue name with shared Redis connection.
 	 * @returns {Promise<void>}
-	 * @throws {Error} If queue initialization fails
+	 * @throws {AppError} If queue initialization fails
 	 */
 	public async connect(): Promise<void> {
 		if (this.isConnected) {
@@ -119,7 +107,7 @@ export class Bullmq implements ProviderInterface {
 	 * @template K - The queue name type
 	 * @param {K} name - The name of the queue to retrieve (must be in QUEUE_NAMES)
 	 * @returns {Queue} The BullMQ Queue instance
-	 * @throws {Error} If the queue has not been initialized or doesn't exist
+	 * @throws {AppError} If the queue has not been initialized or doesn't exist
 	 * @example
 	 * ```typescript
 	 * const emailQueue = bullmq.getQueue('emails')

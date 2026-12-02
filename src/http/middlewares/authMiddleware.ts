@@ -52,7 +52,6 @@ export const authMiddleware = async (
 			jwtSecret
 		) as DecodedUserToken
 
-		// Retrieve session metadata from Redis
 		const sessionMetadata: SessionMetadata | null =
 			await sessionRepository.getSessionMetadata(sessionId)
 
@@ -71,7 +70,6 @@ export const authMiddleware = async (
 			now - sessionMetadata.sessionStartTime > maxSessionTimeInMs
 
 		if (sessionIsInactive || sessionIsExpired) {
-			// Delete the expired/inactive session from Redis
 			await sessionRepository.deleteSession(sessionId)
 			throw new UnauthorizedError('Authentication failed.')
 		}
@@ -83,7 +81,6 @@ export const authMiddleware = async (
 			throw new UnauthorizedError('Authentication failed.')
 		}
 
-		// Verify user is still active (lightweight query, only status fields)
 		const userStatus: UserStatus | null =
 			await userRepository.findStatusById(userId)
 		if (!userStatus || userStatus.status !== 'active' || userStatus.deletedAt) {
@@ -114,7 +111,6 @@ export const authMiddleware = async (
 				: undefined
 		}
 
-		// Set authenticated user in the job
 		job.setUser(authenticatedUser)
 
 		// Store sessionId in job metadata for use in logout and other use cases

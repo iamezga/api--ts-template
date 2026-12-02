@@ -5,7 +5,6 @@ import { UseCaseRules } from '@/types/useCase/UseCaseRulesInterface'
  * @description Defines the validation rules for the AuthLoginUseCase's input data.
  */
 export const authLoginUseCaseRules: UseCaseRules = {
-	// Rules to validate `job.data` (payload)
 	data: {
 		email: {
 			type: 'email',

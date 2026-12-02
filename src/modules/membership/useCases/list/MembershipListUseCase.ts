@@ -31,7 +31,8 @@ export class MembershipListUseCase extends UseCase<MembershipListJobInterface> {
 	public async run(
 		job: MembershipListJobInterface
 	): Promise<UseCaseResponseInterface<PaginatedResponse<Membership>>> {
-		const { page, limit, sortBy, sortOrder, userId, roleId, status } = job.getData()
+		const { page, limit, sortBy, sortOrder, userId, roleId, status } =
+			job.getData()
 		const organizationId = job.getUser().membership!.organization.id
 		assertTenantScope(job, organizationId)
 

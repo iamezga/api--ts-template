@@ -5,17 +5,6 @@ import { EmailTemplate, EmailTemplateRegistry } from './EmailTemplate'
  * @interface EmailServiceInterface
  * @description Main contract for the email service.
  *
- * Architecture:
- * - Acts as a facade over multiple providers
- * - Handles template rendering
- * - Manages provider selection based on configuration
- * - Provides type-safe, high-level API for sending emails
- *
- * Constructor Injection:
- * - Receives all dependencies in constructor
- * - 100% ready to use immediately after instantiation
- * - No setContext pattern
- *
  * @example
  * ```typescript
  * // Simple send with template

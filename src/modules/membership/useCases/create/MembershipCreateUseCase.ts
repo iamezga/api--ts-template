@@ -52,13 +52,13 @@ export class MembershipCreateUseCase extends UseCase<MembershipCreateJobInterfac
 
 		assertTenantScope(job, organizationId)
 
-		// Validate that user exists
-		const user = await this.container.repositoryManager.get('user').findById(userId)
+		const user = await this.container.repositoryManager
+			.get('user')
+			.findById(userId)
 		if (!user) {
 			throw new NotFoundError('User not found')
 		}
 
-		// Validate that organization exists
 		const organization = await this.container.repositoryManager
 			.get('organization')
 			.findById(organizationId)
@@ -66,18 +66,17 @@ export class MembershipCreateUseCase extends UseCase<MembershipCreateJobInterfac
 			throw new NotFoundError('Organization not found')
 		}
 
-		// Validate that role exists in the organization
-		const role = await this.container.repositoryManager.get('role').findById(roleId)
+		const role = await this.container.repositoryManager
+			.get('role')
+			.findById(roleId)
 		if (!role) {
 			throw new NotFoundError('Role not found')
 		}
 
-		// Check if role belongs to the organization
 		if (role.organizationId !== organizationId) {
 			throw new BadRequestError('Role does not belong to this organization')
 		}
 
-		// Check if membership already exists
 		const existingMemberships = await this.container.repositoryManager
 			.get('membership')
 			.findAllByUser(userId)
@@ -85,10 +84,11 @@ export class MembershipCreateUseCase extends UseCase<MembershipCreateJobInterfac
 			m => m.organization.id === organizationId
 		)
 		if (existingMembership) {
-			throw new BadRequestError('User already has a membership in this organization')
+			throw new BadRequestError(
+				'User already has a membership in this organization'
+			)
 		}
 
-		// Prepare membership data
 		const membershipData = {
 			userId,
 			organizationId,
@@ -100,7 +100,6 @@ export class MembershipCreateUseCase extends UseCase<MembershipCreateJobInterfac
 			joinedAt: status === 'active' ? new Date() : null
 		}
 
-		// Create membership
 		const createdMembership = await this.container.repositoryManager
 			.get('membership')
 			.create(membershipData)

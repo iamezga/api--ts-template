@@ -6,6 +6,11 @@
  * - Empty objects in source do not overwrite non-empty target objects.
  * - Undefined values in source are ignored.
  * - Non-object target/source values are converted to empty objects only at the root call.
+ *
+ * @param target - Base object whose values are preserved unless overwritten.
+ * @param source - Object whose values take precedence over `target`.
+ * @param isRoot - Internal flag distinguishing the entry call from recursive merges.
+ * @returns A new merged object; inputs are not mutated.
  */
 export function deepMerge(
 	target: Record<string, unknown> = {},

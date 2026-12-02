@@ -1,10 +1,10 @@
+import { buildAuditService } from '@/core/factories/auditServiceFactory'
+import { buildEmailService } from '@/core/factories/emailServiceFactory'
 import {
 	getRepositoryManager,
 	RepositoryManager,
 	setDependencyContainerForRepositoryManager
 } from '@/core/repositoryManager'
-import { buildAuditService } from '@/core/factories/auditServiceFactory'
-import { buildEmailService } from '@/core/factories/emailServiceFactory'
 import { databaseManager } from '@/infrastructure/databaseManager'
 import { config } from '@/services/config'
 import { dayjs } from '@/services/dayjs'
@@ -26,26 +26,11 @@ let repositoryManager: RepositoryManager | null = null
  * @function getContainer
  * @description Retrieves the singleton instance of the dependency container.
  *
- * Initialization Flow:
- * 1. Build base container with services that don't depend on repositories
- * 2. Register container with repository manager (allows repos to access dependencies)
- * 3. Retrieve repository manager (now fully initialized with container)
- * 4. Build services that depend on repositories
- * 5. Finalize container with all dependencies
- *
- * Architecture:
- * - Repositories receive DependencyContainer in constructor (constructor injection)
- * - No circular dependency issues (container registered before repos access it)
- * - All repositories 100% ready after instantiation
- * - No setContext pattern required
- *
  * @returns {DependencyContainer} The singleton dependency container instance.
  */
 export const getContainer = (): DependencyContainer => {
 	if (dependencyContainer) return dependencyContainer
 
-	// Step 1: Create a temporary container with base dependencies
-	// This allows repositories to access config and logger during construction
 	const baseContainer: Partial<DependencyContainer> = {
 		config,
 		validator,
@@ -55,16 +40,12 @@ export const getContainer = (): DependencyContainer => {
 		libs: { argon2, jwt, ms, dayjs, crypto }
 	}
 
-	// Step 2: Register the base container with repository manager
-	// This allows repositories to extract dependencies they need from the container
 	setDependencyContainerForRepositoryManager(
 		baseContainer as DependencyContainer
 	)
 
-	// Step 3: Retrieve the now-initialized repository manager
 	repositoryManager = getRepositoryManager()
 
-	// Step 4: Build services that depend on repositories
 	const auditServiceInstance = buildAuditService(repositoryManager.get('audit'))
 	const emailService = buildEmailService(config, logger)
 
@@ -75,7 +56,6 @@ export const getContainer = (): DependencyContainer => {
 		emailService
 	}
 
-	// Step 5: Finalize the container with all dependencies
 	dependencyContainer = {
 		config,
 		validator,

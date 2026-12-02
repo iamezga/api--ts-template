@@ -59,7 +59,6 @@ export class AuthSignupUseCase extends UseCase<AuthSignupJobInterface> {
 			throw new BadRequestError('Email already in use')
 		}
 
-		// Hash password
 		const passwordHash = await this.container.libs.argon2.hash(password)
 
 		const newUserData = {
@@ -71,7 +70,6 @@ export class AuthSignupUseCase extends UseCase<AuthSignupJobInterface> {
 			config: {}
 		}
 
-		// Create user
 		const createdUser = await userRepo.create(newUserData)
 
 		const signUpVerificationTokenRepo = this.container.repositoryManager.get(
@@ -96,7 +94,6 @@ export class AuthSignupUseCase extends UseCase<AuthSignupJobInterface> {
 			throw tokenError
 		}
 
-		// Dispatch the background job to send the welcome email
 		await this.container.services.jobService.dispatchUseCase(
 			'emails',
 			STABLE_USE_CASE_IDS.user.sendWelcomeEmail,

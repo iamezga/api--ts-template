@@ -2,7 +2,7 @@ import { User as PrismaUserModel } from '@/generated/prisma/client'
 import { UserStatus } from '@/modules/user/entities/User'
 import { BaseMapper } from './BaseMapper'
 
-// Type for the partial Prisma user object with only status fields
+/** Partial Prisma user shape containing only the fields needed for status checks. */
 type PrismaUserStatusPayload = Pick<
 	PrismaUserModel,
 	'status' | 'config' | 'lastLogin' | 'createdAt' | 'updatedAt' | 'deletedAt'

@@ -45,7 +45,6 @@ export class AuthVerifyEmailUseCase extends UseCase<AuthVerifyEmailJobInterface>
 	): Promise<UseCaseResponseInterface<{ message: string }>> {
 		const { token } = job.getData()
 
-		// Verify Token
 		const signupEmailVerificationRepository =
 			this.container.repositoryManager.get('signUpVerificationToken')
 		const userId =
@@ -54,7 +53,6 @@ export class AuthVerifyEmailUseCase extends UseCase<AuthVerifyEmailJobInterface>
 			throw new BadRequestError('Invalid verification token')
 		}
 
-		// Find user by email
 		const user = await this.container.repositoryManager
 			.get('user')
 			.findById(userId)
@@ -62,7 +60,6 @@ export class AuthVerifyEmailUseCase extends UseCase<AuthVerifyEmailJobInterface>
 			throw new BadRequestError('User not found')
 		}
 
-		// Check if user is already active
 		if (user.status === 'active') {
 			return {
 				data: {
@@ -75,7 +72,6 @@ export class AuthVerifyEmailUseCase extends UseCase<AuthVerifyEmailJobInterface>
 			}
 		}
 
-		// Update user status to active and clear verification token
 		const updatedUser = await this.container.repositoryManager
 			.get('user')
 			.update(user.id, {

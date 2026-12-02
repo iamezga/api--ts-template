@@ -6,7 +6,6 @@ import { UseCaseRules } from '@/types/useCase/UseCaseRulesInterface'
  * Validates user creation data without organizational context (no organizationId or roleId).
  */
 export const userCreateUseCaseRules: UseCaseRules = {
-	// Rules to validate `job.data` (payload)
 	data: {
 		name: {
 			type: 'string',

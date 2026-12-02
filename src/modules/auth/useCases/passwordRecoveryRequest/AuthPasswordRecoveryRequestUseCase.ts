@@ -1,5 +1,5 @@
-import { UseCase } from '@/lib/UseCase'
 import { STABLE_USE_CASE_IDS } from '@/core/registry'
+import { UseCase } from '@/lib/UseCase'
 import { PasswordRecoveryTokenRepositoryInterface } from '@/modules/auth/entities/PasswordRecoveryTokenRepositoryInterface'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { JobInterface } from '@/types/job/JobInterface'
@@ -56,12 +56,10 @@ export class AuthPasswordRecoveryRequestUseCase extends UseCase<AuthPasswordReco
 		const { email, organization } = job.getData()
 
 		try {
-			// Get repositories
 			const userRepository = this.container.repositoryManager.get('user')
 			const organizationRepository =
 				this.container.repositoryManager.get('organization')
 
-			// Resolve organization slug to organizationId
 			const organizationRecord =
 				await organizationRepository.findBySlug(organization)
 
@@ -82,12 +80,9 @@ export class AuthPasswordRecoveryRequestUseCase extends UseCase<AuthPasswordReco
 				}
 			}
 
-			// Find user by email
 			const user = await userRepository.findByEmail(email)
 
-			// If user exists, is active, and not deleted, proceed with recovery
 			if (user && user.status === 'active' && !user.deletedAt) {
-				// Create recovery token via repository
 				const passwordRecoveryTokenRepository: PasswordRecoveryTokenRepositoryInterface =
 					this.container.repositoryManager.get('passwordRecoveryToken')
 
@@ -101,7 +96,6 @@ export class AuthPasswordRecoveryRequestUseCase extends UseCase<AuthPasswordReco
 					'Password recovery token created'
 				)
 
-				// Dispatch email sending to background queue
 				const config = this.container.config
 				const recoveryUrl = `${config.get(
 					'front.url'
@@ -123,7 +117,6 @@ export class AuthPasswordRecoveryRequestUseCase extends UseCase<AuthPasswordReco
 					}
 				)
 			} else {
-				// User doesn't exist or is inactive
 				// Don't reveal this information - log it securely
 				job.logger.warn(
 					{ email, userExists: !!user, userStatus: user?.status },

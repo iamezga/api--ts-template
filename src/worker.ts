@@ -1,10 +1,10 @@
 import { getContainer } from '@/core/dependencyContainer'
 import { jobScriptFactory } from '@/core/jobScriptFactory'
 import { useCaseFactory } from '@/core/useCaseFactory'
-import { applicationRegistry } from '@/modules/applicationManifest'
 import { infrastructureManager } from '@/infrastructure'
 import { QUEUE_NAMES, QueueName } from '@/infrastructure/providers/Bullmq'
 import { Job as AppJob } from '@/lib/Job'
+import { applicationRegistry } from '@/modules/applicationManifest'
 import logger from '@/services/logger'
 import { Job, Worker } from 'bullmq'
 import { AppError } from './errors'
@@ -42,7 +42,6 @@ async function main() {
 		}
 	}
 
-	// Initialize dependencies
 	await infrastructureManager.initialize()
 	logger.info('Worker providers initialized.')
 
@@ -127,7 +126,6 @@ async function main() {
 					}
 
 					case 'jobScript': {
-						// Type safety: jobPayload is now correctly inferred as JobScriptJobPayload
 						const { scriptName, jobData } = jobPayload
 						try {
 							const script = jobScriptFactory(scriptName)
@@ -165,7 +163,7 @@ async function main() {
 		workers.push(worker)
 	}
 
-	// Add process listeners for a graceful shutdown
+	/** Closes all workers and infrastructure, then exits the process. */
 	const shutdown = async (signal: string) => {
 		logger.info(`${signal} signal received. Shutting down gracefully.`)
 		await Promise.all(workers.map(w => w.close())) // Close all worker connections

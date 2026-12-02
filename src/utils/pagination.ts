@@ -51,11 +51,9 @@ export function normalizePagination(
 	limit = Math.max(PAGINATION_DEFAULTS.MIN_LIMIT, limit)
 	limit = Math.min(PAGINATION_DEFAULTS.MAX_LIMIT, limit)
 
-	// Normalize sort
 	const sortBy = input.sortBy ?? defaultSortBy
 	const sortOrder = input.sortOrder ?? PAGINATION_DEFAULTS.SORT_ORDER
 
-	// Calculate skip offset
 	const skip = (page - 1) * limit
 
 	return {
@@ -80,15 +78,15 @@ export function normalizePagination(
  * @example
  * ```typescript
  * const meta = buildPaginationMeta(95, 2, 20)
- * // Returns:
- * // {
- * //   currentPage: 2,
- * //   totalPages: 5,
- * //   totalItems: 95,
- * //   itemsPerPage: 20,
- * //   hasNextPage: true,
- * //   hasPreviousPage: true
- * // }
+ * Returns:
+ * {
+ *   currentPage: 2,
+ *   totalPages: 5,
+ *   totalItems: 95,
+ *   itemsPerPage: 20,
+ *   hasNextPage: true,
+ *   hasPreviousPage: true
+ * }
  * ```
  */
 export function buildPaginationMeta(
@@ -114,7 +112,7 @@ export function buildPaginationMeta(
  * Useful for API input validation before processing.
  *
  * @param {PaginationInput} input - Pagination input to validate
- * @throws {Error} If validation fails
+ * @throws {BadRequestError} If validation fails
  *
  * @example
  * ```typescript

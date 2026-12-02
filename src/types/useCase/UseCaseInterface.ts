@@ -12,12 +12,18 @@ export interface UseCaseInterface<
 	/**
 	 * The static permission method. This method translates the raw permission configuration
 	 * into a validation schema and the data needed for validation.
-	 * @param config The raw permission configuration.
 	 * @param job The Job object containing all request data.
+	 * @param container The dependency container for resolving services.
+	 * @returns The permission validation data.
 	 */
 	getPermissionValidationData?(
 		job: JobInterface,
 		container: DependencyContainer
 	): Promise<UseCasePermissionValidationData>
+	/**
+	 * Executes the use case's business logic and returns its response.
+	 * @param job The Job object containing all request data.
+	 * @returns The response of the use case.
+	 */
 	run: (job: J) => Promise<R>
 }

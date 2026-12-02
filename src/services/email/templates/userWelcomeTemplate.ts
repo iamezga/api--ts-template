@@ -1,6 +1,3 @@
-/**
- * User welcome email template
- */
 import { EmailTemplate } from '@/types/services'
 
 export const userWelcomeEmailTemplate: EmailTemplate = {

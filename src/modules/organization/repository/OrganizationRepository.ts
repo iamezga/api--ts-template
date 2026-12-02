@@ -20,29 +20,12 @@ import { OrganizationRepositoryInterface } from '../entities/OrganizationReposit
  * @class OrganizationRepository
  * @description Implements OrganizationRepositoryInterface for PostgreSQL using PrismaClient.
  * Handles mapping between domain entities and Prisma models for organizations.
- *
- * Constructor Injection:
- * - Receives DependencyContainer in constructor
- * - Extracts only needed dependencies (repositoryManager, logger)
- * - 100% ready to use immediately after instantiation
- * - No two-phase initialization required
  */
 export class OrganizationRepository implements OrganizationRepositoryInterface {
 	private organizationMapper = new OrganizationMapper()
 
 	private readonly logger: Logger
 
-	/**
-	 * Creates a new OrganizationRepository instance.
-	 *
-	 * @param {DatabaseClientsMap['postgres']} db - The Prisma client for Postgres
-	 * @param {DependencyContainer} container - The dependency container with services and other repositories
-	 *
-	 * Architecture:
-	 * - Extract only required dependencies from container
-	 * - Allows flexible dependency changes in future (no breaking changes to constructor)
-	 * - Makes dependencies explicit and testable
-	 */
 	constructor(
 		readonly db: DatabaseClientsMap['postgres'],
 		container: DependencyContainer
@@ -133,7 +116,8 @@ export class OrganizationRepository implements OrganizationRepositoryInterface {
 		const where: Prisma.OrganizationWhereInput = { deletedAt: null }
 		if (filters.organizationId) where.id = filters.organizationId
 		if (filters.scope) where.scope = filters.scope
-		if (filters.name) where.name = { contains: filters.name, mode: 'insensitive' }
+		if (filters.name)
+			where.name = { contains: filters.name, mode: 'insensitive' }
 
 		const totalItems = await this.db.organization.count({ where })
 		const records = await this.db.organization.findMany({
@@ -145,7 +129,11 @@ export class OrganizationRepository implements OrganizationRepositoryInterface {
 
 		return {
 			items: this.organizationMapper.mapArrayToDomain(records),
-			pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit)
+			pagination: buildPaginationMeta(
+				totalItems,
+				pagination.page,
+				pagination.limit
+			)
 		}
 	}
 

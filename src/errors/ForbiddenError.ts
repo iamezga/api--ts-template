@@ -3,7 +3,7 @@ import { HttpStatusCode } from './httpStatusCode'
 
 /**
  * @class ForbiddenError
- * @extends Error
+ * @extends AppError
  * @description Represents an authorization error when a user is authenticated but
  * lacks the required permissions to perform the requested action.
  *
@@ -24,11 +24,6 @@ import { HttpStatusCode } from './httpStatusCode'
  * ```
  */
 export class ForbiddenError extends AppError {
-	/**
-	 * Creates a new ForbiddenError instance.
-	 *
-	 * @param {string} message - Description of why access was denied
-	 */
 	constructor(message: string) {
 		super(message, HttpStatusCode.FORBIDDEN)
 	}

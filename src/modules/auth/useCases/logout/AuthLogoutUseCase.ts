@@ -66,10 +66,8 @@ export class AuthLogoutUseCase extends UseCase<AuthLogoutJobInterface> {
 			)
 		}
 
-		// Get session repository
 		const sessionRepository = this.container.repositoryManager.get('session')
 
-		// Delete the current session
 		await sessionRepository.deleteSession(sessionId)
 
 		return {

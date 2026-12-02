@@ -3,7 +3,7 @@ import { HttpStatusCode } from './httpStatusCode'
 
 /**
  * @class TooManyRequestsError
- * @extends Error
+ * @extends AppError
  * @description Represents an error when a client exceeds the allowed rate limit
  * for API requests.
  *
@@ -25,11 +25,6 @@ import { HttpStatusCode } from './httpStatusCode'
  * ```
  */
 export class TooManyRequestsError extends AppError {
-	/**
-	 * Creates a new TooManyRequestsError instance.
-	 *
-	 * @param {string} message - Description of the rate limit violation
-	 */
 	constructor(message: string) {
 		super(message, HttpStatusCode.TOO_MANY_REQUESTS)
 	}

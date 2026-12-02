@@ -26,13 +26,6 @@
  * ```
  */
 export class EmailProviderError extends Error {
-	/**
-	 * Creates a new EmailProviderError instance.
-	 *
-	 * @param {string} message - Description of the email provider failure
-	 * @param {string} provider - Name of the email provider (e.g., 'nodemailer', 'sendgrid')
-	 * @param {Error} [originalError] - Original error from the provider
-	 */
 	constructor(
 		message: string,
 		public readonly provider: string,

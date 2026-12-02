@@ -6,7 +6,6 @@ import { UseCaseRules } from '@/types/useCase/UseCaseRulesInterface'
  * Validates organization creation data including name, slug uniqueness, and optional type/plan specifications.
  */
 export const organizationCreateUseCaseRules: UseCaseRules = {
-	// Rules to validate `job.data` (payload)
 	data: {
 		name: {
 			type: 'string',

@@ -34,9 +34,7 @@ export interface RepositoryInterface<
 	create(data: CreateInput): Promise<T>
 	update(id: string, data: UpdateInput, organizationId?: string): Promise<T>
 	delete(id: string, organizationId?: string): Promise<boolean>
-	/** Used internally (seed, permission loading, etc.) — returns all matching records without pagination. */
 	findAll(organizationId?: string): Promise<T[]>
-	/** Used by list use cases — returns a typed, paginated, filtered result set. */
 	findMany(
 		filters: F,
 		pagination: NormalizedPaginationInput

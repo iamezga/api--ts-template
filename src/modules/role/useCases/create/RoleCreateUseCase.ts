@@ -59,7 +59,6 @@ export class RoleCreateUseCase extends UseCase<RoleCreateJobInterface> {
 
 		assertTenantScope(job, organizationId)
 
-		// Validate that organization exists
 		const organization = await this.container.repositoryManager
 			.get('organization')
 			.findById(organizationId)
@@ -67,7 +66,6 @@ export class RoleCreateUseCase extends UseCase<RoleCreateJobInterface> {
 			throw new NotFoundError('Organization not found')
 		}
 
-		// Check if role name already exists in the organization
 		const existingRole = await this.container.repositoryManager
 			.get('role')
 			.findByName(name, organizationId)
@@ -75,7 +73,6 @@ export class RoleCreateUseCase extends UseCase<RoleCreateJobInterface> {
 			throw new BadRequestError('Role name already exists in this organization')
 		}
 
-		// Prepare role data
 		const roleData = {
 			organizationId,
 			name,
@@ -87,7 +84,6 @@ export class RoleCreateUseCase extends UseCase<RoleCreateJobInterface> {
 			permissionKeys: permissionKeys || []
 		}
 
-		// Create role with optional permissions
 		const createdRole = await this.container.repositoryManager
 			.get('role')
 			.create(roleData)

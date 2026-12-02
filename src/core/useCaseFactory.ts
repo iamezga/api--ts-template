@@ -1,6 +1,6 @@
 import { getContainer } from '@/core/dependencyContainer'
-import { AppError, HttpStatusCode } from '@/errors'
 import { StableUseCaseId, UseCaseConstructor } from '@/core/registry'
+import { AppError, HttpStatusCode } from '@/errors'
 import { applicationRegistry } from '@/modules/applicationManifest'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { UseCaseInterface } from '@/types/useCase/UseCaseInterface'
@@ -17,7 +17,7 @@ interface UseCaseFactoryOptions {
  * @param useCaseId - The semantic use-case ID.
  * @param {UseCaseFactoryOptions} [factoryOptions={}] - Optional configuration for the factory, containing the container and/or options.
  * @returns {UseCaseInterface} An instance of the requested use case.
- * @throws {Error} If the use case class for the given name is not found.
+ * @throws {AppError} If the use case class for the given name is not found.
  */
 export function useCaseFactory(
 	useCaseId: StableUseCaseId,

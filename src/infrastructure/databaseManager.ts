@@ -123,7 +123,7 @@ export const databaseManager: DatabaseManager = {
 	 * @template P
 	 * @param {P} key - The key of the provider to retrieve.
 	 * @returns {DatabaseClientsMap[P]} The initialized client instance.
-	 * @throws {Error} If the provider has not been initialized.
+	 * @throws {AppError} If the provider has not been initialized.
 	 */
 	get<P extends Provider>(key: P): DatabaseClientsMap[P] {
 		const entry = registry[key]
@@ -140,7 +140,7 @@ export const databaseManager: DatabaseManager = {
 	/**
 	 * Retrieves all initialized provider client instances.
 	 * @returns {DatabaseClientsMap} A map of all provider clients.
-	 * @throws {Error} If any provider in the registry has not been initialized.
+	 * @throws {AppError} If any configured provider has not been initialized.
 	 */
 	getAll(): DatabaseClientsMap {
 		const configured =

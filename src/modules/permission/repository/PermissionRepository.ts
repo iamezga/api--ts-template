@@ -1,5 +1,5 @@
-import { Prisma } from '@/generated/prisma/client'
 import { BadRequestError, NotFoundError } from '@/errors'
+import { Prisma } from '@/generated/prisma/client'
 import { DatabaseClientsMap } from '@/infrastructure/databaseManager'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import {
@@ -21,29 +21,12 @@ import { PermissionRepositoryInterface } from '../entities/PermissionRepositoryI
  * @class PermissionRepository
  * @description Implements PermissionRepositoryInterface for PostgreSQL using PrismaClient.
  * Handles mapping between domain entities and Prisma models for permissions.
- *
- * Constructor Injection:
- * - Receives DependencyContainer in constructor
- * - Extracts only needed dependencies (repositoryManager, logger)
- * - 100% ready to use immediately after instantiation
- * - No two-phase initialization required
  */
 export class PermissionRepository implements PermissionRepositoryInterface {
 	private permissionMapper = new PermissionMapper()
 
 	private readonly logger: Logger
 
-	/**
-	 * Creates a new PermissionRepository instance.
-	 *
-	 * @param {DatabaseClientsMap['postgres']} db - The Prisma client for Postgres
-	 * @param {DependencyContainer} container - The dependency container with services and other repositories
-	 *
-	 * Architecture:
-	 * - Extract only required dependencies from container
-	 * - Allows flexible dependency changes in future (no breaking changes to constructor)
-	 * - Makes dependencies explicit and testable
-	 */
 	constructor(
 		readonly db: DatabaseClientsMap['postgres'],
 		container: DependencyContainer

@@ -9,7 +9,18 @@ import {
 import { defaultEmailTemplates } from '@/services/email/templates'
 import { Logger } from 'pino'
 
-export const buildEmailService = (config: Config, logger: Logger): EmailService => {
+/**
+ * Builds an {@link EmailService} from application config: selects the email
+ * provider (`nodemailer` or `log`), registers the default templates and
+ * returns a fully wired service instance.
+ * @param config The application configuration object.
+ * @param logger The logger instance to use for the email service.
+ * @returns A fully configured {@link EmailService} instance.
+ */
+export const buildEmailService = (
+	config: Config,
+	logger: Logger
+): EmailService => {
 	const emailConfig = config.get('email')
 	const baseLogger = logger.child({ service: 'email' })
 

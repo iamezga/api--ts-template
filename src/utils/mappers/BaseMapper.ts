@@ -1,13 +1,5 @@
 /**
- * Base class for mappers that transform persistence models to domain entities.
- * Provides a reusable abstraction for data transformation across all repositories.
- *
- * Pattern: Template Method - subclasses implement specific mapping logic
- */
-/**
- * @abstract
- * @class BaseMapper
- * @description Abstract base class for all data mappers in the application.
+ * Abstract base class for all data mappers in the application.
  * Provides common mapping functionality for transforming data between layers
  * (e.g., Prisma models to domain entities).
  *

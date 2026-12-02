@@ -15,12 +15,6 @@ import { AuditRepositoryInterface } from '../entities/AuditRepositoryInterface'
  * @class MongoAuditRepository
  * @description Implements AuditRepositoryInterface for MongoDB.
  * Handles audit log persistence for the Mongo implementation.
- *
- * Constructor Injection:
- * - Receives DependencyContainer in constructor
- * - Extracts only needed dependencies (repositoryManager, logger)
- * - 100% ready to use immediately after instantiation
- * - No two-phase initialization required
  */
 export class MongoAuditRepository implements AuditRepositoryInterface {
 	private readonly collection: Collection<Audit>
@@ -28,23 +22,12 @@ export class MongoAuditRepository implements AuditRepositoryInterface {
 
 	private readonly logger: Logger
 
-	/**
-	 * Creates a new MongoAuditRepository instance.
-	 *
-	 * @param {DatabaseClientsMap['mongo']} db - The MongoDB client for audit logs
-	 * @param {DependencyContainer} container - The dependency container with services and other repositories
-	 *
-	 * The constructor initializes the MongoDB collection and logger. It is designed
-	 * for immediate use without any additional setup.
-	 */
 	constructor(db: DatabaseClientsMap['mongo'], container: DependencyContainer) {
 		this.db = db
 		this.collection = db.collection<Audit>('audits')
 		this.logger = container.logger
 
-		this.logger.debug(
-			'Repository initialized: audit (Mongo)'
-		)
+		this.logger.debug('Repository initialized: audit (Mongo)')
 	}
 
 	/**
@@ -89,12 +72,12 @@ export class MongoAuditRepository implements AuditRepositoryInterface {
 		}
 	}
 
+	/** Queries audit events with the given filters and pagination. */
 	async find(
 		filters: AuditFilters,
 		pagination: NormalizedPaginationInput
 	): Promise<PaginatedResponse<Audit>> {
 		try {
-			// Build MongoDB filter from AuditFilters
 			const query: Filter<Audit> = {}
 
 			if (filters.id) query._id = filters.id
@@ -111,7 +94,6 @@ export class MongoAuditRepository implements AuditRepositoryInterface {
 				query['payload.__auditMeta.resultStatus'] = filters.resultStatus
 			}
 
-			// Nested user fields
 			if (filters.userId) query['user.userId'] = filters.userId
 			if (filters.userEmail) query['user.userEmail'] = filters.userEmail
 			if (filters.sessionId) query['user.sessionId'] = filters.sessionId
@@ -124,13 +106,11 @@ export class MongoAuditRepository implements AuditRepositoryInterface {
 			if (filters.roleId) query['user.roleId'] = filters.roleId
 			if (filters.actorType) query['user.actorType'] = filters.actorType
 
-			// Nested resource fields
 			if (filters.resourceType) {
 				query['resource.resourceType'] = filters.resourceType
 			}
 			if (filters.resourceId) query['resource.resourceId'] = filters.resourceId
 
-			// Date range filtering
 			if (filters.startDate || filters.endDate) {
 				const range: { $gte?: Date; $lte?: Date } = {}
 				if (filters.startDate) {
@@ -142,10 +122,8 @@ export class MongoAuditRepository implements AuditRepositoryInterface {
 				query.timestamp = range as Filter<Audit>['timestamp']
 			}
 
-			// Get total count for pagination
 			const totalItems = await this.collection.countDocuments(query)
 
-			// Get paginated records
 			const records = await this.collection
 				.find(query)
 				.skip(pagination.skip)
@@ -166,7 +144,6 @@ export class MongoAuditRepository implements AuditRepositoryInterface {
 				{ error, filters, pagination },
 				'Failed to find audit records (Mongo).'
 			)
-			// Return empty result on error
 			return {
 				items: [],
 				pagination: buildPaginationMeta(0, pagination.page, pagination.limit)

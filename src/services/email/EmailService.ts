@@ -1,8 +1,3 @@
-/**
- * EmailService
- * Facade over email providers and template registry.
- * Handles template rendering, provider selection, and error logging.
- */
 import {
 	EmailProvider,
 	EmailSendOptions,
@@ -14,6 +9,11 @@ import {
 import { Logger } from 'pino'
 import { InMemoryEmailTemplateRegistry } from './EmailTemplateRegistry'
 
+/**
+ * Facade over an {@link EmailProvider} and an {@link EmailTemplateRegistry}.
+ * Renders templates, delegates delivery to the provider and logs — but never
+ * throws — send failures.
+ */
 export class EmailService implements EmailServiceInterface {
 	constructor(
 		private readonly provider: EmailProvider,

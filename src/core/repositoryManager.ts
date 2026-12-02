@@ -1,3 +1,4 @@
+import { ModuleManifest } from '@/core/registry/contracts'
 import { AppError, HttpStatusCode } from '@/errors'
 import {
 	DatabaseClientsMap,
@@ -6,20 +7,20 @@ import {
 	PROVIDERS
 } from '@/infrastructure/databaseManager'
 import { applicationManifest } from '@/modules/applicationManifest'
-import { config } from '@/services/config'
-import { DependencyContainer } from '@/types/core/dependencyContainer'
-import { ModuleManifest } from '@/core/registry/contracts'
 import { AuditRepositoryInterface } from '@/modules/audit/entities/AuditRepositoryInterface'
+import { PasswordRecoveryTokenRepositoryInterface } from '@/modules/auth/entities/PasswordRecoveryTokenRepositoryInterface'
+import { SignupVerificationTokenRepositoryInterface } from '@/modules/auth/entities/SignupVerificationTokenRepositoryInterface'
 import { MembershipRepositoryInterface } from '@/modules/membership/entities/MembershipRepositoryInterface'
 import { ModuleRepositoryInterface } from '@/modules/module/entities/ModuleRepositoryInterface'
 import { OrganizationRepositoryInterface } from '@/modules/organization/entities/OrganizationRepositoryInterface'
-import { PasswordRecoveryTokenRepositoryInterface } from '@/modules/auth/entities/PasswordRecoveryTokenRepositoryInterface'
-import { SignupVerificationTokenRepositoryInterface } from '@/modules/auth/entities/SignupVerificationTokenRepositoryInterface'
 import { PermissionRepositoryInterface } from '@/modules/permission/entities/PermissionRepositoryInterface'
 import { RoleRepositoryInterface } from '@/modules/role/entities/RoleRepositoryInterface'
 import { SessionRepositoryInterface } from '@/modules/session/entities/SessionRepositoryInterface'
 import { UserRepositoryInterface } from '@/modules/user/entities/UserRepositoryInterface'
+import { config } from '@/services/config'
+import { DependencyContainer } from '@/types/core/dependencyContainer'
 
+/** Maps each stable repository key to its domain repository interface. */
 export interface RepositoryMap {
 	audit: AuditRepositoryInterface
 	membership: MembershipRepositoryInterface
@@ -68,14 +69,9 @@ function isRuntimeRepositoryBinding(
  * @function createRepositoryManager
  * @description Factory function that creates and initializes a repository manager.
  *
- * Architecture:
- * - All repositories receive DependencyContainer in their constructor
- * - Each repository extracts only the dependencies it needs
- * - No two-phase initialization (no setContext) required
- * - Repositories are 100% ready after instantiation
- *
  * @param {DatabaseClientsMap} clients - A map of active database clients
  * @param {DependencyContainer} container - Dependency container with logger and other services
+ * @param {readonly ModuleManifest[]} [modules] - Module manifests to collect repository bindings from
  * @returns {RepositoryManager} A new instance of the repository manager
  */
 export function createRepositoryManager(
@@ -167,13 +163,8 @@ export function setDependencyContainerForRepositoryManager(
  * @description Retrieves the singleton instance of the repository manager.
  * If it doesn't exist, it creates one using the initialized providers and dependency container.
  *
- * Architecture:
- * - The dependency container must be set before retrieving the repository manager
- * - All repositories receive the container in their constructor
- * - No two-phase initialization needed
- *
  * @returns {RepositoryManager} The singleton repository manager instance.
- * @throws {Error} If dependency container has not been set
+ * @throws {AppError} If dependency container has not been set
  */
 export function getRepositoryManager(): RepositoryManager {
 	if (repositoryManagerInstance) return repositoryManagerInstance

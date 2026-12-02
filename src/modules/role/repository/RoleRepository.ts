@@ -37,32 +37,14 @@ export type RoleWithPermissionsPayload = Prisma.RoleGetPayload<{
  * @description Implements RoleRepositoryInterface for PostgreSQL using PrismaClient.
  * Handles mapping between domain entities and Prisma models for roles,
  * and manages role-permission relationships.
- *
- * Constructor Injection:
- * - Receives DependencyContainer in constructor
- * - Extracts only needed dependencies (repositoryManager, logger)
- * - 100% ready to use immediately after instantiation
- * - No two-phase initialization required
  */
 export class RoleRepository implements RoleRepositoryInterface {
 	private roleMapper = new RoleMapper()
 	private roleWithPermissionsMapper = new RoleWithPermissionsMapper()
 
-	// Dependencies extracted from container
 	private readonly repositoryManager: RepositoryManager
 	private readonly logger: Logger
 
-	/**
-	 * Creates a new RoleRepository instance.
-	 *
-	 * @param {DatabaseClientsMap['postgres']} db - The Prisma client for Postgres
-	 * @param {DependencyContainer} container - The dependency container with services and other repositories
-	 *
-	 * Architecture:
-	 * - Extract only required dependencies from container
-	 * - Allows flexible dependency changes in future (no breaking changes to constructor)
-	 * - Makes dependencies explicit and testable
-	 */
 	constructor(
 		readonly db: DatabaseClientsMap['postgres'],
 		container: DependencyContainer
@@ -111,7 +93,6 @@ export class RoleRepository implements RoleRepositoryInterface {
 		} as Prisma.RoleCreateInput
 
 		if (permissionKeys && permissionKeys.length > 0) {
-			// Get valid permission IDs
 			const permissions = await this.repositoryManager
 				.get('permission')
 				.findByKeys(permissionKeys)
@@ -188,7 +169,6 @@ export class RoleRepository implements RoleRepositoryInterface {
 					'One or more permission keys to remove are invalid or not found.'
 				)
 			}
-			// Mark relationships as logically deleted
 			await this.db.rolePermission.updateMany({
 				where: {
 					roleId: id,
@@ -219,13 +199,11 @@ export class RoleRepository implements RoleRepositoryInterface {
 		}
 
 		await this.db.$transaction(async prismaTransaction => {
-			// Mark the role as deleted
 			await prismaTransaction.role.update({
 				where: whereClause,
 				data: { deletedAt: new Date() }
 			})
 
-			// Mark all associated RolePermission relationships as deleted
 			await prismaTransaction.rolePermission.updateMany({
 				where: { roleId: id },
 				data: { deletedAt: new Date() }
@@ -261,7 +239,8 @@ export class RoleRepository implements RoleRepositoryInterface {
 		const where: Prisma.RoleWhereInput = { active: true, deletedAt: null }
 		if (filters.organizationId) where.organizationId = filters.organizationId
 		if (filters.scope) where.scope = filters.scope
-		if (filters.name) where.name = { contains: filters.name, mode: 'insensitive' }
+		if (filters.name)
+			where.name = { contains: filters.name, mode: 'insensitive' }
 
 		const totalItems = await this.db.role.count({ where })
 		const records = await this.db.role.findMany({
@@ -273,7 +252,11 @@ export class RoleRepository implements RoleRepositoryInterface {
 
 		return {
 			items: this.roleMapper.mapArrayToDomain(records),
-			pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit)
+			pagination: buildPaginationMeta(
+				totalItems,
+				pagination.page,
+				pagination.limit
+			)
 		}
 	}
 
@@ -334,9 +317,7 @@ export class RoleRepository implements RoleRepositoryInterface {
 			whereClause.organizationId = organizationId
 		}
 
-		// Create or reactivate RolePermission relationships.
 		await this.db.$transaction(async tx => {
-			// First, ensure the role exists in the given organization context
 			const role = await tx.role.findFirst({ where: whereClause })
 			if (!role) {
 				throw new NotFoundError(
@@ -353,7 +334,6 @@ export class RoleRepository implements RoleRepositoryInterface {
 				skipDuplicates: true // Does not fail if the relationship already exists
 			})
 
-			// Ensure that relationships that might have been logically deleted are reactivated
 			await tx.rolePermission.updateMany({
 				where: {
 					roleId: roleId,

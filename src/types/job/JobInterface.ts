@@ -6,20 +6,16 @@ import { JobMetaInterface } from './JobMetaInterface'
 export interface JobInterface<
 	TData extends Record<string, unknown> = Record<string, unknown>
 > {
-	// props
 	logger: Logger
 
-	// Methods
 	getId(): string
 	getMeta(): JobMetaInterface
 	getData(): TData
 	getUser(): AuthenticatedUser
 	getPublicUser(): UserLoginDetails | undefined
-
 	getAttempts(): number
 	getProgress(): number
 	getRecaptchaResponse(): string | undefined
-
 	setMeta(meta: JobMetaInterface): void
 	updateMeta(meta: Partial<JobMetaInterface>): void
 	setData(data: Partial<TData>): void
@@ -28,5 +24,6 @@ export interface JobInterface<
 	setRecaptchaResponse(recaptchaResponse: string): void
 	markFailed(errorId: string, err: Error): void
 	markCompleted(): void
+	markInProgress(progress?: number): void
 	updateProgress(progress: number): void
 }

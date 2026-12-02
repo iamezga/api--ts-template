@@ -44,7 +44,9 @@ export class RoleUpdateUseCase extends UseCase<RoleUpdateJobInterface> {
 		if (updateFields.name && updateFields.name !== existing.name) {
 			const taken = await roleRepo.findByName(updateFields.name, organizationId)
 			if (taken) {
-				throw new BadRequestError('Role name already in use in this organization')
+				throw new BadRequestError(
+					'Role name already in use in this organization'
+				)
 			}
 		}
 

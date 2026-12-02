@@ -38,5 +38,4 @@ export function validateConfig() {
 			HttpStatusCode.INTERNAL_SERVER_ERROR
 		)
 	}
-	// Additional validations...
 }

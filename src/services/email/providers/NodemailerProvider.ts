@@ -1,7 +1,3 @@
-/**
- * NodemailerProvider
- * Production-ready SMTP provider using Nodemailer.
- */
 import { EmailProviderError } from '@/errors'
 import { EmailSendOptions } from '@/types/services'
 import nodemailer, { Transporter } from 'nodemailer'
@@ -23,7 +19,10 @@ export class NodemailerProvider extends BaseEmailProvider {
 	readonly name = 'nodemailer'
 	private transporter: Transporter | null = null
 
-	constructor(private readonly config: NodemailerConfig, logger: Logger) {
+	constructor(
+		private readonly config: NodemailerConfig,
+		logger: Logger
+	) {
 		super(logger)
 	}
 
@@ -43,6 +42,10 @@ export class NodemailerProvider extends BaseEmailProvider {
 		return this.transporter
 	}
 
+	/**
+	 * Sends the email using the configured Nodemailer transporter.
+	 * @param options The email send options.
+	 */
 	async send(options: EmailSendOptions): Promise<void> {
 		try {
 			const to = this.ensureRecipients(options.to)

@@ -15,17 +15,6 @@ import { Logger } from 'pino'
  * - Event sourcing: Append-only data patterns
  * - Document storage: Unstructured or semi-structured data
  *
- * Features:
- * - Native MongoDB driver for optimal performance
- * - Automatic reconnection on connection loss
- * - Comprehensive event logging (close, reconnect, error)
- * - Graceful shutdown handling
- *
- * Architecture:
- * - Returns Db instance (not MongoClient) for collection access
- * - Singleton pattern enforced by DatabaseManager
- * - Event-driven connection monitoring
- *
  * @implements {ProviderInterface}
  */
 export class Mongo implements ProviderInterface {
@@ -33,13 +22,6 @@ export class Mongo implements ProviderInterface {
 	private instance: Db | null = null
 	public displayName = 'MongoDB'
 
-	/**
-	 * Creates a new Mongo provider instance.
-	 * @param {Object} config - MongoDB configuration
-	 * @param {string} config.url - MongoDB connection URL (e.g., mongodb://host:port/)
-	 * @param {string} config.db - Database name to connect to
-	 * @param {Logger} logger - Pino logger instance for database events
-	 */
 	constructor(
 		private config: {
 			url: string
@@ -52,7 +34,7 @@ export class Mongo implements ProviderInterface {
 	 * Connects to MongoDB and returns the database instance.
 	 * Automatically sets up event handlers for connection monitoring.
 	 * @returns {Promise<Db>} The MongoDB database instance
-	 * @throws {Error} If connection URL or database name is not configured
+	 * @throws {AppError} If connection URL or database name is not configured
 	 */
 	public async connect(): Promise<Db> {
 		if (!this.config.url) {

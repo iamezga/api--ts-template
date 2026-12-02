@@ -1,8 +1,8 @@
+import { StableUseCaseId } from '@/core/registry'
 import { QueueName } from '@/infrastructure/providers/Bullmq'
 import { JobsOptions } from 'bullmq'
-import { AnyJobPayload } from '../jobScript/JobPayload'
-import { StableUseCaseId } from '@/core/registry'
 import { JobInterface } from '../job/JobInterface'
+import { AnyJobPayload } from '../jobScript/JobPayload'
 
 /**
  * @interface JobServiceInterface

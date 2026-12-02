@@ -19,12 +19,6 @@ import { AuditRepositoryInterface } from '../entities/AuditRepositoryInterface'
  * @class PostgresAuditRepository
  * @description Implements AuditRepositoryInterface for PostgreSQL using PrismaClient.
  * Handles audit log persistence for the Postgres implementation.
- *
- * Constructor Injection:
- * - Receives DependencyContainer in constructor
- * - Extracts only needed dependencies (repositoryManager, logger)
- * - 100% ready to use immediately after instantiation
- * - No two-phase initialization required
  */
 export class PostgresAuditRepository implements AuditRepositoryInterface {
 	private prisma: PrismaClient
@@ -99,26 +93,11 @@ export class PostgresAuditRepository implements AuditRepositoryInterface {
 		}
 	}
 
-	/**
-	 * Creates a new PostgresAuditRepository instance.
-	 *
-	 * @param {PrismaClient} prisma - The Prisma client for Postgres
-	 * @param {DependencyContainer} container - The dependency container with services and other repositories
-	 *
-	 * The constructor initializes the Prisma client and logger. It is designed
-	 * for immediate use without any additional setup.
-	 * Architecture:
-	 * - Extract only required dependencies from container
-	 * - Allows flexible dependency changes in future (no breaking changes to constructor)
-	 * - Makes dependencies explicit and testable
-	 */
 	constructor(prisma: PrismaClient, container: DependencyContainer) {
 		this.prisma = prisma
 		this.logger = container.logger
 
-		this.logger.debug(
-			'Repository initialized: audit (Postgres)'
-		)
+		this.logger.debug('Repository initialized: audit (Postgres)')
 	}
 
 	async insert(auditLog: AuditInput): Promise<void> {
@@ -188,7 +167,6 @@ export class PostgresAuditRepository implements AuditRepositoryInterface {
 		pagination: NormalizedPaginationInput
 	): Promise<PaginatedResponse<Audit>> {
 		try {
-			// Build where clause from filters
 			const where: Prisma.AuditWhereInput = {}
 			const andClauses: Prisma.AuditWhereInput[] = []
 
@@ -285,10 +263,8 @@ export class PostgresAuditRepository implements AuditRepositoryInterface {
 				where.AND = andClauses
 			}
 
-			// Get total count for pagination
 			const totalItems = await this.prisma.audit.count({ where })
 
-			// Get paginated records
 			const records = await this.prisma.audit.findMany({
 				where,
 				skip: pagination.skip,
@@ -298,7 +274,6 @@ export class PostgresAuditRepository implements AuditRepositoryInterface {
 				}
 			})
 
-			// Map to Audit type
 			const items: Audit[] = records.map(record => {
 				const { classification, payload } =
 					this.extractClassificationAndPayload(record.payload)
@@ -329,7 +304,6 @@ export class PostgresAuditRepository implements AuditRepositoryInterface {
 				{ error, filters, pagination },
 				'Failed to find audit records (Postgres).'
 			)
-			// Return empty result on error
 			return {
 				items: [],
 				pagination: buildPaginationMeta(0, pagination.page, pagination.limit)

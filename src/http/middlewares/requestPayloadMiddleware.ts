@@ -22,7 +22,6 @@ interface RequestMiddlewareInputs {
 export const requestPayloadMiddleware = (
 	inputs: RequestMiddlewareInputs = {}
 ): RequestHandler => {
-	// default inputs
 	inputs = {
 		params: true,
 		query: true,
@@ -34,7 +33,6 @@ export const requestPayloadMiddleware = (
 	return (req: Request, res: Response, next: NextFunction) => {
 		let inputData: Record<string, unknown> = {}
 
-		// Consolidate the payload request data
 		Object.keys(inputs).forEach(key => {
 			if (
 				inputs[<keyof RequestMiddlewareInputs>key] &&

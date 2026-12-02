@@ -1,9 +1,18 @@
 import { AppError, ForbiddenError, HttpStatusCode } from '@/errors'
 import { NextFunction, Request, RequestHandler, Response } from 'express'
 
+/** Narrows an unknown value to a plain record. */
 const isRecord = (value: unknown): value is Record<string, unknown> =>
 	typeof value === 'object' && value !== null
 
+/**
+ * Returns whether a single membership-module entry grants active access to
+ * `moduleKey`, tolerating both string and nested object shapes and rejecting
+ * disabled or soft-deleted entries.
+ * @param entry - The membership-module entry to check.
+ * @param moduleKey - The key of the module to verify.
+ * @returns `true` if the entry grants active access to the module, `false` otherwise.
+ */
 const isActiveModuleEntry = (entry: unknown, moduleKey: string): boolean => {
 	if (typeof entry === 'string') {
 		return entry === moduleKey
@@ -46,6 +55,13 @@ const isActiveModuleEntry = (entry: unknown, moduleKey: string): boolean => {
 	return true
 }
 
+/**
+ * Returns whether the membership's `modules` collection (array or keyed map)
+ * contains an active entry for `moduleKey`.
+ * @param membership - The membership object to check.
+ * @param moduleKey - The key of the module to verify.
+ * @returns `true` if the membership has an active entry for the module, `false` otherwise.
+ */
 const membershipHasActiveModule = (
 	membership: unknown,
 	moduleKey: string
@@ -73,6 +89,8 @@ const membershipHasActiveModule = (
 
 /**
  * Rejects access when the active membership does not have the required module enabled.
+ * @param moduleKey - The key of the module to verify.
+ * @returns Express middleware that rejects access if the module is not active.
  */
 export const moduleGuard = (moduleKey: string): RequestHandler => {
 	return (_req: Request, res: Response, next: NextFunction) => {

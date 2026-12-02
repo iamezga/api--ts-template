@@ -1,8 +1,3 @@
-/**
- * LogEmailProvider
- * Development-only provider that logs emails instead of sending them.
- * Safe for local/testing environments.
- */
 import { EmailSendOptions } from '@/types/services'
 import { Logger } from 'pino'
 import { BaseEmailProvider } from './BaseEmailProvider'
@@ -42,7 +37,6 @@ export class LogEmailProvider extends BaseEmailProvider {
 	}
 
 	async verify(): Promise<void> {
-		// Nothing to verify for log provider
 		this.logger.info({ provider: this.name }, 'LogEmailProvider ready')
 	}
 }

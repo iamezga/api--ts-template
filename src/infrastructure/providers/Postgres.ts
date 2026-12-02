@@ -13,29 +13,12 @@ import { Logger } from 'pino'
  * This provider manages the PostgreSQL connection lifecycle and configures
  * Prisma Client with proper logging, connection pooling, and event handlers.
  *
- * Features:
- * - Connection pooling via PrismaPg adapter
- * - Comprehensive logging (query, error, info, warn)
- * - Automatic reconnection handling
- * - Graceful disconnection
- *
- * Architecture:
- * - Uses Prisma as ORM for type-safe database access
- * - PrismaPg adapter for native PostgreSQL driver integration
- * - Singleton pattern enforced by DatabaseManager
- *
  * @implements {ProviderInterface}
  */
 export class Postgres implements ProviderInterface {
 	private client: PrismaClient | null = null
 	public displayName = 'PostgreSQL (Prisma)'
 
-	/**
-	 * Creates a new Postgres provider instance.
-	 * @param {Object} config - Database configuration
-	 * @param {string} config.url - PostgreSQL connection URL (e.g., postgresql://user:password@host:port/database)
-	 * @param {Logger} logger - Pino logger instance for database events
-	 */
 	constructor(
 		private config: { url: string },
 		private logger: Logger
@@ -44,7 +27,7 @@ export class Postgres implements ProviderInterface {
 	/**
 	 * Connects Prisma client if not already connected.
 	 * @returns {Promise<PrismaClient>} The connected Prisma client instance.
-	 * @throws {Error} if the connection URL is not configured.
+	 * @throws {AppError} if the connection URL is not configured.
 	 */
 	public async connect(): Promise<PrismaClient> {
 		if (this.client) {
@@ -81,9 +64,6 @@ export class Postgres implements ProviderInterface {
 			this.client.$on(<never>'warn', (e: LogEvent) =>
 				this.logger.warn(`Prisma Warn: ${e.message}`)
 			)
-			// this.client.$on(<never>'quey', (e: LogEvent) =>
-			// 	this.logger.warn(`Prisma Query: ${e}`)
-			// )
 
 			await this.client.$connect()
 			this.logger.info(`${this.displayName} connected successfully.`)

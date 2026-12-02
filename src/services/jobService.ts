@@ -1,9 +1,9 @@
+import { StableUseCaseId } from '@/core/registry'
+import { AppError, HttpStatusCode } from '@/errors'
 import { QueueName } from '@/infrastructure/providers/Bullmq'
 import { QueueManager } from '@/infrastructure/queueManager'
 import { JobScriptKeys } from '@/jobScripts'
-import { StableUseCaseId } from '@/core/registry'
 import { applicationRegistry } from '@/modules/applicationManifest'
-import { AppError, HttpStatusCode } from '@/errors'
 import { JobInterface } from '@/types/job/JobInterface'
 import {
 	AnyJobPayload,
@@ -36,12 +36,13 @@ export class JobService implements JobServiceInterface {
 	}
 
 	/**
-	 * Dispatches a UseCase job to the specified queue.
-	 * @param queueName
-	 * @param useCaseId
-	 * @param job
-	 * @param options?
-	 * @returns
+	 * Serializes the job's id, payload, meta and user into a `useCase` payload
+	 * and enqueues it. Throws if `useCaseId` is not registered.
+	 *
+	 * @param queueName - Target queue.
+	 * @param useCaseId - Stable ID of the use case the worker must resolve.
+	 * @param job - Job whose data/meta/user are serialized into the payload.
+	 * @param options - Optional BullMQ job options (e.g. delay, priority).
 	 */
 	dispatchUseCase(
 		queueName: QueueName,
@@ -72,12 +73,12 @@ export class JobService implements JobServiceInterface {
 	}
 
 	/**
-	 * Dispatches a job script to the specified queue.
-	 * @param queueName
-	 * @param scriptName
-	 * @param job
-	 * @param options?
-	 * @returns
+	 * Serializes the job's id and data into a `jobScript` payload and enqueues it.
+	 *
+	 * @param queueName - Target queue.
+	 * @param scriptName - Key of the job script the worker must resolve.
+	 * @param job - Job whose id/data are serialized into the payload.
+	 * @param options - Optional BullMQ job options (e.g. delay, priority).
 	 */
 	dispatchJobScript(
 		queueName: QueueName,

@@ -142,7 +142,10 @@ export const ruleToJsonSchema = (rule: ValidationRule): JsonSchema => {
 	// Custom alias referenced by name (e.g. { type: 'password' })
 	const typeName = typeof rule.type === 'string' ? rule.type : 'any'
 	if (ALIAS_SCHEMA_MAP[typeName]) {
-		return withNullable({ ...ALIAS_SCHEMA_MAP[typeName] }, rule.nullable === true)
+		return withNullable(
+			{ ...ALIAS_SCHEMA_MAP[typeName] },
+			rule.nullable === true
+		)
 	}
 
 	// Unknown/custom inline validators -> permissive schema

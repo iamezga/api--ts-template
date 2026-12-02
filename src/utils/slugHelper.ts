@@ -123,7 +123,7 @@ export function isReservedSlug(slug: string): boolean {
  * @param checkExists - Async function that checks if a slug exists
  * @param maxAttempts - Maximum number of attempts (default: 100)
  * @returns A unique slug
- * @throws Error if max attempts reached
+ * @throws {AppError} If max attempts reached
  *
  * @example
  * const uniqueSlug = await ensureUniqueSlug(

@@ -96,7 +96,7 @@ export const RATE_LIMITS: Record<string, RateLimiterConfig> = {
  * )
  * ```
  *
- * @throws {Error} If jobMiddleware hasn't been run before this middleware
+ * @throws {AppError} If jobMiddleware hasn't been run before this middleware
  * @throws {TooManyRequestsError} When the rate limit is exceeded
  *
  * @see {@link https://github.com/animir/node-rate-limiter-flexible rate-limiter-flexible documentation}
@@ -107,7 +107,6 @@ export const rateLimiterMiddleware = (
 	blockDuration: number = 0
 ) => {
 	return async (_req: Request, res: Response, next: NextFunction) => {
-		// Validate job exists before proceeding
 		const { job } = res.locals
 
 		if (!job) {
@@ -135,7 +134,6 @@ export const rateLimiterMiddleware = (
 			next()
 		} catch (error: unknown) {
 			const rateLimitError = error as { msBeforeNext?: number }
-			// Rate limit exceeded
 			if (typeof rateLimitError.msBeforeNext === 'number') {
 				const jobMeta = job.getMeta()
 				const user = job.getPublicUser()

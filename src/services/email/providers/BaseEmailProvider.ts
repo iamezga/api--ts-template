@@ -1,12 +1,12 @@
+import { AppError, EmailProviderError, HttpStatusCode } from '@/errors'
+import { EmailProvider, EmailSendOptions } from '@/types/services'
+import { Logger } from 'pino'
+
 /**
  * Base class for email providers.
  * Provides common helpers for validation, normalization and error handling.
  * Implementations (Log, Nodemailer, SendGrid, etc.) should extend this class.
  */
-import { AppError, EmailProviderError, HttpStatusCode } from '@/errors'
-import { EmailProvider, EmailSendOptions } from '@/types/services'
-import { Logger } from 'pino'
-
 export abstract class BaseEmailProvider implements EmailProvider {
 	abstract readonly name: string
 
@@ -15,7 +15,11 @@ export abstract class BaseEmailProvider implements EmailProvider {
 	abstract send(options: EmailSendOptions): Promise<void>
 	abstract verify(): Promise<void>
 
-	/** Normalize recipients to an array of trimmed strings */
+	/**
+	 * Normalizes recipient emails into a consistent array format.
+	 * @param recipients The recipient email(s) to normalize.
+	 * @returns An array of trimmed, non-empty email strings.
+	 */
 	protected normalizeRecipients(recipients: string | string[]): string[] {
 		if (!recipients) return []
 		const list = Array.isArray(recipients) ? recipients : [recipients]

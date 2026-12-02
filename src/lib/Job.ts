@@ -39,10 +39,6 @@ export class Job<
 	private user?: AuthenticatedUser
 	public logger: Logger
 
-	/**
-	 * Creates an instance of a Job.
-	 * @param {JobOptions} options - The initial options for the job, including data, user, and metadata.
-	 */
 	constructor(options: JobOptions) {
 		this.id = options.id
 		this.attempts = options.attempts
@@ -109,7 +105,7 @@ export class Job<
 
 	/**
 	 * Returns the full authenticated user object.
-	 * @throws {Error} If user data is missing in the context.
+	 * @throws {AppError} If user data is missing in the context.
 	 * @returns {AuthenticatedUser}
 	 */
 	getUser(): AuthenticatedUser {
@@ -166,7 +162,7 @@ export class Job<
 	}
 
 	/**
-	 * Marks the job as failed, updates its metadata, logs the error.
+	 * Marks the job as failed and records the error details in its metadata.
 	 * @param {string} errorId - A unique identifier for the error.
 	 * @param {Error} err - The error object.
 	 */

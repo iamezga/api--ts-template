@@ -33,11 +33,12 @@ export const AUDIT_ACTIONS = [
 
 export type KnownAuditAction = (typeof AUDIT_ACTIONS)[number]
 
-// Allows future module actions without forcing edits in this central file.
 export type CustomAuditAction = `${string}.${string}`
 
 export type AuditAction = KnownAuditAction | CustomAuditAction
 
 export type AuditCategory = 'security' | 'operational' | 'compliance'
+
 export type AuditSeverity = 'info' | 'warning' | 'critical'
+
 export type AuditResultStatus = 'success' | 'failed' | 'denied'
