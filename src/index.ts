@@ -14,14 +14,16 @@ const shutdown = async (signal: string) => {
 
 ;(async () => {
 	try {
-		// Validate implementation of private use cases before starting the application
+		validateConfig()
+		await infrastructureManager.initialize()
+
+		// Validate implementation of private use cases before serving traffic.
+		// Requires infrastructure: getContainer() resolves repositories eagerly.
 		validateUseCases()
 		logger.info(
 			applicationRegistry.getWiringReport(),
 			'Application registry wiring validated'
 		)
-		validateConfig()
-		await infrastructureManager.initialize()
 
 		app.listen(config.get('port') || 5000, () =>
 			logger.info(`Running on port ${config.get('port')}`)

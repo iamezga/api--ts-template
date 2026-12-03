@@ -34,6 +34,8 @@ interface ApiOperation {
 	authenticated?: boolean
 	/** Set to 'none' for non-GET endpoints that don't read a JSON body. */
 	requestBody?: 'json' | 'none'
+	/** API versions this operation is exposed in. Defaults to all versions. */
+	versions?: string[]
 }
 
 const OPERATIONS: ApiOperation[] = [
@@ -534,12 +536,16 @@ export const buildOperation = (
 }
 
 /**
- * Builds the OpenAPI document. Paths are relative to the `/api/v1` server.
+ * Builds the OpenAPI document for the given API version. Paths are relative
+ * to the `/api/{version}` server.
  */
-export const buildOpenApiDocument = (): Record<string, unknown> => {
+export const buildOpenApiDocument = (
+	version: string = 'v1'
+): Record<string, unknown> => {
 	const paths: Record<string, Record<string, unknown>> = {}
 
 	for (const operation of OPERATIONS) {
+		if (operation.versions && !operation.versions.includes(version)) continue
 		const path = toOpenApiPath(operation.path)
 		paths[path] = paths[path] ?? {}
 		paths[path][operation.method] = buildOperation(operation)
@@ -554,7 +560,7 @@ export const buildOpenApiDocument = (): Record<string, unknown> => {
 				'API documentation generated from the use case validation rules. ' +
 				'Only available outside production.'
 		},
-		servers: [{ url: '/api/v1', description: 'API v1' }],
+		servers: [{ url: `/api/${version}`, description: `API ${version}` }],
 		paths,
 		components: {
 			securitySchemes: {
