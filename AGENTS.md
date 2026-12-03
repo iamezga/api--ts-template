@@ -7,7 +7,7 @@ TypeScript/Express API template using Clean Architecture for multi-tenant applic
 ```bash
 cp .env.example .env           # Required first step — dev/worker scripts wrap with dotenv -e .env --
 npx prisma generate            # Required after cloning or changing prisma/schema.prisma
-npm run dev                    # Start API server (hot-reload via ts-node-dev)
+npm run dev                    # Start API server (hot-reload via tsx watch)
 npm run worker emails          # Start background worker (pass queue names as args; only 'emails' exists)
 npm test                       # Run all tests (~7s, no external services needed)
 npx vitest run src/path/Foo.test.ts  # Run a single test file
@@ -16,7 +16,7 @@ npm run typecheck              # Run type checking for both source and test file
 npm run build                  # Type-check src/ and compile to dist/
 npm run lint                   # ESLint (pre-push hook only runs lint, not tests or build)
 npm run format                 # Prettier (tabs, no semicolons, single quotes, no trailing commas)
-npx ts-node prisma/seed.ts     # Seed database (loads .env itself; no npm script)
+npx tsx prisma/seed.ts          # Seed database (loads .env itself; no npm script)
 ```
 
 **Important quirks:**
