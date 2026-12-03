@@ -15,7 +15,10 @@ export function createLoggerMock(): Mocked<Logger> {
 		info: vi.fn(),
 		debug: vi.fn(),
 		error: vi.fn(),
-		warn: vi.fn()
+		warn: vi.fn(),
+		trace: vi.fn(),
+		fatal: vi.fn(),
+		child: vi.fn().mockReturnThis()
 	} as unknown as Mocked<Logger>
 }
 

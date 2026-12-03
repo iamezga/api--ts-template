@@ -2,19 +2,14 @@ import { resetContainer } from '../../../../core/dependencyContainer'
 import { resetRepositoryManager } from '../../../../core/repositoryManager'
 import { NotFoundError } from '../../../../errors'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
-import { Logger } from 'pino'
 import { vi } from 'vitest'
 import { PermissionGetJobInterface } from './PermissionGetJobInterface'
 import { PermissionGetUseCase } from './PermissionGetUseCase'
+import { createLoggerMock } from '@/test-utils/mocks'
 
 describe('PermissionGetUseCase', () => {
 	const permissionRepo = { findById: vi.fn() }
-	const logger = {
-		info: vi.fn(),
-		warn: vi.fn(),
-		error: vi.fn(),
-		child: vi.fn().mockReturnThis()
-	} as unknown as Logger
+	const logger = createLoggerMock()
 
 	const makeContainer = (): DependencyContainer =>
 		({
@@ -65,7 +60,9 @@ describe('PermissionGetUseCase', () => {
 	it('returns the permission by id', async () => {
 		permissionRepo.findById.mockResolvedValue(mockPermission)
 
-		const result = await new PermissionGetUseCase(makeContainer()).run(makeJob('perm-1'))
+		const result = await new PermissionGetUseCase(makeContainer()).run(
+			makeJob('perm-1')
+		)
 
 		expect(permissionRepo.findById).toHaveBeenCalledWith('perm-1')
 		expect(result.data).toEqual(mockPermission)

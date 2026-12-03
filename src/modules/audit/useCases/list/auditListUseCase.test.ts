@@ -9,6 +9,7 @@ import { AuthenticatedUser } from '../../../user/entities/User'
 import { Audit } from '../../entities'
 import { AuditListJobInterface } from './AuditListJobInterface'
 import { AuditListUseCase } from './AuditListUseCase'
+import { createLoggerMock } from '../../../../test-utils/mocks'
 
 type AuditListResponseMetadata = {
 	queriedAt: string
@@ -50,13 +51,7 @@ const makeJob = (
 			...options.user
 		}),
 		getPublicUser: () => options.publicUser ?? true,
-		logger: {
-			info: vi.fn(),
-			debug: vi.fn(),
-			warn: vi.fn(),
-			error: vi.fn(),
-			child: vi.fn().mockReturnThis()
-		} as unknown as Logger
+		logger: createLoggerMock()
 	}) as unknown as AuditListJobInterface & JobInterface & { logger: Logger }
 
 describe('AuditListUseCase', () => {

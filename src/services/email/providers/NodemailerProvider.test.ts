@@ -4,17 +4,12 @@ import { Mock, vi } from 'vitest'
 import { EmailProviderError } from '../../../errors'
 import { EmailSendOptions } from '../../../types/services'
 import { NodemailerConfig, NodemailerProvider } from './NodemailerProvider'
+import { createLoggerMock } from '@/test-utils/mocks'
 
 vi.mock('nodemailer')
 
 const createLogger = (): Logger => {
-	const logger = {
-		info: vi.fn(),
-		debug: vi.fn(),
-		error: vi.fn(),
-		warn: vi.fn(),
-		child: vi.fn()
-	} as unknown as Logger
+	const logger = createLoggerMock()
 	;(logger.child as Mock).mockReturnValue(logger)
 	return logger
 }

@@ -1,18 +1,13 @@
-import { Logger } from 'pino'
 import { createClient } from 'redis'
 import { Mock, vi } from 'vitest'
 import { Redis } from './Redis'
+import { createLoggerMock } from '@/test-utils/mocks'
 
 vi.mock('redis', () => ({
 	createClient: vi.fn()
 }))
 
-const mockLogger = {
-	info: vi.fn(),
-	debug: vi.fn(),
-	warn: vi.fn(),
-	error: vi.fn()
-} as unknown as Logger
+const mockLogger = createLoggerMock()
 
 vi.mock('@/services/logger', () => ({
 	__esModule: true,

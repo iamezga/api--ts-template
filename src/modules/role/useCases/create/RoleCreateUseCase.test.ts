@@ -1,9 +1,9 @@
-import { Logger } from 'pino'
 import { vi } from 'vitest'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
 import { Role } from '../../entities/Role'
 import { RoleCreateJobInterface } from './RoleCreateJobInterface'
 import { RoleCreateUseCase } from './RoleCreateUseCase'
+import { createLoggerMock } from '@/test-utils/mocks'
 
 describe('RoleCreateUseCase', () => {
 	const organizationRepo = {
@@ -15,11 +15,7 @@ describe('RoleCreateUseCase', () => {
 		create: vi.fn()
 	}
 
-	const logger = {
-		info: vi.fn(),
-		warn: vi.fn(),
-		error: vi.fn()
-	} as unknown as Logger
+	const logger = createLoggerMock()
 
 	const makeContainer = (): DependencyContainer =>
 		({
@@ -47,8 +43,18 @@ describe('RoleCreateUseCase', () => {
 				name: 'Test User',
 				membership: {
 					id: 'membership-abc',
-					organization: { id: orgId, name: 'Acme', timezone: 'UTC', scope: 'TENANT' },
-					role: { id: 'role-abc', name: 'owner', label: 'Owner', scope: 'TENANT' },
+					organization: {
+						id: orgId,
+						name: 'Acme',
+						timezone: 'UTC',
+						scope: 'TENANT'
+					},
+					role: {
+						id: 'role-abc',
+						name: 'owner',
+						label: 'Owner',
+						scope: 'TENANT'
+					},
 					permissions: {
 						'role.create': true,
 						'role.read': true
@@ -57,7 +63,9 @@ describe('RoleCreateUseCase', () => {
 			})
 		}) as unknown as RoleCreateJobInterface
 
-	const makeSystemJob = (data: Record<string, unknown>): RoleCreateJobInterface =>
+	const makeSystemJob = (
+		data: Record<string, unknown>
+	): RoleCreateJobInterface =>
 		({
 			getData: () => data,
 			logger,
@@ -68,8 +76,18 @@ describe('RoleCreateUseCase', () => {
 				name: 'System User',
 				membership: {
 					id: 'membership-sys',
-					organization: { id: 'org-system', name: 'System', timezone: 'UTC', scope: 'TENANT' },
-					role: { id: 'role-sys', name: 'superAdmin', label: 'Super Admin', scope: 'SYSTEM' },
+					organization: {
+						id: 'org-system',
+						name: 'System',
+						timezone: 'UTC',
+						scope: 'TENANT'
+					},
+					role: {
+						id: 'role-sys',
+						name: 'superAdmin',
+						label: 'Super Admin',
+						scope: 'SYSTEM'
+					},
 					permissions: { 'role.create': true }
 				}
 			})
@@ -587,9 +605,14 @@ describe('RoleCreateUseCase', () => {
 		const container = makeContainer()
 		const useCase = new RoleCreateUseCase(container)
 
-		const job = makeJob({ organizationId: 'org-456', name: 'admin', label: 'Admin' }, 'org-123')
+		const job = makeJob(
+			{ organizationId: 'org-456', name: 'admin', label: 'Admin' },
+			'org-123'
+		)
 
-		await expect(useCase.run(job)).rejects.toThrow('Access to organization resources is forbidden')
+		await expect(useCase.run(job)).rejects.toThrow(
+			'Access to organization resources is forbidden'
+		)
 
 		expect(organizationRepo.findById).not.toHaveBeenCalled()
 	})

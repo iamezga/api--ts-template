@@ -1,19 +1,14 @@
 import { resetContainer } from '../../../../core/dependencyContainer'
 import { resetRepositoryManager } from '../../../../core/repositoryManager'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
-import { Logger } from 'pino'
 import { vi } from 'vitest'
 import { RoleListJobInterface } from './RoleListJobInterface'
 import { RoleListUseCase } from './RoleListUseCase'
+import { createLoggerMock } from '@/test-utils/mocks'
 
 describe('RoleListUseCase', () => {
 	const roleRepo = { findMany: vi.fn() }
-	const logger = {
-		info: vi.fn(),
-		warn: vi.fn(),
-		error: vi.fn(),
-		child: vi.fn().mockReturnThis()
-	} as unknown as Logger
+	const logger = createLoggerMock()
 
 	const makeContainer = (): DependencyContainer =>
 		({
@@ -33,8 +28,18 @@ describe('RoleListUseCase', () => {
 				id: 'user-1',
 				membership: {
 					id: 'membership-1',
-					organization: { id: 'org-1', name: 'Org', timezone: 'UTC', scope: 'TENANT' },
-					role: { id: 'role-1', name: 'admin', label: 'Admin', scope: 'TENANT' },
+					organization: {
+						id: 'org-1',
+						name: 'Org',
+						timezone: 'UTC',
+						scope: 'TENANT'
+					},
+					role: {
+						id: 'role-1',
+						name: 'admin',
+						label: 'Admin',
+						scope: 'TENANT'
+					},
 					permissions: { 'role.list': {} }
 				}
 			}),
@@ -85,7 +90,9 @@ describe('RoleListUseCase', () => {
 	it('passes optional filters to the repository', async () => {
 		roleRepo.findMany.mockResolvedValue(paginatedResult)
 
-		await new RoleListUseCase(makeContainer()).run(makeJob({ name: 'admin', scope: 'TENANT' }))
+		await new RoleListUseCase(makeContainer()).run(
+			makeJob({ name: 'admin', scope: 'TENANT' })
+		)
 
 		expect(roleRepo.findMany).toHaveBeenCalledWith(
 			expect.objectContaining({ name: 'admin', scope: 'TENANT' }),

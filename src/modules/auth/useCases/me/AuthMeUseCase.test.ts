@@ -1,18 +1,13 @@
 import { resetContainer } from '../../../../core/dependencyContainer'
 import { resetRepositoryManager } from '../../../../core/repositoryManager'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
-import { Logger } from 'pino'
 import { vi } from 'vitest'
 import { AuthMeJobInterface } from './AuthMeJobInterface'
 import { AuthMeUseCase } from './AuthMeUseCase'
+import { createLoggerMock } from '@/test-utils/mocks'
 
 describe('AuthMeUseCase', () => {
-	const logger = {
-		info: vi.fn(),
-		warn: vi.fn(),
-		error: vi.fn(),
-		child: vi.fn().mockReturnThis()
-	} as unknown as Logger
+	const logger = createLoggerMock()
 
 	const makeUser = () =>
 		({

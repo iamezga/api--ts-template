@@ -1,9 +1,9 @@
-import { Logger } from 'pino'
 import { vi } from 'vitest'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
 import { Membership } from '../../entities/Membership'
 import { MembershipCreateJobInterface } from './MembershipCreateJobInterface'
 import { MembershipCreateUseCase } from './MembershipCreateUseCase'
+import { createLoggerMock } from '@/test-utils/mocks'
 
 describe('MembershipCreateUseCase', () => {
 	const userRepo = {
@@ -23,11 +23,7 @@ describe('MembershipCreateUseCase', () => {
 		create: vi.fn()
 	}
 
-	const logger = {
-		info: vi.fn(),
-		warn: vi.fn(),
-		error: vi.fn()
-	} as unknown as Logger
+	const logger = createLoggerMock()
 
 	const makeContainer = (): DependencyContainer =>
 		({
@@ -57,8 +53,18 @@ describe('MembershipCreateUseCase', () => {
 				name: 'Test User',
 				membership: {
 					id: 'membership-abc',
-					organization: { id: orgId, name: 'Acme', timezone: 'UTC', scope: 'TENANT' },
-					role: { id: 'role-abc', name: 'owner', label: 'Owner', scope: 'TENANT' },
+					organization: {
+						id: orgId,
+						name: 'Acme',
+						timezone: 'UTC',
+						scope: 'TENANT'
+					},
+					role: {
+						id: 'role-abc',
+						name: 'owner',
+						label: 'Owner',
+						scope: 'TENANT'
+					},
 					permissions: {
 						'membership.create': true,
 						'membership.read': true
@@ -67,7 +73,9 @@ describe('MembershipCreateUseCase', () => {
 			})
 		}) as unknown as MembershipCreateJobInterface
 
-	const makeSystemJob = (data: Record<string, unknown>): MembershipCreateJobInterface =>
+	const makeSystemJob = (
+		data: Record<string, unknown>
+	): MembershipCreateJobInterface =>
 		({
 			getData: () => data,
 			logger,
@@ -78,8 +86,18 @@ describe('MembershipCreateUseCase', () => {
 				name: 'System User',
 				membership: {
 					id: 'membership-sys',
-					organization: { id: 'org-system', name: 'System', timezone: 'UTC', scope: 'TENANT' },
-					role: { id: 'role-sys', name: 'superAdmin', label: 'Super Admin', scope: 'SYSTEM' },
+					organization: {
+						id: 'org-system',
+						name: 'System',
+						timezone: 'UTC',
+						scope: 'TENANT'
+					},
+					role: {
+						id: 'role-sys',
+						name: 'superAdmin',
+						label: 'Super Admin',
+						scope: 'SYSTEM'
+					},
 					permissions: { 'membership.create': true }
 				}
 			})
@@ -708,11 +726,14 @@ describe('MembershipCreateUseCase', () => {
 		membershipRepo.findAllByUser.mockResolvedValue([])
 		membershipRepo.create.mockResolvedValue(mockMembership)
 
-		const job1 = makeJob({
-			userId: 'user-1',
-			organizationId: 'org-1',
-			roleId: 'role-1'
-		}, 'org-1')
+		const job1 = makeJob(
+			{
+				userId: 'user-1',
+				organizationId: 'org-1',
+				roleId: 'role-1'
+			},
+			'org-1'
+		)
 
 		const result1 = await useCase.run(job1)
 		expect(result1.data).toEqual(mockMembership)
@@ -725,11 +746,14 @@ describe('MembershipCreateUseCase', () => {
 		membershipRepo.findAllByUser.mockResolvedValue([])
 		membershipRepo.create.mockResolvedValue(mockMembership)
 
-		const job2 = makeJob({
-			userId: 'user-2',
-			organizationId: 'org-2',
-			roleId: 'role-2'
-		}, 'org-2')
+		const job2 = makeJob(
+			{
+				userId: 'user-2',
+				organizationId: 'org-2',
+				roleId: 'role-2'
+			},
+			'org-2'
+		)
 
 		const result2 = await useCase.run(job2)
 		expect(result2.data).toEqual(mockMembership)
@@ -739,13 +763,18 @@ describe('MembershipCreateUseCase', () => {
 		const container = makeContainer()
 		const useCase = new MembershipCreateUseCase(container)
 
-		const job = makeJob({
-			userId: 'user-123',
-			organizationId: 'org-456',
-			roleId: 'role-123'
-		}, 'org-123')
+		const job = makeJob(
+			{
+				userId: 'user-123',
+				organizationId: 'org-456',
+				roleId: 'role-123'
+			},
+			'org-123'
+		)
 
-		await expect(useCase.run(job)).rejects.toThrow('Access to organization resources is forbidden')
+		await expect(useCase.run(job)).rejects.toThrow(
+			'Access to organization resources is forbidden'
+		)
 
 		expect(userRepo.findById).not.toHaveBeenCalled()
 	})

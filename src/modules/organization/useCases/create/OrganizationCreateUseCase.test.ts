@@ -1,9 +1,9 @@
-import { Logger } from 'pino'
 import { vi } from 'vitest'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
 import { Organization } from '../../entities/Organization'
 import { OrganizationCreateJobInterface } from './OrganizationCreateJobInterface'
 import { OrganizationCreateUseCase } from './OrganizationCreateUseCase'
+import { createLoggerMock } from '@/test-utils/mocks'
 
 describe('OrganizationCreateUseCase', () => {
 	const organizationRepo = {
@@ -11,11 +11,7 @@ describe('OrganizationCreateUseCase', () => {
 		create: vi.fn()
 	}
 
-	const logger = {
-		info: vi.fn(),
-		warn: vi.fn(),
-		error: vi.fn()
-	} as unknown as Logger
+	const logger = createLoggerMock()
 
 	const makeContainer = (): DependencyContainer =>
 		({

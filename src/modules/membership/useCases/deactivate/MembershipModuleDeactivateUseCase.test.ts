@@ -2,22 +2,17 @@ import { resetContainer } from '../../../../core/dependencyContainer'
 import { resetRepositoryManager } from '../../../../core/repositoryManager'
 import { ForbiddenError, NotFoundError } from '../../../../errors'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
-import { Logger } from 'pino'
 import { vi } from 'vitest'
 import { MembershipModuleDeactivateJobInterface } from './MembershipModuleDeactivateJobInterface'
 import { MembershipModuleDeactivateUseCase } from './MembershipModuleDeactivateUseCase'
+import { createLoggerMock } from '@/test-utils/mocks'
 
 describe('MembershipModuleDeactivateUseCase', () => {
 	const membershipRepo = {
 		findById: vi.fn(),
 		deactivateModule: vi.fn()
 	}
-	const logger = {
-		info: vi.fn(),
-		warn: vi.fn(),
-		error: vi.fn(),
-		child: vi.fn().mockReturnThis()
-	} as unknown as Logger
+	const logger = createLoggerMock()
 
 	const makeContainer = (): DependencyContainer =>
 		({

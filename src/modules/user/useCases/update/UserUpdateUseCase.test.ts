@@ -2,10 +2,10 @@ import { resetContainer } from '../../../../core/dependencyContainer'
 import { resetRepositoryManager } from '../../../../core/repositoryManager'
 import { BadRequestError, NotFoundError } from '../../../../errors'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
-import { Logger } from 'pino'
 import { vi } from 'vitest'
 import { UserUpdateJobInterface } from './UserUpdateJobInterface'
 import { UserUpdateUseCase } from './UserUpdateUseCase'
+import { createLoggerMock } from '@/test-utils/mocks'
 
 describe('UserUpdateUseCase', () => {
 	const userRepo = {
@@ -13,12 +13,7 @@ describe('UserUpdateUseCase', () => {
 		findByEmail: vi.fn(),
 		update: vi.fn()
 	}
-	const logger = {
-		info: vi.fn(),
-		warn: vi.fn(),
-		error: vi.fn(),
-		child: vi.fn().mockReturnThis()
-	} as unknown as Logger
+	const logger = createLoggerMock()
 
 	const makeContainer = (): DependencyContainer =>
 		({
@@ -38,8 +33,18 @@ describe('UserUpdateUseCase', () => {
 				id: 'actor-1',
 				membership: {
 					id: 'membership-1',
-					organization: { id: 'org-1', name: 'Org', timezone: 'UTC', scope: 'TENANT' },
-					role: { id: 'role-1', name: 'admin', label: 'Admin', scope: 'TENANT' },
+					organization: {
+						id: 'org-1',
+						name: 'Org',
+						timezone: 'UTC',
+						scope: 'TENANT'
+					},
+					role: {
+						id: 'role-1',
+						name: 'admin',
+						label: 'Admin',
+						scope: 'TENANT'
+					},
 					permissions: { 'user.update': {} }
 				}
 			}),
@@ -83,7 +88,10 @@ describe('UserUpdateUseCase', () => {
 			makeJob({ id: 'user-2', name: 'New', status: 'active' })
 		)
 
-		expect(userRepo.update).toHaveBeenCalledWith('user-2', { name: 'New', status: 'active' })
+		expect(userRepo.update).toHaveBeenCalledWith('user-2', {
+			name: 'New',
+			status: 'active'
+		})
 		expect(result.data).toEqual(updatedUser)
 		expect(result.metadata?.message).toBe('User updated successfully.')
 	})
@@ -92,7 +100,9 @@ describe('UserUpdateUseCase', () => {
 		userRepo.findById.mockResolvedValue(null)
 
 		await expect(
-			new UserUpdateUseCase(makeContainer()).run(makeJob({ id: 'missing', name: 'New' }))
+			new UserUpdateUseCase(makeContainer()).run(
+				makeJob({ id: 'missing', name: 'New' })
+			)
 		).rejects.toThrow(NotFoundError)
 	})
 

@@ -1,13 +1,9 @@
 import { Queue } from 'bullmq'
-import { Logger } from 'pino'
 import { Mock, vi } from 'vitest'
 import { Bullmq, QUEUE_NAMES } from './Bullmq'
+import { createLoggerMock } from '@/test-utils/mocks'
 
-const mockLogger = {
-	info: vi.fn(),
-	debug: vi.fn(),
-	error: vi.fn()
-} as unknown as Logger
+const mockLogger = createLoggerMock()
 
 vi.mock('bullmq', () => ({
 	Queue: vi.fn()

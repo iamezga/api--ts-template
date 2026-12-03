@@ -2,19 +2,14 @@ import { resetContainer } from '../../../../core/dependencyContainer'
 import { resetRepositoryManager } from '../../../../core/repositoryManager'
 import { BadRequestError, NotFoundError } from '../../../../errors'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
-import { Logger } from 'pino'
 import { vi } from 'vitest'
 import { OrganizationUpdateJobInterface } from './OrganizationUpdateJobInterface'
 import { OrganizationUpdateUseCase } from './OrganizationUpdateUseCase'
+import { createLoggerMock } from '@/test-utils/mocks'
 
 describe('OrganizationUpdateUseCase', () => {
 	const orgRepo = { findById: vi.fn(), findBySlug: vi.fn(), update: vi.fn() }
-	const logger = {
-		info: vi.fn(),
-		warn: vi.fn(),
-		error: vi.fn(),
-		child: vi.fn().mockReturnThis()
-	} as unknown as Logger
+	const logger = createLoggerMock()
 
 	const makeContainer = (): DependencyContainer =>
 		({

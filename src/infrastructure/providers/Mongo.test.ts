@@ -1,14 +1,9 @@
 import { Db, MongoClient } from 'mongodb'
-import { Logger } from 'pino'
 import { Mock, vi } from 'vitest'
 import { Mongo } from './Mongo'
+import { createLoggerMock } from '@/test-utils/mocks'
 
-const mockLogger = {
-	info: vi.fn(),
-	debug: vi.fn(),
-	warn: vi.fn(),
-	error: vi.fn()
-} as unknown as Logger
+const mockLogger = createLoggerMock()
 
 vi.mock('mongodb')
 vi.mock('@/services/logger', () => ({

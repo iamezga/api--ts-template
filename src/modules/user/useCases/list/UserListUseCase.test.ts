@@ -1,19 +1,14 @@
 import { resetContainer } from '../../../../core/dependencyContainer'
 import { resetRepositoryManager } from '../../../../core/repositoryManager'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
-import { Logger } from 'pino'
 import { vi } from 'vitest'
 import { UserListJobInterface } from './UserListJobInterface'
 import { UserListUseCase } from './UserListUseCase'
+import { createLoggerMock } from '@/test-utils/mocks'
 
 describe('UserListUseCase', () => {
 	const userRepo = { findMany: vi.fn() }
-	const logger = {
-		info: vi.fn(),
-		warn: vi.fn(),
-		error: vi.fn(),
-		child: vi.fn().mockReturnThis()
-	} as unknown as Logger
+	const logger = createLoggerMock()
 
 	const makeContainer = (): DependencyContainer =>
 		({
@@ -33,8 +28,18 @@ describe('UserListUseCase', () => {
 				id: 'actor-1',
 				membership: {
 					id: 'membership-1',
-					organization: { id: 'org-1', name: 'Org', timezone: 'UTC', scope: 'TENANT' },
-					role: { id: 'role-1', name: 'admin', label: 'Admin', scope: 'TENANT' },
+					organization: {
+						id: 'org-1',
+						name: 'Org',
+						timezone: 'UTC',
+						scope: 'TENANT'
+					},
+					role: {
+						id: 'role-1',
+						name: 'admin',
+						label: 'Admin',
+						scope: 'TENANT'
+					},
 					permissions: { 'user.list': {} }
 				}
 			}),

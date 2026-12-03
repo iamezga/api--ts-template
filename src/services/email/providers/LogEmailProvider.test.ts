@@ -1,19 +1,9 @@
 import { Logger } from 'pino'
-import { vi } from 'vitest'
 import { EmailSendOptions } from '../../../types/services'
+import { createLoggerMock } from '../../../test-utils/mocks'
 import { LogEmailProvider } from './LogEmailProvider'
 
-const createLogger = (): Logger => {
-	const logger: Pick<Logger, 'info' | 'debug' | 'error' | 'warn' | 'child'> = {
-		info: vi.fn(),
-		debug: vi.fn(),
-		error: vi.fn(),
-		warn: vi.fn(),
-		child: vi.fn()
-	}
-	;(logger.child as unknown as ReturnType<typeof vi.fn>).mockReturnValue(logger)
-	return logger as unknown as Logger
-}
+const createLogger = (): Logger => createLoggerMock()
 
 describe('LogEmailProvider', () => {
 	let provider: LogEmailProvider

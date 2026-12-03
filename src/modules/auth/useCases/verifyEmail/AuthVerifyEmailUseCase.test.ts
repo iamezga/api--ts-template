@@ -1,9 +1,9 @@
-import { Logger } from 'pino'
 import { vi } from 'vitest'
 import { BadRequestError } from '../../../../errors'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
 import { AuthVerifyEmailJobInterface } from './AuthVerifyEmailJobInterface'
 import { AuthVerifyEmailUseCase } from './AuthVerifyEmailUseCase'
+import { createLoggerMock } from '@/test-utils/mocks'
 
 describe('AuthVerifyEmailUseCase', () => {
 	const signUpVerificationTokenRepo = {
@@ -15,11 +15,7 @@ describe('AuthVerifyEmailUseCase', () => {
 		update: vi.fn()
 	}
 
-	const logger = {
-		info: vi.fn(),
-		warn: vi.fn(),
-		error: vi.fn()
-	} as unknown as Logger
+	const logger = createLoggerMock()
 
 	const makeContainer = (): DependencyContainer =>
 		({

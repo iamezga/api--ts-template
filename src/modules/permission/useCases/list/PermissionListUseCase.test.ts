@@ -1,19 +1,14 @@
 import { resetContainer } from '../../../../core/dependencyContainer'
 import { resetRepositoryManager } from '../../../../core/repositoryManager'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
-import { Logger } from 'pino'
 import { vi } from 'vitest'
 import { PermissionListJobInterface } from './PermissionListJobInterface'
 import { PermissionListUseCase } from './PermissionListUseCase'
+import { createLoggerMock } from '@/test-utils/mocks'
 
 describe('PermissionListUseCase', () => {
 	const permissionRepo = { findMany: vi.fn() }
-	const logger = {
-		info: vi.fn(),
-		warn: vi.fn(),
-		error: vi.fn(),
-		child: vi.fn().mockReturnThis()
-	} as unknown as Logger
+	const logger = createLoggerMock()
 
 	const makeContainer = (): DependencyContainer =>
 		({
@@ -25,7 +20,9 @@ describe('PermissionListUseCase', () => {
 			}
 		}) as unknown as DependencyContainer
 
-	const makeJob = (data: Record<string, unknown> = {}): PermissionListJobInterface =>
+	const makeJob = (
+		data: Record<string, unknown> = {}
+	): PermissionListJobInterface =>
 		({
 			getData: () => data,
 			getAttempts: () => 1,

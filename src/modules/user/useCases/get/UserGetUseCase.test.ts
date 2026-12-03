@@ -2,19 +2,14 @@ import { resetContainer } from '../../../../core/dependencyContainer'
 import { resetRepositoryManager } from '../../../../core/repositoryManager'
 import { NotFoundError } from '../../../../errors'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
-import { Logger } from 'pino'
 import { vi } from 'vitest'
 import { UserGetJobInterface } from './UserGetJobInterface'
 import { UserGetUseCase } from './UserGetUseCase'
+import { createLoggerMock } from '@/test-utils/mocks'
 
 describe('UserGetUseCase', () => {
 	const userRepo = { findById: vi.fn() }
-	const logger = {
-		info: vi.fn(),
-		warn: vi.fn(),
-		error: vi.fn(),
-		child: vi.fn().mockReturnThis()
-	} as unknown as Logger
+	const logger = createLoggerMock()
 
 	const makeContainer = (): DependencyContainer =>
 		({
@@ -34,8 +29,18 @@ describe('UserGetUseCase', () => {
 				id: 'user-1',
 				membership: {
 					id: 'membership-1',
-					organization: { id: 'org-1', name: 'Org', timezone: 'UTC', scope: 'TENANT' },
-					role: { id: 'role-1', name: 'admin', label: 'Admin', scope: 'TENANT' },
+					organization: {
+						id: 'org-1',
+						name: 'Org',
+						timezone: 'UTC',
+						scope: 'TENANT'
+					},
+					role: {
+						id: 'role-1',
+						name: 'admin',
+						label: 'Admin',
+						scope: 'TENANT'
+					},
 					permissions: { 'user.get': {} }
 				}
 			}),
@@ -81,10 +86,12 @@ describe('UserGetUseCase', () => {
 	it('throws NotFoundError when the user does not exist', async () => {
 		userRepo.findById.mockResolvedValue(null)
 
-		await expect(new UserGetUseCase(makeContainer()).run(makeJob('missing'))).rejects
-			.toMatchObject({ statusCode: 404 })
-		await expect(new UserGetUseCase(makeContainer()).run(makeJob('missing'))).rejects
-			.toThrow(NotFoundError)
+		await expect(
+			new UserGetUseCase(makeContainer()).run(makeJob('missing'))
+		).rejects.toMatchObject({ statusCode: 404 })
+		await expect(
+			new UserGetUseCase(makeContainer()).run(makeJob('missing'))
+		).rejects.toThrow(NotFoundError)
 	})
 
 	it('should provide permission validation data', async () => {

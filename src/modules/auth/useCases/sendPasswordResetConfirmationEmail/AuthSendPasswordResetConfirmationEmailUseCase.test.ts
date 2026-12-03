@@ -1,8 +1,8 @@
-import { Logger } from 'pino'
 import { vi } from 'vitest'
 import type { DependencyContainer } from '../../../../types/core/dependencyContainer'
 import { AuthSendPasswordResetConfirmationEmailJobInterface } from './AuthSendPasswordResetConfirmationEmailJobInterface'
 import { AuthSendPasswordResetConfirmationEmailUseCase } from './AuthSendPasswordResetConfirmationEmailUseCase'
+import { createLoggerMock } from '@/test-utils/mocks'
 
 describe('AuthSendPasswordResetConfirmationEmailUseCase', () => {
 	let useCase: AuthSendPasswordResetConfirmationEmailUseCase
@@ -14,11 +14,7 @@ describe('AuthSendPasswordResetConfirmationEmailUseCase', () => {
 		get: ReturnType<typeof vi.fn>
 	}
 
-	let mockLogger = {
-		info: vi.fn(),
-		warn: vi.fn(),
-		error: vi.fn()
-	} as unknown as Logger
+	let mockLogger = createLoggerMock()
 
 	const makeJob = (
 		data: Record<string, unknown>
@@ -44,12 +40,7 @@ describe('AuthSendPasswordResetConfirmationEmailUseCase', () => {
 		name: 'Test User'
 	})
 	beforeEach(() => {
-		mockLogger = {
-			info: vi.fn(),
-			debug: vi.fn(),
-			warn: vi.fn(),
-			error: vi.fn()
-		} as unknown as Logger
+		mockLogger = createLoggerMock()
 
 		mockJob = makeJob({
 			email: '[email protected]',

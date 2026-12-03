@@ -2,21 +2,14 @@ import { AuthenticatedUser } from '@/modules/user/entities/User'
 import { JobMetaInterface } from '@/types/job/JobMetaInterface'
 import { Logger } from 'pino'
 import { Mocked, vi } from 'vitest'
+import { createLoggerMock } from '@/test-utils/mocks'
 import { Job } from './Job'
 
 describe('Job', () => {
 	let logger: Mocked<Logger>
 
 	beforeEach(() => {
-		logger = {
-			info: vi.fn(),
-			error: vi.fn(),
-			warn: vi.fn(),
-			debug: vi.fn(),
-			trace: vi.fn(),
-			fatal: vi.fn(),
-			child: vi.fn() as unknown as Mocked<Logger>['child']
-		} as unknown as Mocked<Logger>
+		logger = createLoggerMock()
 	})
 
 	beforeAll(() => {

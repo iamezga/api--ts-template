@@ -1,19 +1,14 @@
 import { resetContainer } from '../../../../core/dependencyContainer'
 import { resetRepositoryManager } from '../../../../core/repositoryManager'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
-import { Logger } from 'pino'
 import { vi } from 'vitest'
 import { PermissionDeleteJobInterface } from './PermissionDeleteJobInterface'
 import { PermissionDeleteUseCase } from './PermissionDeleteUseCase'
+import { createLoggerMock } from '@/test-utils/mocks'
 
 describe('PermissionDeleteUseCase', () => {
 	const permissionRepo = { delete: vi.fn() }
-	const logger = {
-		info: vi.fn(),
-		warn: vi.fn(),
-		error: vi.fn(),
-		child: vi.fn().mockReturnThis()
-	} as unknown as Logger
+	const logger = createLoggerMock()
 
 	const makeContainer = (): DependencyContainer =>
 		({
@@ -50,7 +45,9 @@ describe('PermissionDeleteUseCase', () => {
 	it('deletes the permission by id', async () => {
 		permissionRepo.delete.mockResolvedValue(true)
 
-		const result = await new PermissionDeleteUseCase(makeContainer()).run(makeJob('perm-1'))
+		const result = await new PermissionDeleteUseCase(makeContainer()).run(
+			makeJob('perm-1')
+		)
 
 		expect(permissionRepo.delete).toHaveBeenCalledWith('perm-1')
 		expect(result.data).toEqual({ deleted: true })
@@ -60,7 +57,9 @@ describe('PermissionDeleteUseCase', () => {
 	it('returns deleted false when the repository reports no deletion', async () => {
 		permissionRepo.delete.mockResolvedValue(false)
 
-		const result = await new PermissionDeleteUseCase(makeContainer()).run(makeJob('missing'))
+		const result = await new PermissionDeleteUseCase(makeContainer()).run(
+			makeJob('missing')
+		)
 
 		expect(result.data).toEqual({ deleted: false })
 	})

@@ -2,19 +2,14 @@ import { resetContainer } from '../../../../core/dependencyContainer'
 import { resetRepositoryManager } from '../../../../core/repositoryManager'
 import { NotFoundError } from '../../../../errors'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
-import { Logger } from 'pino'
 import { vi } from 'vitest'
 import { OrganizationGetJobInterface } from './OrganizationGetJobInterface'
 import { OrganizationGetUseCase } from './OrganizationGetUseCase'
+import { createLoggerMock } from '@/test-utils/mocks'
 
 describe('OrganizationGetUseCase', () => {
 	const orgRepo = { findById: vi.fn() }
-	const logger = {
-		info: vi.fn(),
-		warn: vi.fn(),
-		error: vi.fn(),
-		child: vi.fn().mockReturnThis()
-	} as unknown as Logger
+	const logger = createLoggerMock()
 
 	const makeContainer = (): DependencyContainer =>
 		({
@@ -34,8 +29,18 @@ describe('OrganizationGetUseCase', () => {
 				id: 'user-1',
 				membership: {
 					id: 'membership-1',
-					organization: { id: id, name: 'Org', timezone: 'UTC', scope: 'TENANT' },
-					role: { id: 'role-1', name: 'admin', label: 'Admin', scope: 'TENANT' },
+					organization: {
+						id: id,
+						name: 'Org',
+						timezone: 'UTC',
+						scope: 'TENANT'
+					},
+					role: {
+						id: 'role-1',
+						name: 'admin',
+						label: 'Admin',
+						scope: 'TENANT'
+					},
 					permissions: { 'organization.get': {} }
 				}
 			}),
@@ -74,7 +79,9 @@ describe('OrganizationGetUseCase', () => {
 
 	it('returns the organization by id', async () => {
 		orgRepo.findById.mockResolvedValue(mockOrg)
-		const result = await new OrganizationGetUseCase(makeContainer()).run(makeJob('org-1'))
+		const result = await new OrganizationGetUseCase(makeContainer()).run(
+			makeJob('org-1')
+		)
 
 		expect(orgRepo.findById).toHaveBeenCalledWith('org-1')
 		expect(result.data).toEqual(mockOrg)
@@ -83,10 +90,12 @@ describe('OrganizationGetUseCase', () => {
 	it('throws NotFoundError when the organization does not exist', async () => {
 		orgRepo.findById.mockResolvedValue(null)
 
-		await expect(new OrganizationGetUseCase(makeContainer()).run(makeJob('missing'))).rejects
-			.toThrow(NotFoundError)
-		await expect(new OrganizationGetUseCase(makeContainer()).run(makeJob('missing'))).rejects
-			.toMatchObject({ statusCode: 404 })
+		await expect(
+			new OrganizationGetUseCase(makeContainer()).run(makeJob('missing'))
+		).rejects.toThrow(NotFoundError)
+		await expect(
+			new OrganizationGetUseCase(makeContainer()).run(makeJob('missing'))
+		).rejects.toMatchObject({ statusCode: 404 })
 	})
 
 	it('throws ForbiddenError when a TENANT user requests another org', async () => {
@@ -97,16 +106,27 @@ describe('OrganizationGetUseCase', () => {
 				id: 'user-1',
 				membership: {
 					id: 'membership-1',
-					organization: { id: 'org-1', name: 'Org', timezone: 'UTC', scope: 'TENANT' },
-					role: { id: 'role-1', name: 'admin', label: 'Admin', scope: 'TENANT' },
+					organization: {
+						id: 'org-1',
+						name: 'Org',
+						timezone: 'UTC',
+						scope: 'TENANT'
+					},
+					role: {
+						id: 'role-1',
+						name: 'admin',
+						label: 'Admin',
+						scope: 'TENANT'
+					},
 					permissions: {}
 				}
 			}),
 			logger
 		} as unknown as OrganizationGetJobInterface
 
-		await expect(new OrganizationGetUseCase(makeContainer()).run(crossOrgJob)).rejects
-			.toMatchObject({ statusCode: 403 })
+		await expect(
+			new OrganizationGetUseCase(makeContainer()).run(crossOrgJob)
+		).rejects.toMatchObject({ statusCode: 403 })
 	})
 
 	it('should provide permission validation data', async () => {

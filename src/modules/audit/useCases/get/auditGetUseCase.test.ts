@@ -8,6 +8,7 @@ import { AuthenticatedUser } from '../../../user/entities/User'
 import { Audit } from '../../entities'
 import { AuditGetJobInterface } from './AuditGetJobInterface'
 import { AuditGetUseCase } from './AuditGetUseCase'
+import { createLoggerMock } from '../../../../test-utils/mocks'
 
 const makeJob = (
 	data: Record<string, unknown>,
@@ -44,12 +45,7 @@ const makeJob = (
 			...options.user
 		}),
 		getPublicUser: () => options.publicUser ?? true,
-		logger: {
-			info: vi.fn(),
-			warn: vi.fn(),
-			error: vi.fn(),
-			child: vi.fn().mockReturnThis()
-		} as unknown as Logger
+		logger: createLoggerMock()
 	}) as unknown as AuditGetJobInterface & JobInterface & { logger: Logger }
 
 describe('AuditGetUseCase', () => {

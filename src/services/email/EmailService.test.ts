@@ -3,15 +3,10 @@ import { Mock, vi } from 'vitest'
 import { EmailProvider, EmailTemplate } from '../../types/services'
 import { EmailService } from './EmailService'
 import { InMemoryEmailTemplateRegistry } from './EmailTemplateRegistry'
+import { createLoggerMock } from '@/test-utils/mocks'
 
 const createLogger = (): Logger => {
-	const logger = {
-		info: vi.fn(),
-		debug: vi.fn(),
-		error: vi.fn(),
-		warn: vi.fn(),
-		child: vi.fn()
-	} as unknown as Logger
+	const logger = createLoggerMock()
 	;(logger.child as Mock).mockReturnValue(logger)
 	return logger
 }

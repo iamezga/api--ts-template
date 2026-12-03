@@ -1,8 +1,8 @@
-import { Logger } from 'pino'
 import { vi } from 'vitest'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
 import { UserCreateJobInterface } from './UserCreateJobInterface'
 import { UserCreateUseCase } from './UserCreateUseCase'
+import { createLoggerMock } from '@/test-utils/mocks'
 
 describe('UserCreateUseCase', () => {
 	const userRepo = {
@@ -18,11 +18,7 @@ describe('UserCreateUseCase', () => {
 		hash: vi.fn().mockResolvedValue('hashed-password')
 	}
 
-	const logger = {
-		info: vi.fn(),
-		warn: vi.fn(),
-		error: vi.fn()
-	} as unknown as Logger
+	const logger = createLoggerMock()
 
 	const makeContainer = (): DependencyContainer =>
 		({

@@ -1,20 +1,15 @@
 import { resetContainer } from '../../../../core/dependencyContainer'
 import { resetRepositoryManager } from '../../../../core/repositoryManager'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
-import { Logger } from 'pino'
 import { vi } from 'vitest'
 import { Permission } from '../../entities/Permission'
 import { PermissionCreateJobInterface } from './PermissionCreateJobInterface'
 import { PermissionCreateUseCase } from './PermissionCreateUseCase'
+import { createLoggerMock } from '@/test-utils/mocks'
 
 describe('PermissionCreateUseCase', () => {
 	const permissionRepo = { create: vi.fn() }
-	const logger = {
-		info: vi.fn(),
-		warn: vi.fn(),
-		error: vi.fn(),
-		child: vi.fn().mockReturnThis()
-	} as unknown as Logger
+	const logger = createLoggerMock()
 
 	const makeContainer = (): DependencyContainer =>
 		({
@@ -26,7 +21,9 @@ describe('PermissionCreateUseCase', () => {
 			}
 		}) as unknown as DependencyContainer
 
-	const makeJob = (data: Record<string, unknown>): PermissionCreateJobInterface =>
+	const makeJob = (
+		data: Record<string, unknown>
+	): PermissionCreateJobInterface =>
 		({
 			getData: () => data,
 			getAttempts: () => 1,
@@ -98,7 +95,10 @@ describe('PermissionCreateUseCase', () => {
 		)
 
 		expect(permissionRepo.create).toHaveBeenCalledWith(
-			expect.not.objectContaining({ id: expect.anything(), deletedAt: expect.anything() })
+			expect.not.objectContaining({
+				id: expect.anything(),
+				deletedAt: expect.anything()
+			})
 		)
 	})
 })

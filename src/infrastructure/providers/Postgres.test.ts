@@ -1,14 +1,9 @@
 import { PrismaClient } from '@/generated/prisma/client'
-import { Logger } from 'pino'
 import { Mock, vi } from 'vitest'
 import { Postgres } from './Postgres'
+import { createLoggerMock } from '@/test-utils/mocks'
 
-const mockLogger = {
-	info: vi.fn(),
-	debug: vi.fn(),
-	warn: vi.fn(),
-	error: vi.fn()
-} as unknown as Logger
+const mockLogger = createLoggerMock()
 
 vi.mock('@/services/logger', () => ({
 	__esModule: true,

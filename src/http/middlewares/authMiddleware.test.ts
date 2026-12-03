@@ -1,9 +1,9 @@
 import { NextFunction, Request, Response } from 'express'
 import { JsonWebTokenError, TokenExpiredError } from 'jsonwebtoken'
-import { Logger } from 'pino'
 import { vi } from 'vitest'
 import { getContainer } from '../../core/dependencyContainer'
 import { UnauthorizedError } from '../../errors'
+import { createLoggerMock } from '../../test-utils/mocks'
 import { RequestData } from '../../types/RequestData'
 import { JobInterface } from '../../types/job/JobInterface'
 import { authMiddleware } from './authMiddleware'
@@ -44,15 +44,7 @@ describe('authMiddleware', () => {
 			} as RequestData
 		}
 		jobMock = {
-			logger: {
-				info: vi.fn(),
-				error: vi.fn(),
-				warn: vi.fn(),
-				debug: vi.fn(),
-				trace: vi.fn(),
-				fatal: vi.fn(),
-				child: vi.fn()
-			} as unknown as Logger,
+			logger: createLoggerMock(),
 			getId: vi.fn().mockReturnValue('job-1'),
 			getMeta: vi.fn().mockReturnValue({
 				timestamp: Date.now(),

@@ -1,20 +1,15 @@
 import { resetContainer } from '../../../../core/dependencyContainer'
 import { resetRepositoryManager } from '../../../../core/repositoryManager'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
-import { Logger } from 'pino'
 import { vi } from 'vitest'
 import { Permission } from '../../entities/Permission'
 import { PermissionUpdateJobInterface } from './PermissionUpdateJobInterface'
 import { PermissionUpdateUseCase } from './PermissionUpdateUseCase'
+import { createLoggerMock } from '@/test-utils/mocks'
 
 describe('PermissionUpdateUseCase', () => {
 	const permissionRepo = { update: vi.fn() }
-	const logger = {
-		info: vi.fn(),
-		warn: vi.fn(),
-		error: vi.fn(),
-		child: vi.fn().mockReturnThis()
-	} as unknown as Logger
+	const logger = createLoggerMock()
 
 	const makeContainer = (): DependencyContainer =>
 		({
@@ -26,7 +21,9 @@ describe('PermissionUpdateUseCase', () => {
 			}
 		}) as unknown as DependencyContainer
 
-	const makeJob = (data: Record<string, unknown>): PermissionUpdateJobInterface =>
+	const makeJob = (
+		data: Record<string, unknown>
+	): PermissionUpdateJobInterface =>
 		({
 			getData: () => data,
 			getAttempts: () => 1,
@@ -63,7 +60,11 @@ describe('PermissionUpdateUseCase', () => {
 	})
 
 	it('updates the permission by id with the provided fields', async () => {
-		const updated = { ...mockPermission, label: 'Create New Users', active: false }
+		const updated = {
+			...mockPermission,
+			label: 'Create New Users',
+			active: false
+		}
 		permissionRepo.update.mockResolvedValue(updated)
 
 		const result = await new PermissionUpdateUseCase(makeContainer()).run(

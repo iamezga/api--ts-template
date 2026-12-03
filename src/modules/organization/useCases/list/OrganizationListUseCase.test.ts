@@ -1,19 +1,14 @@
 import { resetContainer } from '../../../../core/dependencyContainer'
 import { resetRepositoryManager } from '../../../../core/repositoryManager'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
-import { Logger } from 'pino'
 import { vi } from 'vitest'
 import { OrganizationListJobInterface } from './OrganizationListJobInterface'
 import { OrganizationListUseCase } from './OrganizationListUseCase'
+import { createLoggerMock } from '@/test-utils/mocks'
 
 describe('OrganizationListUseCase', () => {
 	const orgRepo = { findMany: vi.fn() }
-	const logger = {
-		info: vi.fn(),
-		warn: vi.fn(),
-		error: vi.fn(),
-		child: vi.fn().mockReturnThis()
-	} as unknown as Logger
+	const logger = createLoggerMock()
 
 	const makeContainer = (): DependencyContainer =>
 		({
@@ -36,8 +31,18 @@ describe('OrganizationListUseCase', () => {
 				id: 'user-1',
 				membership: {
 					id: 'membership-1',
-					organization: { id: 'org-1', name: 'Org', timezone: 'UTC', scope: 'TENANT' },
-					role: { id: 'role-1', name: 'admin', label: 'Admin', scope: roleScope },
+					organization: {
+						id: 'org-1',
+						name: 'Org',
+						timezone: 'UTC',
+						scope: 'TENANT'
+					},
+					role: {
+						id: 'role-1',
+						name: 'admin',
+						label: 'Admin',
+						scope: roleScope
+					},
 					permissions: { 'organization.list': {} }
 				}
 			}),
@@ -74,7 +79,9 @@ describe('OrganizationListUseCase', () => {
 	it('restricts TENANT users to their own organization', async () => {
 		orgRepo.findMany.mockResolvedValue(paginatedResult)
 
-		await new OrganizationListUseCase(makeContainer()).run(makeJob({ page: 1, limit: 10 }))
+		await new OrganizationListUseCase(makeContainer()).run(
+			makeJob({ page: 1, limit: 10 })
+		)
 
 		expect(orgRepo.findMany).toHaveBeenCalledWith(
 			expect.objectContaining({ organizationId: 'org-1' }),
@@ -85,7 +92,9 @@ describe('OrganizationListUseCase', () => {
 	it('allows SYSTEM users to list all organizations without org filter', async () => {
 		orgRepo.findMany.mockResolvedValue(paginatedResult)
 
-		await new OrganizationListUseCase(makeContainer()).run(makeJob({ page: 1, limit: 10 }, 'SYSTEM'))
+		await new OrganizationListUseCase(makeContainer()).run(
+			makeJob({ page: 1, limit: 10 }, 'SYSTEM')
+		)
 
 		expect(orgRepo.findMany).toHaveBeenCalledWith(
 			expect.objectContaining({ organizationId: undefined }),
@@ -109,7 +118,9 @@ describe('OrganizationListUseCase', () => {
 	it('returns a typed paginated response', async () => {
 		orgRepo.findMany.mockResolvedValue(paginatedResult)
 
-		const result = await new OrganizationListUseCase(makeContainer()).run(makeJob({}))
+		const result = await new OrganizationListUseCase(makeContainer()).run(
+			makeJob({})
+		)
 
 		expect(result.data).toEqual(paginatedResult)
 	})

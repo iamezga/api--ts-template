@@ -1,10 +1,10 @@
-import { Logger } from 'pino'
 import { vi } from 'vitest'
 import { STABLE_USE_CASE_IDS } from '@/core/registry'
 import { BadRequestError } from '../../../../errors'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
 import { AuthPasswordResetJobInterface } from './AuthPasswordResetJobInterface'
 import { AuthPasswordResetUseCase } from './AuthPasswordResetUseCase'
+import { createLoggerMock } from '@/test-utils/mocks'
 
 describe('AuthPasswordResetUseCase', () => {
 	const userRepo = {
@@ -40,11 +40,7 @@ describe('AuthPasswordResetUseCase', () => {
 		})
 	}
 
-	const logger = {
-		info: vi.fn(),
-		warn: vi.fn(),
-		error: vi.fn()
-	} as unknown as Logger
+	const logger = createLoggerMock()
 
 	const makeContainer = (): DependencyContainer =>
 		({

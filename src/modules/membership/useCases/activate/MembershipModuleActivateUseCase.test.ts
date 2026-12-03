@@ -2,11 +2,11 @@ import { resetContainer } from '../../../../core/dependencyContainer'
 import { resetRepositoryManager } from '../../../../core/repositoryManager'
 import { ForbiddenError, NotFoundError } from '../../../../errors'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
-import { Logger } from 'pino'
 import { vi } from 'vitest'
 import { MembershipModule } from '../../entities/Membership'
 import { MembershipModuleActivateJobInterface } from './MembershipModuleActivateJobInterface'
 import { MembershipModuleActivateUseCase } from './MembershipModuleActivateUseCase'
+import { createLoggerMock } from '@/test-utils/mocks'
 
 describe('MembershipModuleActivateUseCase', () => {
 	const membershipRepo = {
@@ -14,12 +14,7 @@ describe('MembershipModuleActivateUseCase', () => {
 		activateModule: vi.fn()
 	}
 	const moduleRepo = { findById: vi.fn() }
-	const logger = {
-		info: vi.fn(),
-		warn: vi.fn(),
-		error: vi.fn(),
-		child: vi.fn().mockReturnThis()
-	} as unknown as Logger
+	const logger = createLoggerMock()
 
 	const makeContainer = (): DependencyContainer =>
 		({

@@ -2,11 +2,11 @@ import { resetContainer } from '@/core/dependencyContainer'
 import { resetRepositoryManager } from '@/core/repositoryManager'
 import { BadRequestError } from '@/errors'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
-import { Logger } from 'pino'
 import Stripe from 'stripe'
 import { vi } from 'vitest'
 import { BillingPortalJobInterface } from './BillingPortalJobInterface'
 import { BillingPortalUseCase } from './BillingPortalUseCase'
+import { createLoggerMock } from '@/test-utils/mocks'
 
 const portalCreate = vi.fn()
 
@@ -20,13 +20,7 @@ vi.mock('stripe', () => ({
 
 describe('BillingPortalUseCase', () => {
 	const organizationRepo = { findById: vi.fn() }
-	const logger = {
-		info: vi.fn(),
-		warn: vi.fn(),
-		error: vi.fn(),
-		debug: vi.fn(),
-		child: vi.fn().mockReturnThis()
-	} as unknown as Logger
+	const logger = createLoggerMock()
 
 	const configValues: Record<string, string> = {
 		'stripe.secretKey': 'sk_test_123',

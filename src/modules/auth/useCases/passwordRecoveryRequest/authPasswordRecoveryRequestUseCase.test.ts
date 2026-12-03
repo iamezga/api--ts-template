@@ -1,9 +1,9 @@
-import { Logger } from 'pino'
 import { vi } from 'vitest'
 import { STABLE_USE_CASE_IDS } from '@/core/registry'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
 import { AuthPasswordRecoveryRequestJobInterface } from './AuthPasswordRecoveryRequestJobInterface'
 import { AuthPasswordRecoveryRequestUseCase } from './AuthPasswordRecoveryRequestUseCase'
+import { createLoggerMock } from '@/test-utils/mocks'
 
 describe('AuthPasswordRecoveryRequestUseCase', () => {
 	const userRepo = {
@@ -31,12 +31,7 @@ describe('AuthPasswordRecoveryRequestUseCase', () => {
 		})
 	}
 
-	const logger = {
-		info: vi.fn(),
-		debug: vi.fn(),
-		warn: vi.fn(),
-		error: vi.fn()
-	} as unknown as Logger
+	const logger = createLoggerMock()
 
 	const makeContainer = (): DependencyContainer =>
 		({
