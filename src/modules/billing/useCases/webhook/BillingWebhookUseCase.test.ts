@@ -370,6 +370,115 @@ describe('BillingWebhookUseCase', () => {
 		expect(result.data).toEqual({ received: true })
 	})
 
+	it('handles memberships without a modules array', async () => {
+		membershipRepo.findAll.mockResolvedValue([{ id: 'm3' }])
+		constructEvent.mockReturnValue(
+			subscriptionEvent('customer.subscription.created', subscription)
+		)
+
+		await new BillingWebhookUseCase(makeContainer()).run(makeJob())
+
+		expect(membershipRepo.activateModule).toHaveBeenCalledWith(
+			'm3',
+			'mod-billing'
+		)
+		expect(membershipRepo.deactivateModule).not.toHaveBeenCalled()
+	})
+
+	it('skips modules missing from the repository during sync', async () => {
+		const planWithMissingModule: Plan = {
+			...proPlan,
+			modules: ['billing', 'ghost-plan-module']
+		}
+		billingRepo.findPlanByStripePriceId.mockResolvedValue(
+			planWithMissingModule
+		)
+		membershipRepo.findAll.mockResolvedValue([
+			{
+				id: 'm4',
+				modules: [
+					{
+						enabled: true,
+						deletedAt: null,
+						module: { key: 'ghost-member-module' }
+					}
+				]
+			}
+		])
+		constructEvent.mockReturnValue(
+			subscriptionEvent('customer.subscription.created', subscription)
+		)
+
+		await new BillingWebhookUseCase(makeContainer()).run(makeJob())
+
+		expect(membershipRepo.activateModule).toHaveBeenCalledTimes(1)
+		expect(membershipRepo.activateModule).toHaveBeenCalledWith(
+			'm4',
+			'mod-billing'
+		)
+		expect(membershipRepo.deactivateModule).not.toHaveBeenCalled()
+	})
+
+	it('throws BadRequestError when the subscription has no price', async () => {
+		constructEvent.mockReturnValue(
+			subscriptionEvent('customer.subscription.created', {
+				...subscription,
+				items: { data: [] }
+			})
+		)
+
+		await expect(
+			new BillingWebhookUseCase(makeContainer()).run(makeJob())
+		).rejects.toBeInstanceOf(BadRequestError)
+		expect(billingRepo.findPlanByStripePriceId).not.toHaveBeenCalled()
+		expect(billingRepo.recordProcessedEvent).not.toHaveBeenCalled()
+	})
+
+	it('records subscription.deleted when the organization no longer exists', async () => {
+		organizationRepo.findById.mockResolvedValue(null)
+		constructEvent.mockReturnValue(
+			subscriptionEvent('customer.subscription.deleted', subscription)
+		)
+
+		const result = await new BillingWebhookUseCase(makeContainer()).run(
+			makeJob()
+		)
+
+		expect(organizationRepo.update).not.toHaveBeenCalled()
+		expect(billingRepo.findPlanByKey).not.toHaveBeenCalled()
+		expect(billingRepo.recordProcessedEvent).toHaveBeenCalledWith(
+			'evt_1',
+			'customer.subscription.deleted'
+		)
+		expect(result.data).toEqual({ received: true })
+	})
+
+	it('skips module sync on subscription.deleted when no free plan exists', async () => {
+		billingRepo.findPlanByKey.mockResolvedValue(null)
+		constructEvent.mockReturnValue(
+			subscriptionEvent('customer.subscription.deleted', {
+				...subscription,
+				customer: { id: 'cus_obj_deleted' }
+			})
+		)
+
+		await new BillingWebhookUseCase(makeContainer()).run(makeJob())
+
+		expect(organizationRepo.update).toHaveBeenCalledWith(
+			'org-1',
+			expect.objectContaining({
+				config: expect.objectContaining({
+					stripeCustomerId: 'cus_obj_deleted'
+				})
+			})
+		)
+		expect(membershipRepo.findAll).not.toHaveBeenCalled()
+		expect(billingRepo.recordProcessedEvent).toHaveBeenCalledWith(
+			'evt_1',
+			'customer.subscription.deleted'
+		)
+	})
+
 	it('activates plan modules without deactivating when membership has none', async () => {
 		membershipRepo.findAll.mockResolvedValue([{ id: 'm2', modules: [] }])
 		constructEvent.mockReturnValue(

@@ -153,6 +153,70 @@ describe('AuditService', () => {
 		})
 	})
 
+	it('should apply valid category and severity overrides', async () => {
+		const service = new AuditService(mockAuditRepository)
+
+		await service.record(
+			'resource.updated',
+			baseJob as unknown as JobInterface,
+			'cache',
+			'entry-1',
+			undefined,
+			undefined,
+			{
+				category: 'compliance',
+				severity: 'critical',
+				tags: ['custom-tag']
+			}
+		)
+
+		expect(mockInsert).toHaveBeenCalledTimes(1)
+		expect(mockInsert.mock.calls[0][0].classification).toMatchObject({
+			category: 'compliance',
+			severity: 'critical',
+			tags: ['custom-tag']
+		})
+	})
+
+	it('should fall back to defaults when category and severity overrides are invalid', async () => {
+		const service = new AuditService(mockAuditRepository)
+
+		await service.record(
+			'resource.updated',
+			baseJob as unknown as JobInterface,
+			'cache',
+			'entry-1',
+			undefined,
+			undefined,
+			{
+				category: 'bogus' as never,
+				severity: 'bogus' as never
+			}
+		)
+
+		expect(mockInsert).toHaveBeenCalledTimes(1)
+		expect(mockInsert.mock.calls[0][0].classification).toMatchObject({
+			category: 'operational',
+			severity: 'info'
+		})
+	})
+
+	it('should default actorType to anonymous when overrides clear it', async () => {
+		const service = new AuditService(mockAuditRepository)
+
+		await service.record(
+			'auth.login',
+			baseJob as unknown as JobInterface,
+			'session',
+			'123',
+			undefined,
+			{ actorType: undefined } as never
+		)
+
+		expect(mockInsert).toHaveBeenCalledTimes(1)
+		expect(mockInsert.mock.calls[0][0].user.actorType).toBe('anonymous')
+	})
+
 	it('should fall back to the default result status when an invalid one is provided', async () => {
 		const service = new AuditService(mockAuditRepository)
 

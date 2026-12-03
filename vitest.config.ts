@@ -12,7 +12,11 @@ export default defineConfig({
 		coverage: {
 			provider: 'v8',
 			reporter: ['text', 'lcov', 'html'],
-			exclude: [...coverageConfigDefaults.exclude, 'src/generated/**']
+			exclude: [
+				...coverageConfigDefaults.exclude,
+				'src/generated/**',
+				'src/test-utils/**'
+			]
 		}
 	}
 })
