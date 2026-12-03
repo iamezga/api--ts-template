@@ -314,7 +314,7 @@ export class MembershipRepository implements MembershipRepositoryInterface {
 				const permission = this.container.utils.deepMerge(curr.permission, {
 					config: curr.config
 				}) as unknown as Permission
-				return (acc = { ...acc, [curr.permission.key]: permission })
+				return { ...acc, [curr.permission.key]: permission }
 			},
 
 			<Record<string, Permission>>{}

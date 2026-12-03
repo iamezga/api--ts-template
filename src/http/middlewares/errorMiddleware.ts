@@ -47,7 +47,7 @@ export const errorMiddleware = async (
 
 	let statusCode: HttpStatusCode = HttpStatusCode.INTERNAL_SERVER_ERROR
 	let message = 'An unexpected error has occurred.'
-	let errorName = 'Internal Server Error'
+	let errorName: string
 	let errors: ValidationError[] = []
 	let stack: string | undefined
 	if (err instanceof AppError) {
@@ -69,7 +69,12 @@ export const errorMiddleware = async (
 				scope.setTag('errorId', errorId)
 				if (job) {
 					scope.setTag('job.id', job.getId())
-					scope.setUser(job.getPublicUser() || {})
+					const publicUser = job.getPublicUser()
+					scope.setUser(
+						publicUser
+							? { id: publicUser.id, email: publicUser.email }
+							: null
+					)
 					scope.setExtra('job.meta', job.getMeta())
 					scope.setExtra('job.data', job.getData())
 				}
