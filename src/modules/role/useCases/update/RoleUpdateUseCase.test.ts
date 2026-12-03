@@ -112,6 +112,25 @@ describe('RoleUpdateUseCase', () => {
 		).rejects.toThrow(BadRequestError)
 	})
 
+	it('updates the name when the new one is not taken', async () => {
+		const updated = { ...mockRole, name: 'editor' }
+		roleRepo.findById.mockResolvedValue(mockRole)
+		roleRepo.findByName.mockResolvedValue(null)
+		roleRepo.update.mockResolvedValue(updated)
+
+		const result = await new RoleUpdateUseCase(makeContainer()).run(
+			makeJob({ id: 'role-1', name: 'editor' })
+		)
+
+		expect(roleRepo.findByName).toHaveBeenCalledWith('editor', 'org-1')
+		expect(roleRepo.update).toHaveBeenCalledWith(
+			'role-1',
+			{ name: 'editor' },
+			'org-1'
+		)
+		expect(result.data).toEqual(updated)
+	})
+
 	it('should provide permission validation data', async () => {
 		const job = {
 			getUser: () => ({

@@ -70,13 +70,13 @@ export const authManifest = defineModule({
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.auth.sendPasswordResetEmail,
 			handler: AuthSendPasswordResetEmailUseCase,
-			rules: null,
+			rules: { data: {} },
 			moduleKey: 'auth'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.auth.sendPasswordResetConfirmationEmail,
 			handler: AuthSendPasswordResetConfirmationEmailUseCase,
-			rules: null,
+			rules: { data: {} },
 			moduleKey: 'auth'
 		}),
 		defineUseCaseDescriptor({

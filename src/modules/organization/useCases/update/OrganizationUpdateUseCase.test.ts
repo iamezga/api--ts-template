@@ -130,6 +130,23 @@ describe('OrganizationUpdateUseCase', () => {
 		).rejects.toThrow(BadRequestError)
 	})
 
+	it('updates the slug when the new one is not taken', async () => {
+		const updated = { ...mockOrg, slug: 'new-slug' }
+		orgRepo.findById.mockResolvedValue(mockOrg)
+		orgRepo.findBySlug.mockResolvedValue(null)
+		orgRepo.update.mockResolvedValue(updated)
+
+		const result = await new OrganizationUpdateUseCase(makeContainer()).run(
+			makeJob({ id: 'org-1', slug: 'new-slug' })
+		)
+
+		expect(orgRepo.findBySlug).toHaveBeenCalledWith('new-slug')
+		expect(orgRepo.update).toHaveBeenCalledWith('org-1', {
+			slug: 'new-slug'
+		})
+		expect(result.data).toEqual(updated)
+	})
+
 	it('throws ForbiddenError when a TENANT user updates another org', async () => {
 		const crossOrgJob = {
 			getData: () => ({ id: 'other-org', name: 'Hack' }),

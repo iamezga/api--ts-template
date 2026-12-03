@@ -14,7 +14,7 @@ describe('useCaseMiddleware', () => {
 	const descriptor = {
 		id: 'test.test',
 		handler: class {},
-		rules: null
+		rules: { data: {} }
 	} as unknown as UseCaseDescriptor
 	let req: Partial<Request>
 	let res: Partial<Response>

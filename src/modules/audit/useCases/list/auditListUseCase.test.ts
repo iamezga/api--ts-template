@@ -9,8 +9,10 @@ import { AuthenticatedUser } from '../../../user/entities/User'
 import { Audit } from '../../entities'
 import { AuditListJobInterface } from './AuditListJobInterface'
 import { AuditListUseCase } from './AuditListUseCase'
-import { createLoggerMock } from '../../../../test-utils/mocks'
-import { createRepositoryManagerMock } from '@/test-utils/mocks'
+import {
+	createLoggerMock,
+	createRepositoryManagerMock
+} from '@/test-utils/mocks'
 
 type AuditListResponseMetadata = {
 	queriedAt: string
@@ -491,6 +493,54 @@ describe('AuditListUseCase', () => {
 		await expect(useCase.run(job)).rejects.toThrow('Database connection failed')
 
 		expect(auditRepo.find).toHaveBeenCalled()
+	})
+
+	it('should use the requested organizationId for SYSTEM-scoped roles', async () => {
+		const container = makeContainer()
+		const useCase = new AuditListUseCase(container)
+
+		auditRepo.find.mockResolvedValue({
+			items: [],
+			pagination: {
+				currentPage: 1,
+				totalPages: 1,
+				totalItems: 0,
+				itemsPerPage: 20,
+				hasNextPage: false,
+				hasPreviousPage: false
+			}
+		})
+
+		const job = makeJob(
+			{ organizationId: 'org-2' },
+			{
+				user: {
+					membership: {
+						id: 'membership-id',
+						organization: {
+							id: 'org-id',
+							name: 'Org',
+							timezone: 'UTC',
+							scope: 'TENANT'
+						},
+						role: {
+							id: 'role-id',
+							name: 'admin',
+							label: 'Admin',
+							scope: 'SYSTEM'
+						},
+						permissions: {}
+					}
+				}
+			}
+		)
+
+		await useCase.run(job)
+
+		expect(auditRepo.find).toHaveBeenCalledWith(
+			expect.objectContaining({ organizationId: 'org-2' }),
+			expect.any(Object)
+		)
 	})
 
 	it('should filter by all available criteria', async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildOpenApiDocument } from './openApiSpec'
+import { buildOpenApiDocument, buildOperation } from './openApiSpec'
 
 interface JsonSchema {
 	type?: string
@@ -99,5 +99,41 @@ describe('buildOpenApiDocument', () => {
 				expect(spec.paths[path][method].security).toEqual([{ bearerAuth: [] }])
 			}
 		}
+	})
+})
+
+describe('buildOperation', () => {
+	it('falls back to a plain string schema for path params missing from rules', () => {
+		const operation = buildOperation({
+			method: 'get',
+			path: '/auth/login/:missingParam',
+			summary: 'Test operation',
+			tags: ['test'],
+			useCaseId: 'auth.login'
+		})
+
+		const parameters = operation.parameters as {
+			name: string
+			schema: JsonSchema
+		}[]
+		const param = parameters.find(p => p.name === 'missingParam')
+		expect(param?.schema).toEqual({ type: 'string' })
+	})
+
+	it('infers the path param schema from the use case data rules', () => {
+		const operation = buildOperation({
+			method: 'get',
+			path: '/audit/:page',
+			summary: 'Test operation',
+			tags: ['test'],
+			useCaseId: 'audit.list'
+		})
+
+		const parameters = operation.parameters as {
+			name: string
+			schema: JsonSchema
+		}[]
+		const param = parameters.find(p => p.name === 'page')
+		expect(param?.schema).toMatchObject({ type: 'integer' })
 	})
 })

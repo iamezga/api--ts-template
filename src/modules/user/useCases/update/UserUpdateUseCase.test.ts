@@ -101,6 +101,23 @@ describe('UserUpdateUseCase', () => {
 		).rejects.toThrow(NotFoundError)
 	})
 
+	it('updates the email when the new one is not taken', async () => {
+		const updatedUser = { ...existingUser, email: 'new@example.com' }
+		userRepo.findById.mockResolvedValue(existingUser)
+		userRepo.findByEmail.mockResolvedValue(null)
+		userRepo.update.mockResolvedValue(updatedUser)
+
+		const result = await new UserUpdateUseCase(makeContainer()).run(
+			makeJob({ id: 'user-2', email: 'new@example.com' })
+		)
+
+		expect(userRepo.findByEmail).toHaveBeenCalledWith('new@example.com')
+		expect(userRepo.update).toHaveBeenCalledWith('user-2', {
+			email: 'new@example.com'
+		})
+		expect(result.data).toEqual(updatedUser)
+	})
+
 	it('throws BadRequestError when the new email is already used', async () => {
 		userRepo.findById.mockResolvedValue(existingUser)
 		userRepo.findByEmail.mockResolvedValue({ id: 'another-user' })

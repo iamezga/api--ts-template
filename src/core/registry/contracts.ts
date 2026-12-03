@@ -29,7 +29,7 @@ export interface UseCaseDescriptor<
 > {
 	readonly id: Id
 	readonly handler: UseCaseConstructor
-	readonly rules: UseCaseRules | null
+	readonly rules: UseCaseRules
 	readonly permission?: string
 	readonly moduleKey?: string
 	readonly tenantScoped?: boolean

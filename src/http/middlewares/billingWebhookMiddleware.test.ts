@@ -34,6 +34,23 @@ describe('billingWebhookMiddleware', () => {
 		expect(next).toHaveBeenCalledWith()
 	})
 
+	it('stores an empty signature when the Stripe header is missing', () => {
+		req.rawBody = Buffer.from('{}')
+		req.headers = {}
+
+		billingWebhookMiddleware()(
+			req as Request,
+			res as Response,
+			next as NextFunction
+		)
+
+		expect(job.setData).toHaveBeenCalledWith({
+			rawBody: '{}',
+			signature: ''
+		})
+		expect(next).toHaveBeenCalledWith()
+	})
+
 	it('returns BadRequestError when the raw body is missing', () => {
 		billingWebhookMiddleware()(
 			req as Request,

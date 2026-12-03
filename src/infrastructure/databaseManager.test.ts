@@ -5,6 +5,7 @@ type ProviderKey = 'postgres' | 'redis' | 'mongo'
 type SetupOptions = {
 	configuredProviders?: ProviderKey[] | undefined
 	failConnect?: ProviderKey
+	connectError?: unknown
 	failDisconnect?: ProviderKey
 }
 
@@ -39,7 +40,7 @@ const setupDatabaseManager = async (options: SetupOptions = {}) => {
 
 	if (options.failConnect) {
 		connectMocks[options.failConnect].mockRejectedValue(
-			new Error('connect-fail')
+			options.connectError ?? new Error('connect-fail')
 		)
 	}
 
@@ -204,6 +205,17 @@ describe('databaseManager', () => {
 
 		await expect(databaseManager.initialize()).rejects.toThrow(
 			/DatabaseManager: Failed to initialize providers:/
+		)
+	})
+
+	it('should use a fallback message when connect fails with a non-Error', async () => {
+		const { databaseManager } = await setupDatabaseManager({
+			failConnect: 'postgres',
+			connectError: 'string-failure'
+		})
+
+		await expect(databaseManager.initialize()).rejects.toThrow(
+			/Failed to initialize providers: Unknown initialization error/
 		)
 	})
 

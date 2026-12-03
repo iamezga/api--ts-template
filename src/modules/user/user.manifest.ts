@@ -56,7 +56,7 @@ export const userManifest = defineModule({
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.user.sendWelcomeEmail,
 			handler: UserSendWelcomeEmailUseCase,
-			rules: null,
+			rules: { data: {} },
 			moduleKey: 'user',
 			tenantScoped: true
 		}),

@@ -86,6 +86,30 @@ describe('UserCreateUseCase', () => {
 		expect(result.metadata?.message).toBe('User created successfully.')
 	})
 
+	it('should default to pending status and empty config when not provided', async () => {
+		const container = makeContainer()
+		const useCase = new UserCreateUseCase(container)
+
+		userRepo.findByEmail.mockResolvedValue(null)
+		userRepo.create.mockResolvedValue(mockUser)
+
+		const job = makeJob({
+			email: 'pending@example.com',
+			password: 'SecurePass123',
+			name: 'Pending User'
+		})
+
+		await useCase.run(job)
+
+		expect(userRepo.create).toHaveBeenCalledWith(
+			expect.objectContaining({
+				email: 'pending@example.com',
+				status: 'pending',
+				config: {}
+			})
+		)
+	})
+
 	it('should throw BadRequestError (400) if email already in use', async () => {
 		const container = makeContainer()
 		const useCase = new UserCreateUseCase(container)

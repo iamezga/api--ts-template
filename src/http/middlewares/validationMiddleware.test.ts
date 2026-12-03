@@ -49,7 +49,7 @@ describe('validationMiddleware', () => {
 		({
 			id: 'test.test',
 			handler: class {},
-			rules: name === 'missingRule' ? null : (rulesMock[name] ?? null)
+			rules: rulesMock[name] ?? { data: {} }
 		}) as unknown as UseCaseDescriptor
 
 	beforeEach(() => {
@@ -85,19 +85,22 @@ describe('validationMiddleware', () => {
 		)
 	})
 
-	it('should error if rules for useCaseRuleName are missing', async () => {
+	it('should validate data against an empty schema when rules have no fields', async () => {
 		;(mockRes.locals as ResponseLocalsWithJob).job =
 			mockJob as unknown as JobInterface
+		validateMock.mockResolvedValue([])
 		const middleware = validationMiddleware(getDescriptor('missingRule'))
 		await middleware(
 			mockReq as Request,
 			mockRes as Response,
 			mockNext as NextFunction
 		)
-		expect(mockNext).toHaveBeenCalledWith(expect.any(Error))
-		expect(mockNext.mock.calls[0][0].message).toContain(
-			'ValidationMiddleware: Validation rules for use case "test.test" not found.'
+		expect(validateMock).toHaveBeenCalledWith(
+			{ foo: 'bar' },
+			{},
+			expect.anything()
 		)
+		expect(mockNext).toHaveBeenCalledWith()
 	})
 
 	it('should throw UnauthorizedError if user validation fails', async () => {

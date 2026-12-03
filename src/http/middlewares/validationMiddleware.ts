@@ -30,12 +30,6 @@ export const validationMiddleware = (descriptor: UseCaseDescriptor) => {
 			}
 
 			const useCaseRules = descriptor.rules
-			if (!useCaseRules) {
-				throw new AppError(
-					`ValidationMiddleware: Validation rules for use case "${descriptor.id}" not found.`,
-					HttpStatusCode.INTERNAL_SERVER_ERROR
-				)
-			}
 
 			if (useCaseRules.user) {
 				const userErrors = await validator.validate(

@@ -464,10 +464,9 @@ const toOpenApiPath = (path: string): string =>
 	path.replace(/:([A-Za-z_]\w*)/g, '{$1}')
 
 const pickDataFields = (
-	dataSchema: ValidationSchema | undefined,
+	dataSchema: ValidationSchema,
 	excluded: string[]
 ): ValidationSchema => {
-	if (!dataSchema) return {}
 	return Object.fromEntries(
 		Object.entries(dataSchema).filter(
 			([field]) => !field.startsWith('$$') && !excluded.includes(field)
@@ -475,13 +474,15 @@ const pickDataFields = (
 	)
 }
 
-const buildOperation = (operation: ApiOperation): Record<string, unknown> => {
+export const buildOperation = (
+	operation: ApiOperation
+): Record<string, unknown> => {
 	const pathParams = extractPathParams(operation.path)
 	const descriptor = applicationRegistry.getUseCase(operation.useCaseId)
-	const dataSchema = descriptor.rules?.data
+	const dataSchema = descriptor.rules.data
 
 	const parameters: Record<string, unknown>[] = pathParams.map(name => {
-		const rule = dataSchema?.[name]
+		const rule = dataSchema[name]
 		return {
 			name,
 			in: 'path',

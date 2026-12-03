@@ -40,7 +40,7 @@ describe('permissionMiddleware', () => {
 	): UseCaseDescriptor =>
 		({
 			id: 'test.test',
-			rules: null,
+			rules: { data: {} },
 			permission,
 			handler: Object.assign(
 				class {},

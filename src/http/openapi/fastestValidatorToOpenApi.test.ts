@@ -92,6 +92,143 @@ describe('ruleToJsonSchema', () => {
 	it('returns an empty schema for unknown custom types', () => {
 		expect(ruleToJsonSchema({ type: 'compare' })).toEqual({})
 	})
+
+	it('accepts a RegExp pattern', () => {
+		const schema = ruleToJsonSchema({
+			type: 'string',
+			pattern: /\d+/
+		})
+		expect(schema.pattern).toBe('\\d+')
+	})
+
+	it('accepts a string pattern', () => {
+		const schema = ruleToJsonSchema({
+			type: 'string',
+			pattern: '^[a-z]+$'
+		})
+		expect(schema.pattern).toBe('^[a-z]+$')
+	})
+
+	it('maps the length constraint to minLength and maxLength', () => {
+		const schema = ruleToJsonSchema({ type: 'string', length: 5 })
+		expect(schema).toMatchObject({ minLength: 5, maxLength: 5 })
+	})
+
+	it('maps array min and max to minItems and maxItems', () => {
+		const schema = ruleToJsonSchema({
+			type: 'array',
+			min: 1,
+			max: 10,
+			items: { type: 'string' }
+		})
+		expect(schema).toMatchObject({ minItems: 1, maxItems: 10 })
+	})
+
+	it('maps string shorthand rules', () => {
+		expect(ruleToJsonSchema('email')).toEqual({
+			type: 'string',
+			format: 'email'
+		})
+		expect(ruleToJsonSchema('string')).toEqual({ type: 'string' })
+	})
+
+	it('maps the password alias shorthand', () => {
+		const schema = ruleToJsonSchema('password')
+		expect(schema).toMatchObject({ type: 'string', writeOnly: true })
+	})
+
+	it('falls back to object for unknown string shorthand types', () => {
+		expect(ruleToJsonSchema('compare')).toEqual({ type: 'object' })
+	})
+
+	it('returns an empty schema for non-object non-string rules', () => {
+		expect(ruleToJsonSchema(42 as never)).toEqual({})
+		expect(ruleToJsonSchema(null as never)).toEqual({})
+	})
+
+	it('defaults the type to any when rule.type is not a string', () => {
+		const schema = ruleToJsonSchema({ type: 42 } as never)
+		expect(schema).toEqual({ type: 'object' })
+	})
+
+	it('maps custom validators to a permissive object schema', () => {
+		expect(ruleToJsonSchema({ type: 'custom' })).toEqual({ type: 'object' })
+	})
+
+	it('maps tuple items to prefixItems', () => {
+		const schema = ruleToJsonSchema({
+			type: 'array',
+			items: [{ type: 'string' }, { type: 'number' }]
+		})
+		expect(schema.prefixItems).toEqual([{ type: 'string' }, { type: 'number' }])
+	})
+
+	it('maps nested object properties', () => {
+		const schema = ruleToJsonSchema({
+			type: 'object',
+			properties: {
+				name: { type: 'string' },
+				age: { type: 'number', optional: true }
+			}
+		})
+		expect(schema.properties).toMatchObject({
+			name: { type: 'string' },
+			age: { type: 'number' }
+		})
+		expect(schema.required).toEqual(['name'])
+	})
+
+	it('maps nested object props', () => {
+		const schema = ruleToJsonSchema({
+			type: 'object',
+			props: {
+				name: { type: 'string' }
+			}
+		})
+		expect(schema.properties).toMatchObject({
+			name: { type: 'string' }
+		})
+	})
+
+	it('infers the schema type from the first enum value', () => {
+		expect(ruleToJsonSchema({ type: 'enum', values: [1, 2, 3] })).toMatchObject(
+			{ type: 'integer', enum: [1, 2, 3] }
+		)
+		expect(
+			ruleToJsonSchema({ type: 'enum', values: [1.5, 2.5] })
+		).toMatchObject({ type: 'number' })
+		expect(
+			ruleToJsonSchema({ type: 'enum', values: [true, false] })
+		).toMatchObject({ type: 'boolean' })
+	})
+
+	it('filters non-primitive enum values', () => {
+		const schema = ruleToJsonSchema({
+			type: 'enum',
+			values: ['a', { nested: true }, 1] as never
+		})
+		expect(schema.enum).toEqual(['a', 1])
+	})
+
+	it('keeps the default string type when all enum values are objects', () => {
+		const schema = ruleToJsonSchema({
+			type: 'enum',
+			values: [{ a: 1 }, { b: 2 }] as never
+		})
+		expect(schema.enum).toEqual([])
+		expect(schema.type).toBe('string')
+	})
+
+	it('applies default values for primitives only', () => {
+		expect(ruleToJsonSchema({ type: 'string', default: 'x' }).default).toBe('x')
+		expect(ruleToJsonSchema({ type: 'number', default: 42 }).default).toBe(42)
+		expect(
+			ruleToJsonSchema({ type: 'string', default: { a: 1 } } as never)
+		).not.toHaveProperty('default')
+		expect(
+			ruleToJsonSchema({ type: 'string', default: null }).default
+		).toBeUndefined()
+	})
 })
 
 describe('validationSchemaToJsonSchema', () => {
@@ -121,6 +258,30 @@ describe('validationSchemaToJsonSchema', () => {
 			page: { type: 'number', optional: true }
 		})
 		expect(schema.properties).not.toHaveProperty('$$strict')
+	})
+
+	it('treats $$strict remove as allowing additional properties', () => {
+		const { schema } = validationSchemaToJsonSchema({
+			$$strict: 'remove',
+			page: { type: 'number', optional: true }
+		})
+		expect(schema.additionalProperties).toBe(true)
+	})
+
+	it('marks string and array shorthand rules as required', () => {
+		const { required } = validationSchemaToJsonSchema({
+			email: 'email',
+			tags: ['string']
+		})
+		expect(required).toEqual(['email', 'tags'])
+	})
+
+	it('marks optional shorthand-free object rules correctly', () => {
+		const { required } = validationSchemaToJsonSchema({
+			opt: { type: 'string', optional: true },
+			req: { type: 'string' }
+		})
+		expect(required).toEqual(['req'])
 	})
 })
 

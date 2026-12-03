@@ -26,7 +26,7 @@ vi.mock('@/modules/applicationManifest', () => {
 		applicationRegistry: {
 			getUseCase: vi.fn((id: string) => {
 				if (id === 'test.test') {
-					return { id: 'test.test', handler: FakeUseCase, rules: null }
+					return { id: 'test.test', handler: FakeUseCase, rules: { data: {} } }
 				}
 				throw new Error(`Use case "${id}" is not registered`)
 			})

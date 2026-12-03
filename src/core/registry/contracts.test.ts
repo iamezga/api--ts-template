@@ -22,7 +22,7 @@ describe('module registry contracts', () => {
 		const descriptor = defineUseCaseDescriptor({
 			id: 'test.create',
 			handler: TestUseCase,
-			rules: null
+			rules: { data: {} }
 		})
 		const repository = defineRepositoryBinding({
 			key: 'test',
@@ -54,12 +54,12 @@ describe('module registry contracts', () => {
 					{
 						id: 'test.create',
 						handler: TestUseCase,
-						rules: null
+						rules: { data: {} }
 					},
 					{
 						id: 'test.create',
 						handler: TestUseCase,
-						rules: null
+						rules: { data: {} }
 					}
 				],
 				repositories: []
@@ -74,12 +74,16 @@ describe('module registry contracts', () => {
 	it('rejects duplicate use-case IDs across modules', () => {
 		const first = defineModule({
 			key: 'first',
-			useCases: [{ id: 'test.create', handler: TestUseCase, rules: null }],
+			useCases: [
+				{ id: 'test.create', handler: TestUseCase, rules: { data: {} } }
+			],
 			repositories: []
 		})
 		const second = defineModule({
 			key: 'second',
-			useCases: [{ id: 'test.create', handler: TestUseCase, rules: null }],
+			useCases: [
+				{ id: 'test.create', handler: TestUseCase, rules: { data: {} } }
+			],
 			repositories: []
 		})
 
@@ -169,7 +173,7 @@ describe('module registry contracts', () => {
 					{
 						id: 'test.create',
 						handler: TestUseCase,
-						rules: null,
+						rules: { data: {} },
 						permission: 'test.create'
 					}
 				],
@@ -185,14 +189,14 @@ describe('module registry contracts', () => {
 			// @ts-expect-error Stable use-case IDs must contain a dot
 			id: 'test',
 			handler: TestUseCase,
-			rules: null
+			rules: { data: {} }
 		})
 
 		defineUseCaseDescriptor({
 			// @ts-expect-error Stable use-case IDs must be lowercase
 			id: 'Test.Create',
 			handler: TestUseCase,
-			rules: null
+			rules: { data: {} }
 		})
 	})
 
@@ -204,7 +208,7 @@ describe('module registry contracts', () => {
 					{
 						id: 'INVALID',
 						handler: TestUseCase,
-						rules: null
+						rules: { data: {} }
 					} as unknown as UseCaseDescriptor
 				],
 				repositories: []
@@ -219,7 +223,7 @@ describe('module registry contracts', () => {
 				useCases: [
 					{
 						id: 'test.create',
-						rules: null
+						rules: { data: {} }
 					} as unknown as UseCaseDescriptor
 				],
 				repositories: []
@@ -245,7 +249,7 @@ describe('module registry contracts', () => {
 					{
 						id: 'test.create',
 						handler: MismatchedPermissionUseCase,
-						rules: null,
+						rules: { data: {} },
 						permission: 'test.create'
 					}
 				],
@@ -273,7 +277,7 @@ describe('module registry contracts', () => {
 				{
 					id: 'test.create',
 					handler: MatchingPermissionUseCase,
-					rules: null,
+					rules: { data: {} },
 					permission: 'test.create'
 				}
 			],
@@ -298,7 +302,7 @@ describe('module registry contracts', () => {
 					{
 						id: 'test.create',
 						handler: PermissionedHandler,
-						rules: null
+						rules: { data: {} }
 					}
 				],
 				repositories: []

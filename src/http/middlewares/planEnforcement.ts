@@ -29,14 +29,9 @@ export const planEnforcement = (requiredPlanKey: string): RequestHandler => {
 				throw new ForbiddenError('Organization not found')
 			}
 
-			const billingRepository =
-				container.repositoryManager.get('billing')
+			const billingRepository = container.repositoryManager.get('billing')
 			const requiredPlan =
 				await billingRepository.findPlanByKey(requiredPlanKey)
-			const currentPlan =
-				organization.planType
-					? await billingRepository.findPlanByKey(organization.planType)
-					: await billingRepository.findPlanByKey('free')
 
 			if (!requiredPlan) {
 				throw new AppError(
@@ -44,6 +39,10 @@ export const planEnforcement = (requiredPlanKey: string): RequestHandler => {
 					HttpStatusCode.INTERNAL_SERVER_ERROR
 				)
 			}
+
+			const currentPlan = await billingRepository.findPlanByKey(
+				organization.planType ? organization.planType : 'free'
+			)
 			if (!currentPlan || currentPlan.rank < requiredPlan.rank) {
 				throw new ForbiddenError(
 					`Plan "${requiredPlanKey}" is required for this operation`
