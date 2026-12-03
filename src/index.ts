@@ -6,7 +6,12 @@ import { app } from './http/app'
 import { infrastructureManager } from './infrastructure'
 import { applicationRegistry } from './modules/applicationManifest'
 
+let isShuttingDown = false
 const shutdown = async (signal: string) => {
+	// SIGINT and SIGTERM can both arrive (e.g. tsx forwards SIGTERM after SIGINT);
+	// run the teardown only once.
+	if (isShuttingDown) return
+	isShuttingDown = true
 	logger.info(`${signal} signal received. Shutting down gracefully.`)
 	await infrastructureManager.shutdown()
 	process.exit(1)

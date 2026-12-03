@@ -163,8 +163,13 @@ async function main() {
 		workers.push(worker)
 	}
 
+	let isShuttingDown = false
 	/** Closes all workers and infrastructure, then exits the process. */
 	const shutdown = async (signal: string) => {
+		// SIGINT and SIGTERM can both arrive (e.g. tsx forwards SIGTERM after
+		// SIGINT); run the teardown only once.
+		if (isShuttingDown) return
+		isShuttingDown = true
 		logger.info(`${signal} signal received. Shutting down gracefully.`)
 		await Promise.all(workers.map(w => w.close())) // Close all worker connections
 		await infrastructureManager.shutdown() // Disconnect infrastructure
