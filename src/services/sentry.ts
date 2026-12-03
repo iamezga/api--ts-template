@@ -8,7 +8,7 @@ if (config.get('sentry.dsn')) {
 		environment: config.get('env') || 'production',
 		integrations: [nodeProfilingIntegration()],
 		tracesSampleRate: config.get('sentry.tracesSampleRate'),
-		profilesSampleRate: config.get('sentry.profilesSampleRate'),
+		profileSessionSampleRate: config.get('sentry.profilesSampleRate'),
 		profileLifecycle: 'trace'
 	})
 }
