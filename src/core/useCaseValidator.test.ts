@@ -61,6 +61,23 @@ describe('useCaseValidator', () => {
 		)
 	})
 
+	it('formats non-Error throws via String(error)', () => {
+		class BrokenUseCase {
+			constructor(_container: unknown) {
+				throw 'plain string failure'
+			}
+		}
+		state.modules.push({
+			key: 'test',
+			useCases: [{ id: 'test.create', handler: BrokenUseCase }],
+			repositories: []
+		})
+
+		expect(() => validateUseCases()).toThrow(
+			/Use case "test\.create" could not be instantiated: plain string failure/
+		)
+	})
+
 	it('reports multiple instantiation failures', () => {
 		class BrokenOne {
 			constructor(_container: unknown) {

@@ -1,8 +1,11 @@
 import { Db } from 'mongodb'
-import { Logger } from 'pino'
-import { Mocked, vi } from 'vitest'
-import { RepositoryManager } from '../../../core/repositoryManager'
+import { vi } from 'vitest'
 import { DependencyContainer } from '../../../types/core/dependencyContainer'
+import {
+	createContainerMock,
+	createLoggerMock,
+	createRepositoryManagerMock
+} from '../../../test-utils/mocks'
 import { Audit, AuditInput } from '../entities/Audit'
 import { AuditFilters } from '../entities/AuditFilters'
 import { MongoAuditRepository } from './MongoAuditRepository'
@@ -20,8 +23,7 @@ describe('MongoAuditRepository', () => {
 	let findOneMock: ReturnType<typeof vi.fn>
 	let findMock: ReturnType<typeof vi.fn>
 	let countDocumentsMock: ReturnType<typeof vi.fn>
-	let repositoryManagerMock: Mocked<RepositoryManager>
-	let loggerMock: Mocked<Logger>
+	let loggerMock: ReturnType<typeof createLoggerMock>
 	let containerMock: DependencyContainer
 
 	beforeEach(() => {
@@ -41,24 +43,12 @@ describe('MongoAuditRepository', () => {
 			collection: vi.fn().mockReturnValue(collectionMock)
 		} as unknown as Db
 
-		repositoryManagerMock = {
-			getUserRepository: vi.fn(),
-			getSessionRepository: vi.fn(),
-			getPermissionRepository: vi.fn(),
-			getRoleRepository: vi.fn()
-		} as unknown as Mocked<RepositoryManager>
+		loggerMock = createLoggerMock()
 
-		loggerMock = {
-			error: vi.fn(),
-			info: vi.fn(),
-			warn: vi.fn(),
-			debug: vi.fn()
-		} as unknown as Mocked<Logger>
-
-		containerMock = {
-			repositoryManager: repositoryManagerMock,
-			logger: loggerMock
-		} as unknown as DependencyContainer
+		containerMock = createContainerMock({
+			logger: loggerMock,
+			repositoryManager: createRepositoryManagerMock()
+		})
 
 		// Use constructor injection instead of setContext
 		repository = new MongoAuditRepository(dbMock, containerMock)
@@ -107,6 +97,42 @@ describe('MongoAuditRepository', () => {
 				data: { extra: 'data' }
 			}
 		})
+	})
+
+	it('should insert with tags and null payload when payload is omitted', async () => {
+		const auditInput: AuditInput = {
+			action: 'user.created',
+			jobId: 'job789',
+			timestamp: new Date(),
+			user: {
+				userId: 'u3',
+				userEmail: 'u3@example.com',
+				actorType: 'user'
+			},
+			resource: {
+				resourceType: 'User',
+				resourceId: '789'
+			},
+			classification: {
+				category: 'compliance',
+				severity: 'info',
+				result: { status: 'success' },
+				tags: ['pii', 'export']
+			}
+		}
+
+		await repository.insert(auditInput)
+
+		expect(collectionMock.insertOne).toHaveBeenCalledWith(
+			expect.objectContaining({
+				payload: {
+					__auditMeta: expect.objectContaining({
+						tags: ['pii', 'export']
+					}),
+					data: null
+				}
+			})
+		)
 	})
 
 	it('should log error if insertOne fails', async () => {
@@ -308,6 +334,40 @@ describe('MongoAuditRepository', () => {
 
 			expect(collectionMock.find).toHaveBeenCalledWith({
 				'user.organizationId': 'org-123'
+			})
+		})
+
+		it('should filter by classification and actor fields', async () => {
+			const filters: AuditFilters = {
+				category: 'security',
+				severity: 'critical',
+				resultStatus: 'failed',
+				sessionId: 'session-1',
+				membershipId: 'membership-1',
+				roleId: 'role-1',
+				actorType: 'admin'
+			}
+			const pagination = {
+				page: 1,
+				limit: 10,
+				skip: 0,
+				sortBy: 'timestamp',
+				sortOrder: 'desc' as const
+			}
+
+			countDocumentsMock.mockResolvedValue(0)
+			mockFindChain.toArray.mockResolvedValue([])
+
+			await repository.find(filters, pagination)
+
+			expect(collectionMock.find).toHaveBeenCalledWith({
+				'payload.__auditMeta.category': 'security',
+				'payload.__auditMeta.severity': 'critical',
+				'payload.__auditMeta.resultStatus': 'failed',
+				'user.sessionId': 'session-1',
+				'user.membershipId': 'membership-1',
+				'user.roleId': 'role-1',
+				'user.actorType': 'admin'
 			})
 		})
 

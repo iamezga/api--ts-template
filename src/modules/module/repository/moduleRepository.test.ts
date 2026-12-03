@@ -1,16 +1,18 @@
-import { Logger } from 'pino'
-import { Mock, Mocked, vi } from 'vitest'
+import { Mock, vi } from 'vitest'
 import { BadRequestError, NotFoundError } from '../../../errors'
 import { Prisma } from '../../../generated/prisma/client'
 import { DatabaseClientsMap } from '../../../infrastructure/databaseManager'
-import { DependencyContainer } from '../../../types/core/dependencyContainer'
+import {
+	createContainerMock,
+	createLoggerMock
+} from '../../../test-utils/mocks'
 import { NormalizedPaginationInput } from '../../../types/pagination'
 import { ModuleRepository } from '../repository/ModuleRepository'
 
 describe('ModuleRepository', () => {
 	let repository: ModuleRepository
 	let dbMock: Partial<DatabaseClientsMap['postgres']>
-	let loggerMock: Mocked<Logger>
+	let loggerMock: ReturnType<typeof createLoggerMock>
 
 	const mockModule = {
 		id: 'mod1',
@@ -40,15 +42,8 @@ describe('ModuleRepository', () => {
 				update: vi.fn()
 			} as unknown as DatabaseClientsMap['postgres']['module']
 		}
-		loggerMock = {
-			info: vi.fn(),
-			error: vi.fn(),
-			warn: vi.fn(),
-			debug: vi.fn()
-		} as unknown as Mocked<Logger>
-		const containerMock = {
-			logger: loggerMock
-		} as unknown as DependencyContainer
+		loggerMock = createLoggerMock()
+		const containerMock = createContainerMock({ logger: loggerMock })
 		repository = new ModuleRepository(
 			dbMock as unknown as DatabaseClientsMap['postgres'],
 			containerMock

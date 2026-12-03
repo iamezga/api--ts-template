@@ -1,4 +1,8 @@
 import { vi } from 'vitest'
+import {
+	createContainerMock,
+	createLoggerMock
+} from '../../../test-utils/mocks'
 import { AuditInput } from '../entities/Audit'
 import { AuditFilters } from '../entities/AuditFilters'
 import { PostgresAuditRepository } from './PostgresAuditRepository'
@@ -13,7 +17,7 @@ describe('PostgresAuditRepository', () => {
 		}
 	}
 	let repo: PostgresAuditRepository
-	const mockLogger = { info: vi.fn(), debug: vi.fn(), error: vi.fn(), warn: vi.fn() }
+	const mockLogger = createLoggerMock()
 
 	beforeEach(() => {
 		mockPrisma = {
@@ -29,10 +33,7 @@ describe('PostgresAuditRepository', () => {
 			mockPrisma as unknown as ConstructorParameters<
 				typeof PostgresAuditRepository
 			>[0],
-			{
-				repositoryManager: {},
-				logger: mockLogger
-			} as unknown as ConstructorParameters<typeof PostgresAuditRepository>[1]
+			createContainerMock({ logger: mockLogger })
 		)
 		vi.clearAllMocks()
 	})
@@ -148,6 +149,116 @@ describe('PostgresAuditRepository', () => {
 
 			expect(result).toBeDefined()
 			expect(result?.ip).toBeUndefined()
+		})
+
+		it('should restore classification and payload from __auditMeta', async () => {
+			const mockRecord = {
+				id: 'audit-meta',
+				action: 'user.update',
+				jobId: 'job-9',
+				timestamp: new Date(),
+				user: { userId: 'u9' },
+				resource: { resourceType: 'user', resourceId: 'r9' },
+				payload: {
+					__auditMeta: {
+						category: 'security',
+						severity: 'warning',
+						resultStatus: 'failed',
+						resultErrorCode: 'ERR_1',
+						resultMessage: 'boom',
+						tags: ['a', 1, 'b']
+					},
+					data: { detail: 'x' }
+				},
+				ip: '10.0.0.1'
+			}
+			mockPrisma.audit.findUnique.mockResolvedValue(mockRecord)
+
+			const result = await repo.findById('audit-meta')
+
+			expect(result?.classification).toEqual({
+				category: 'security',
+				severity: 'warning',
+				result: {
+					status: 'failed',
+					errorCode: 'ERR_1',
+					message: 'boom'
+				},
+				tags: ['a', 'b']
+			})
+			expect(result?.payload).toEqual({ detail: 'x' })
+		})
+
+		it('should fall back to default classification for malformed __auditMeta', async () => {
+			const mockRecord = {
+				id: 'audit-bad-meta',
+				action: 'user.update',
+				jobId: 'job-10',
+				timestamp: new Date(),
+				user: {},
+				resource: {},
+				payload: {
+					__auditMeta: {
+						category: 123,
+						severity: null,
+						resultStatus: {},
+						resultErrorCode: 42,
+						resultMessage: false,
+						tags: 'not-an-array'
+					},
+					data: null
+				},
+				ip: null
+			}
+			mockPrisma.audit.findUnique.mockResolvedValue(mockRecord)
+
+			const result = await repo.findById('audit-bad-meta')
+
+			expect(result?.classification).toEqual({
+				category: 'operational',
+				severity: 'info',
+				result: { status: 'success' },
+				tags: []
+			})
+			expect(result?.payload).toBeNull()
+		})
+
+		it('should use default classification when payload has no __auditMeta', async () => {
+			const mockRecord = {
+				id: 'audit-plain',
+				action: 'user.update',
+				jobId: 'job-11',
+				timestamp: new Date(),
+				user: {},
+				resource: {},
+				payload: { unrelated: true },
+				ip: null
+			}
+			mockPrisma.audit.findUnique.mockResolvedValue(mockRecord)
+
+			const result = await repo.findById('audit-plain')
+
+			expect(result?.classification.category).toBe('operational')
+			expect(result?.payload).toEqual({ unrelated: true })
+		})
+
+		it('should use default classification when payload is not a record', async () => {
+			const mockRecord = {
+				id: 'audit-scalar',
+				action: 'user.update',
+				jobId: 'job-12',
+				timestamp: new Date(),
+				user: {},
+				resource: {},
+				payload: 'raw-string-payload',
+				ip: null
+			}
+			mockPrisma.audit.findUnique.mockResolvedValue(mockRecord)
+
+			const result = await repo.findById('audit-scalar')
+
+			expect(result?.classification.category).toBe('operational')
+			expect(result?.payload).toBe('raw-string-payload')
 		})
 
 		it('should handle errors and return null', async () => {
@@ -353,6 +464,55 @@ describe('PostgresAuditRepository', () => {
 				expect.objectContaining({
 					where: {
 						timestamp: { lte: endDate }
+					}
+				})
+			)
+		})
+
+		it('should filter by category, severity, resultStatus and actorType', async () => {
+			const filters: AuditFilters = {
+				category: 'security',
+				severity: 'critical',
+				resultStatus: 'denied',
+				actorType: 'admin'
+			}
+			const pagination = {
+				page: 1,
+				limit: 10,
+				skip: 0,
+				sortBy: 'timestamp',
+				sortOrder: 'desc' as const
+			}
+
+			mockPrisma.audit.count.mockResolvedValue(0)
+			mockPrisma.audit.findMany.mockResolvedValue([])
+
+			await repo.find(filters, pagination)
+
+			expect(mockPrisma.audit.findMany).toHaveBeenCalledWith(
+				expect.objectContaining({
+					where: {
+						AND: [
+							{
+								payload: {
+									path: ['__auditMeta', 'category'],
+									equals: 'security'
+								}
+							},
+							{
+								payload: {
+									path: ['__auditMeta', 'severity'],
+									equals: 'critical'
+								}
+							},
+							{
+								payload: {
+									path: ['__auditMeta', 'resultStatus'],
+									equals: 'denied'
+								}
+							},
+							{ user: { path: ['actorType'], equals: 'admin' } }
+						]
 					}
 				})
 			)

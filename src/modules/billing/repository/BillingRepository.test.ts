@@ -1,13 +1,15 @@
 import { DatabaseClientsMap } from '@/infrastructure/databaseManager'
-import { DependencyContainer } from '@/types/core/dependencyContainer'
-import { Logger } from 'pino'
-import { Mock, Mocked, vi } from 'vitest'
+import { Mock, vi } from 'vitest'
+import {
+	createContainerMock,
+	createLoggerMock
+} from '@/test-utils/mocks'
 import { BillingRepository } from './BillingRepository'
 
 describe('BillingRepository', () => {
 	let repository: BillingRepository
 	let dbMock: Partial<DatabaseClientsMap['postgres']>
-	let loggerMock: Mocked<Logger>
+	let loggerMock: ReturnType<typeof createLoggerMock>
 
 	const planRecord = {
 		id: 'plan-1',
@@ -34,15 +36,8 @@ describe('BillingRepository', () => {
 				create: vi.fn()
 			} as unknown as DatabaseClientsMap['postgres']['billingEvent']
 		}
-		loggerMock = {
-			info: vi.fn(),
-			error: vi.fn(),
-			warn: vi.fn(),
-			debug: vi.fn()
-		} as unknown as Mocked<Logger>
-		const containerMock = {
-			logger: loggerMock
-		} as unknown as DependencyContainer
+		loggerMock = createLoggerMock()
+		const containerMock = createContainerMock({ logger: loggerMock })
 		repository = new BillingRepository(
 			dbMock as unknown as DatabaseClientsMap['postgres'],
 			containerMock

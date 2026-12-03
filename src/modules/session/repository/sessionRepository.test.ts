@@ -1,7 +1,9 @@
-import { Logger } from 'pino'
 import { RedisClientType } from 'redis'
 import { Mocked, vi } from 'vitest'
-import { DependencyContainer } from '../../../types/core/dependencyContainer'
+import {
+	createContainerMock,
+	createLoggerMock
+} from '../../../test-utils/mocks'
 import {
 	SessionContext,
 	SessionMetadata,
@@ -25,7 +27,7 @@ describe('SessionRepository', () => {
 		exec: ReturnType<typeof vi.fn>
 	}
 	let multiMock: RedisMultiMock
-	let loggerMock: Mocked<Logger>
+	let loggerMock: ReturnType<typeof createLoggerMock>
 
 	const baseSessionMetadata: SessionMetadataInput = {
 		userId: 'u1',
@@ -70,16 +72,9 @@ describe('SessionRepository', () => {
 			multi: vi.fn().mockReturnValue(multiMock)
 		} as unknown as Mocked<RedisClientType>
 
-		loggerMock = {
-			info: vi.fn(),
-			error: vi.fn(),
-			warn: vi.fn(),
-			debug: vi.fn()
-		} as unknown as Mocked<Logger>
+		loggerMock = createLoggerMock()
 
-		const containerMock = {
-			logger: loggerMock
-		} as unknown as DependencyContainer
+		const containerMock = createContainerMock({ logger: loggerMock })
 
 		repository = new SessionRepository(
 			dbMock as unknown as RedisClientType,

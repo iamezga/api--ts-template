@@ -1,10 +1,13 @@
-import { Logger } from 'pino'
-import { Mock, Mocked, vi } from 'vitest'
-import { RepositoryManager } from '../../../core/repositoryManager'
+import { Mock, vi } from 'vitest'
 import { Permission as PrismaPermissionModel } from '../../../generated/prisma/client'
 import { Prisma } from '../../../generated/prisma/client'
 import { BadRequestError, NotFoundError } from '../../../errors'
 import { DatabaseClientsMap } from '../../../infrastructure/databaseManager'
+import {
+	createContainerMock,
+	createLoggerMock,
+	createRepositoryManagerMock
+} from '../../../test-utils/mocks'
 import { DependencyContainer } from '../../../types/core/dependencyContainer'
 import {
 	Permission,
@@ -16,8 +19,7 @@ import { PermissionRepository } from '../repository/PermissionRepository'
 describe('PermissionRepository', () => {
 	let repository: PermissionRepository
 	let dbMock: Partial<DatabaseClientsMap['postgres']>
-	let repositoryManagerMock: Mocked<RepositoryManager>
-	let loggerMock: Mocked<Logger>
+	let loggerMock: ReturnType<typeof createLoggerMock>
 	let containerMock: DependencyContainer
 
 	beforeEach(() => {
@@ -31,24 +33,12 @@ describe('PermissionRepository', () => {
 			} as unknown as DatabaseClientsMap['postgres']['permission']
 		}
 
-		repositoryManagerMock = {
-			getUserRepository: vi.fn(),
-			getSessionRepository: vi.fn(),
-			getPermissionRepository: vi.fn(),
-			getRoleRepository: vi.fn()
-		} as unknown as Mocked<RepositoryManager>
+		loggerMock = createLoggerMock()
 
-		loggerMock = {
-			info: vi.fn(),
-			error: vi.fn(),
-			warn: vi.fn(),
-			debug: vi.fn()
-		} as unknown as Mocked<Logger>
-
-		containerMock = {
-			repositoryManager: repositoryManagerMock,
-			logger: loggerMock
-		} as unknown as DependencyContainer
+		containerMock = createContainerMock({
+			logger: loggerMock,
+			repositoryManager: createRepositoryManagerMock()
+		})
 
 		// Use constructor injection instead of setContext
 		repository = new PermissionRepository(
@@ -245,10 +235,45 @@ describe('PermissionRepository', () => {
 		await expect(
 			repository.create({ key: 'x', label: 'X' })
 		).rejects.toBeInstanceOf(BadRequestError)
+		;(dbMock.permission!.create as Mock).mockRejectedValueOnce(error('P2003'))
+		await expect(
+			repository.create({ key: 'x', label: 'X' })
+		).rejects.toThrow('Permission module does not exist')
+		;(dbMock.permission!.update as Mock).mockRejectedValueOnce(error('P2002'))
+		await expect(
+			repository.update('p1', { key: 'taken' })
+		).rejects.toBeInstanceOf(BadRequestError)
 		;(dbMock.permission!.update as Mock).mockRejectedValueOnce(error('P2003'))
 		await expect(
 			repository.update('p1', { moduleId: 'missing' })
 		).rejects.toBeInstanceOf(BadRequestError)
+	})
+
+	it('rethrows Prisma errors with unhandled codes', async () => {
+		const createError = new Prisma.PrismaClientKnownRequestError('other', {
+			code: 'P2025',
+			clientVersion: 'test'
+		})
+		;(dbMock.permission!.create as Mock).mockRejectedValueOnce(createError)
+		await expect(repository.create({ key: 'x', label: 'X' })).rejects.toBe(
+			createError
+		)
+
+		const deleteError = new Prisma.PrismaClientKnownRequestError('other', {
+			code: 'P2002',
+			clientVersion: 'test'
+		})
+		;(dbMock.permission!.update as Mock).mockRejectedValueOnce(deleteError)
+		await expect(repository.delete('p1')).rejects.toBe(deleteError)
+
+		const updateError = new Prisma.PrismaClientKnownRequestError('other', {
+			code: 'P2010',
+			clientVersion: 'test'
+		})
+		;(dbMock.permission!.update as Mock).mockRejectedValueOnce(updateError)
+		await expect(
+			repository.update('p1', { label: 'X' })
+		).rejects.toBe(updateError)
 	})
 
 	it('reports a missing or already deleted permission on update and delete', async () => {
@@ -269,6 +294,12 @@ describe('PermissionRepository', () => {
 		await expect(repository.create({ key: 'x', label: 'X' })).rejects.toBe(
 			error
 		)
+		;(dbMock.permission!.update as Mock).mockRejectedValueOnce(error)
+		await expect(
+			repository.update('p1', { label: 'X' })
+		).rejects.toBe(error)
+		;(dbMock.permission!.update as Mock).mockRejectedValueOnce(error)
+		await expect(repository.delete('p1')).rejects.toBe(error)
 	})
 
 	it('should find all active permissions', async () => {
@@ -322,6 +353,26 @@ describe('PermissionRepository', () => {
 			totalItems: 21,
 			totalPages: 3,
 			itemsPerPage: 10
+		})
+	})
+
+	it('paginates with only the default where clause when no filters are given', async () => {
+		;(dbMock.permission!.count as Mock).mockResolvedValue(0)
+		;(dbMock.permission!.findMany as Mock).mockResolvedValue([])
+
+		await repository.findMany(
+			{},
+			{ page: 1, limit: 10, skip: 0, sortBy: 'key', sortOrder: 'asc' }
+		)
+
+		expect(dbMock.permission!.count).toHaveBeenCalledWith({
+			where: { deletedAt: null }
+		})
+		expect(dbMock.permission!.findMany).toHaveBeenCalledWith({
+			where: { deletedAt: null },
+			skip: 0,
+			take: 10,
+			orderBy: { key: 'asc' }
 		})
 	})
 })

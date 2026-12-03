@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config'
+import { coverageConfigDefaults, defineConfig } from 'vitest/config'
 
 export default defineConfig({
 	resolve: {
@@ -11,7 +11,8 @@ export default defineConfig({
 		setupFiles: ['src/setupTests.vitest.ts'],
 		coverage: {
 			provider: 'v8',
-			reporter: ['text', 'lcov', 'html']
+			reporter: ['text', 'lcov', 'html'],
+			exclude: [...coverageConfigDefaults.exclude, 'src/generated/**']
 		}
 	}
 })

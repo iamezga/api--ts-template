@@ -2,6 +2,7 @@ import { vi } from 'vitest'
 import { NotFoundError } from '../../../errors'
 import { DependencyContainer } from '../../../types/core/dependencyContainer'
 import { NormalizedPaginationInput } from '../../../types/pagination'
+import { createContainerMock } from '../../../test-utils/mocks'
 import { utils } from '../../../utils'
 import { MembershipRepository } from './MembershipRepository'
 
@@ -52,10 +53,7 @@ describe('MembershipRepository', () => {
 				update: vi.fn()
 			}
 		}
-		containerMock = {
-			logger: { info: vi.fn(), debug: vi.fn(), warn: vi.fn(), error: vi.fn() },
-			utils
-		} as unknown as DependencyContainer
+		containerMock = createContainerMock({ extra: { utils } })
 		repository = new MembershipRepository(
 			dbMock as unknown as ConstructorParameters<
 				typeof MembershipRepository

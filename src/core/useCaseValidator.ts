@@ -1,5 +1,5 @@
-import { AppError, HttpStatusCode } from '@/errors'
 import { getContainer } from '@/core/dependencyContainer'
+import { AppError, HttpStatusCode } from '@/errors'
 import { applicationManifest } from '@/modules/applicationManifest'
 
 /**

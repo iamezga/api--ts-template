@@ -1,7 +1,10 @@
-import { Logger } from 'pino'
-import { Mocked, vi } from 'vitest'
-import { RepositoryManager } from '../../../core/repositoryManager'
+import { vi } from 'vitest'
 import { DependencyContainer } from '../../../types/core/dependencyContainer'
+import {
+	createContainerMock,
+	createLoggerMock,
+	createRepositoryManagerMock
+} from '../../../test-utils/mocks'
 import {
 	Organization,
 	OrganizationCreateInput,
@@ -16,12 +19,12 @@ describe('OrganizationRepository', () => {
 			findUnique: ReturnType<typeof vi.fn>
 			findFirst: ReturnType<typeof vi.fn>
 			findMany: ReturnType<typeof vi.fn>
+			count: ReturnType<typeof vi.fn>
 			create: ReturnType<typeof vi.fn>
 			update: ReturnType<typeof vi.fn>
 		}
 	}
-	let repositoryManagerMock: Mocked<RepositoryManager>
-	let loggerMock: Mocked<Logger>
+	let loggerMock: ReturnType<typeof createLoggerMock>
 	let containerMock: DependencyContainer
 
 	beforeEach(() => {
@@ -30,29 +33,18 @@ describe('OrganizationRepository', () => {
 				findUnique: vi.fn(),
 				findFirst: vi.fn(),
 				findMany: vi.fn(),
+				count: vi.fn(),
 				create: vi.fn(),
 				update: vi.fn()
 			}
 		}
 
-		repositoryManagerMock = {
-			getUserRepository: vi.fn(),
-			getSessionRepository: vi.fn(),
-			getPermissionRepository: vi.fn(),
-			getRoleRepository: vi.fn()
-		} as unknown as Mocked<RepositoryManager>
+		loggerMock = createLoggerMock()
 
-		loggerMock = {
-			info: vi.fn(),
-			error: vi.fn(),
-			warn: vi.fn(),
-			debug: vi.fn()
-		} as unknown as Mocked<Logger>
-
-		containerMock = {
-			repositoryManager: repositoryManagerMock,
-			logger: loggerMock
-		} as unknown as DependencyContainer
+		containerMock = createContainerMock({
+			logger: loggerMock,
+			repositoryManager: createRepositoryManagerMock()
+		})
 
 		// Use constructor injection instead of setContext
 		repository = new OrganizationRepository(
@@ -234,6 +226,50 @@ describe('OrganizationRepository', () => {
 			where: { deletedAt: null }
 		})
 		expect(result).toEqual(orgs)
+	})
+
+	it('should paginate organizations using the requested filters', async () => {
+		dbMock.organization.count.mockResolvedValue(15)
+		dbMock.organization.findMany.mockResolvedValue([])
+
+		const result = await repository.findMany(
+			{ organizationId: 'org-1', scope: 'TENANT', name: 'acme' },
+			{ page: 2, limit: 10, skip: 10, sortBy: 'name', sortOrder: 'asc' }
+		)
+
+		const where = {
+			deletedAt: null,
+			id: 'org-1',
+			scope: 'TENANT',
+			name: { contains: 'acme', mode: 'insensitive' }
+		}
+		expect(dbMock.organization.count).toHaveBeenCalledWith({ where })
+		expect(dbMock.organization.findMany).toHaveBeenCalledWith({
+			where,
+			skip: 10,
+			take: 10,
+			orderBy: { name: 'asc' }
+		})
+		expect(result.pagination).toMatchObject({
+			currentPage: 2,
+			totalItems: 15,
+			totalPages: 2,
+			itemsPerPage: 10
+		})
+	})
+
+	it('should paginate organizations with default filters when none are given', async () => {
+		dbMock.organization.count.mockResolvedValue(0)
+		dbMock.organization.findMany.mockResolvedValue([])
+
+		await repository.findMany(
+			{},
+			{ page: 1, limit: 10, skip: 0, sortBy: 'name', sortOrder: 'asc' }
+		)
+
+		expect(dbMock.organization.count).toHaveBeenCalledWith({
+			where: { deletedAt: null }
+		})
 	})
 
 	it('should find organization by slug', async () => {

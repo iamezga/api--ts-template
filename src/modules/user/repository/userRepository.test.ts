@@ -1,8 +1,10 @@
-import { Logger } from 'pino'
-import { Mock, Mocked, vi } from 'vitest'
-import { RepositoryManager } from '../../../core/repositoryManager'
+import { Mock, vi } from 'vitest'
 import { User as PrismaUserModel } from '../../../generated/prisma/client'
-import { DependencyContainer } from '../../../types/core/dependencyContainer'
+import {
+	createContainerMock,
+	createLoggerMock,
+	createRepositoryManagerMock
+} from '../../../test-utils/mocks'
 import { NormalizedPaginationInput } from '../../../types/pagination'
 import { UserAuthDetails } from '../../auth/entities/AuthDataTypes'
 import { UserCreateInput, UserStatus, UserUpdateInput } from '../entities/User'
@@ -86,8 +88,7 @@ describe('UserRepository', () => {
 			findMany: ReturnType<typeof vi.fn>
 		}
 	}
-	let repositoryManagerMock: Mocked<RepositoryManager>
-	let loggerMock: Mocked<Logger>
+	let loggerMock: ReturnType<typeof createLoggerMock>
 
 	beforeEach(() => {
 		dbMock = {
@@ -105,22 +106,11 @@ describe('UserRepository', () => {
 			}
 		}
 
-		repositoryManagerMock = {
-			getUserRepository: vi.fn(),
-			getSessionRepository: vi.fn(),
-			getPermissionRepository: vi.fn(),
-			getRoleRepository: vi.fn()
-		} as unknown as Mocked<RepositoryManager>
-		loggerMock = {
-			info: vi.fn(),
-			error: vi.fn(),
-			warn: vi.fn(),
-			debug: vi.fn()
-		} as unknown as Mocked<Logger>
-		const containerMock = {
-			repositoryManager: repositoryManagerMock,
-			logger: loggerMock
-		} as unknown as DependencyContainer
+		loggerMock = createLoggerMock()
+		const containerMock = createContainerMock({
+			logger: loggerMock,
+			repositoryManager: createRepositoryManagerMock()
+		})
 
 		// Use constructor injection instead of setContext
 		repository = new UserRepository(

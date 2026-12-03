@@ -7,7 +7,8 @@ import {
 	defineUseCaseDescriptor,
 	isStableUseCaseId,
 	RegistryValidationError,
-	validateModuleManifest
+	validateModuleManifest,
+	type UseCaseDescriptor
 } from '.'
 
 class TestUseCase extends UseCase {
@@ -193,5 +194,209 @@ describe('module registry contracts', () => {
 			handler: TestUseCase,
 			rules: null
 		})
+	})
+
+	it('rejects use-case IDs that are not stable at runtime', () => {
+		expect(() =>
+			validateModuleManifest({
+				key: 'test',
+				useCases: [
+					{
+						id: 'INVALID',
+						handler: TestUseCase,
+						rules: null
+					} as unknown as UseCaseDescriptor
+				],
+				repositories: []
+			})
+		).toThrow('Invalid use-case ID "INVALID" in module "test"')
+	})
+
+	it('rejects use cases without a handler', () => {
+		expect(() =>
+			validateModuleManifest({
+				key: 'test',
+				useCases: [
+					{
+						id: 'test.create',
+						rules: null
+					} as unknown as UseCaseDescriptor
+				],
+				repositories: []
+			})
+		).toThrow(
+			'Use-case "test.create" in module "test" is missing a handler'
+		)
+	})
+
+	it('rejects manifest permission that differs from the handler permission', () => {
+		class MismatchedPermissionUseCase {
+			static readonly permission = 'test.other'
+			static async getPermissionValidationData() {
+				return { schema: {}, data: {} }
+			}
+			async run() {
+				return { data: {} }
+			}
+		}
+
+		expect(() =>
+			defineModule({
+				key: 'test',
+				useCases: [
+					{
+						id: 'test.create',
+						handler: MismatchedPermissionUseCase,
+						rules: null,
+						permission: 'test.create'
+					}
+				],
+				repositories: []
+			})
+		).toThrow(
+			'Use-case "test.create" manifest permission="test.create" does not match handler permission="test.other"'
+		)
+	})
+
+	it('accepts a private use case when manifest and handler permissions match', () => {
+		class MatchingPermissionUseCase {
+			static readonly permission = 'test.create'
+			static async getPermissionValidationData() {
+				return { schema: {}, data: {} }
+			}
+			async run() {
+				return { data: {} }
+			}
+		}
+
+		const module = defineModule({
+			key: 'test',
+			useCases: [
+				{
+					id: 'test.create',
+					handler: MatchingPermissionUseCase,
+					rules: null,
+					permission: 'test.create'
+				}
+			],
+			repositories: []
+		})
+
+		expect(module.useCases).toHaveLength(1)
+	})
+
+	it('rejects public use cases whose handler declares a permission', () => {
+		class PermissionedHandler {
+			static readonly permission = 'test.create'
+			async run() {
+				return { data: {} }
+			}
+		}
+
+		expect(() =>
+			defineModule({
+				key: 'test',
+				useCases: [
+					{
+						id: 'test.create',
+						handler: PermissionedHandler,
+						rules: null
+					}
+				],
+				repositories: []
+			})
+		).toThrow(
+			'Use-case "test.create" is public in the manifest but handler declares permission="test.create"'
+		)
+	})
+
+	it('rejects repository bindings missing required fields', () => {
+		expect(() =>
+			validateModuleManifest({
+				key: 'test',
+				useCases: [],
+				repositories: [{ key: 'test' }]
+			})
+		).toThrow(
+			'Repository in module "test" is missing required binding fields'
+		)
+	})
+
+	it('rejects repository bindings with an invalid ID', () => {
+		expect(() =>
+			validateModuleManifest({
+				key: 'test',
+				useCases: [],
+				repositories: [
+					{
+						key: '',
+						provider: 'postgres',
+						create: () => ({})
+					}
+				]
+			})
+		).toThrow('Invalid repository ID "" in module "test"')
+	})
+
+	it('rejects duplicate repository bindings for the same key and provider', () => {
+		expect(() =>
+			validateModuleManifest({
+				key: 'test',
+				useCases: [],
+				repositories: [
+					{
+						key: 'test',
+						provider: 'postgres',
+						create: () => ({})
+					},
+					{
+						key: 'test',
+						provider: 'postgres',
+						create: () => ({})
+					}
+				]
+			})
+		).toThrow(
+			'Duplicate repository binding "test" for provider "postgres" in module "test"'
+		)
+	})
+
+	it('rejects repository bindings without a factory', () => {
+		expect(() =>
+			validateModuleManifest({
+				key: 'test',
+				useCases: [],
+				repositories: [
+					{
+						key: 'test',
+						provider: 'postgres',
+						create: 42
+					}
+				]
+			})
+		).toThrow(
+			'Repository "test" in module "test" is missing a factory'
+		)
+	})
+
+	it('skips repository entries without a string key in defineApplication', () => {
+		let reads = 0
+		const sneaky = {
+			get key() {
+				reads += 1
+				return reads === 1 ? 'sneaky' : 42
+			},
+			provider: 'postgres',
+			create: () => ({})
+		}
+		const module = {
+			key: 'test',
+			useCases: [],
+			repositories: [sneaky]
+		}
+
+		const application = defineApplication({ modules: [module] })
+
+		expect(application.modules[0].repositories).toHaveLength(1)
 	})
 })

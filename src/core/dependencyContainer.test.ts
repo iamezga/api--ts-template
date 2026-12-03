@@ -92,6 +92,14 @@ describe('dependencyContainer', () => {
 			__esModule: true,
 			default: () => '1ms'
 		}))
+		vi.doMock('@/services/jobService', () => ({
+			JobService: class {
+				constructor(_queueManager: unknown) {}
+			}
+		}))
+		vi.doMock('@/infrastructure/queueManager', () => ({
+			queueManager: { getQueue: vi.fn() }
+		}))
 	}
 
 	async function loadDependencyContainerModule() {

@@ -1,17 +1,19 @@
-import { Logger } from 'pino'
-import { Mock, Mocked, vi } from 'vitest'
-import { RepositoryManager } from '../../../core/repositoryManager'
+import { Mock, vi } from 'vitest'
 import { Role as PrismaRoleModel } from '../../../generated/prisma/client'
 import { DatabaseClientsMap } from '../../../infrastructure/databaseManager'
-import { DependencyContainer } from '../../../types/core/dependencyContainer'
+import {
+	createContainerMock,
+	createLoggerMock,
+	createRepositoryManagerMock
+} from '../../../test-utils/mocks'
 import { Role, RoleCreateInput, RoleUpdateInput } from '../entities/Role'
 import { RoleRepository } from '../repository/RoleRepository'
 
 describe('RoleRepository', () => {
 	let repository: RoleRepository
 	let dbMock: Partial<DatabaseClientsMap['postgres']>
-	let loggerMock: Mocked<Logger>
-	let repositoryManagerMock: Mocked<RepositoryManager>
+	let loggerMock: ReturnType<typeof createLoggerMock>
+	let repositoryManagerMock: ReturnType<typeof createRepositoryManagerMock>
 
 	beforeEach(() => {
 		dbMock = {
@@ -19,6 +21,7 @@ describe('RoleRepository', () => {
 				findUnique: vi.fn(),
 				findFirst: vi.fn(),
 				findMany: vi.fn(),
+				count: vi.fn(),
 				create: vi.fn(),
 				update: vi.fn()
 			} as unknown as DatabaseClientsMap['postgres']['role'],
@@ -30,23 +33,12 @@ describe('RoleRepository', () => {
 				fn(dbMock)
 			) as unknown as DatabaseClientsMap['postgres']['$transaction']
 		}
-		repositoryManagerMock = {
-			get: vi.fn(),
-			getUserRepository: vi.fn(),
-			getSessionRepository: vi.fn(),
-			getPermissionRepository: vi.fn(),
-			getRoleRepository: vi.fn()
-		} as unknown as Mocked<RepositoryManager>
-		loggerMock = {
-			info: vi.fn(),
-			error: vi.fn(),
-			warn: vi.fn(),
-			debug: vi.fn()
-		} as unknown as Mocked<Logger>
-		const containerMock = {
-			repositoryManager: repositoryManagerMock,
-			logger: loggerMock
-		} as unknown as DependencyContainer
+		loggerMock = createLoggerMock()
+		repositoryManagerMock = createRepositoryManagerMock()
+		const containerMock = createContainerMock({
+			logger: loggerMock,
+			repositoryManager: repositoryManagerMock
+		})
 		// Use constructor injection instead of setContext
 		repository = new RoleRepository(
 			dbMock as unknown as DatabaseClientsMap['postgres'],
@@ -443,6 +435,51 @@ describe('RoleRepository', () => {
 			where: { active: true, deletedAt: null, organizationId: 'org1' }
 		})
 		expect(result).toHaveLength(1)
+	})
+
+	it('should paginate roles using the requested filters', async () => {
+		;(dbMock.role!.count as Mock).mockResolvedValue(25)
+		;(dbMock.role!.findMany as Mock).mockResolvedValue([])
+
+		const result = await repository.findMany(
+			{ organizationId: 'org-1', scope: 'SYSTEM', name: 'admin' },
+			{ page: 3, limit: 10, skip: 20, sortBy: 'name', sortOrder: 'desc' }
+		)
+
+		const where = {
+			active: true,
+			deletedAt: null,
+			organizationId: 'org-1',
+			scope: 'SYSTEM',
+			name: { contains: 'admin', mode: 'insensitive' }
+		}
+		expect(dbMock.role!.count).toHaveBeenCalledWith({ where })
+		expect(dbMock.role!.findMany).toHaveBeenCalledWith({
+			where,
+			skip: 20,
+			take: 10,
+			orderBy: { name: 'desc' }
+		})
+		expect(result.pagination).toMatchObject({
+			currentPage: 3,
+			totalItems: 25,
+			totalPages: 3,
+			itemsPerPage: 10
+		})
+	})
+
+	it('should paginate roles with default filters when none are given', async () => {
+		;(dbMock.role!.count as Mock).mockResolvedValue(0)
+		;(dbMock.role!.findMany as Mock).mockResolvedValue([])
+
+		await repository.findMany(
+			{},
+			{ page: 1, limit: 10, skip: 0, sortBy: 'name', sortOrder: 'asc' }
+		)
+
+		expect(dbMock.role!.count).toHaveBeenCalledWith({
+			where: { active: true, deletedAt: null }
+		})
 	})
 
 	it('should assign permissions to role', async () => {
