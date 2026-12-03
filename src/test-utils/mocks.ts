@@ -1,4 +1,8 @@
 import type { RepositoryManager } from '@/core/repositoryManager'
+import type {
+	DatabaseClientsMap,
+	Provider
+} from '@/infrastructure/databaseManager'
 import type { DependencyContainer } from '@/types/core/dependencyContainer'
 import type { Logger } from 'pino'
 import { Mocked, vi } from 'vitest'
@@ -37,6 +41,38 @@ export function createRepositoryManagerMock(
 			: vi.fn(),
 		getAll: vi.fn(() => repositories ?? {})
 	} as unknown as Mocked<RepositoryManager>
+}
+
+/**
+ * Minimal fake database client per provider — just enough for repository
+ * constructors (e.g. MongoAuditRepository calls `db.collection()` on init).
+ */
+export function createRepositoryBindingClient<P extends Provider>(
+	provider: P
+): DatabaseClientsMap[P] {
+	if (provider === 'mongo') {
+		return {
+			collection: vi.fn(() => ({}))
+		} as unknown as DatabaseClientsMap[P]
+	}
+	return {} as DatabaseClientsMap[P]
+}
+
+/**
+ * Invokes a manifest repository binding's `create` factory with fake
+ * dependencies, returning the instantiated repository.
+ */
+export function instantiateRepositoryBinding(
+	binding: {
+		readonly provider: Provider
+		readonly create: (client: never, container: DependencyContainer) => unknown
+	},
+	container: DependencyContainer = createContainerMock()
+): unknown {
+	return binding.create(
+		createRepositoryBindingClient(binding.provider) as never,
+		container
+	)
 }
 
 export function createContainerMock(

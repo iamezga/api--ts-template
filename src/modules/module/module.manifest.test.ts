@@ -4,6 +4,12 @@ import {
 	applicationRegistry
 } from '../applicationManifest'
 import { STABLE_USE_CASE_IDS } from '@/core/registry'
+import {
+	createContainerMock,
+	instantiateRepositoryBinding
+} from '@/test-utils/mocks'
+import { moduleManifest } from './module.manifest'
+import { ModuleRepository } from './repository/ModuleRepository'
 
 describe('module manifest', () => {
 	it('composes all pilot use cases and their repositories', () => {
@@ -47,5 +53,15 @@ describe('module manifest', () => {
 		expect(() => applicationRegistry.getRepository('missing')).toThrow(
 			'Repository "missing" is not registered'
 		)
+	})
+
+	it('instantiates the bound repository', () => {
+		const container = createContainerMock()
+
+		for (const binding of moduleManifest.repositories) {
+			expect(instantiateRepositoryBinding(binding, container)).toBeInstanceOf(
+				ModuleRepository
+			)
+		}
 	})
 })
