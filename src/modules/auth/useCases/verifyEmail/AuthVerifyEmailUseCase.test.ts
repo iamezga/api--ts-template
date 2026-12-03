@@ -3,7 +3,10 @@ import { BadRequestError } from '../../../../errors'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
 import { AuthVerifyEmailJobInterface } from './AuthVerifyEmailJobInterface'
 import { AuthVerifyEmailUseCase } from './AuthVerifyEmailUseCase'
-import { createLoggerMock } from '@/test-utils/mocks'
+import {
+	createLoggerMock,
+	createRepositoryManagerMock
+} from '@/test-utils/mocks'
 
 describe('AuthVerifyEmailUseCase', () => {
 	const signUpVerificationTokenRepo = {
@@ -19,14 +22,10 @@ describe('AuthVerifyEmailUseCase', () => {
 
 	const makeContainer = (): DependencyContainer =>
 		({
-			repositoryManager: {
-				get: (name: string) => {
-					if (name === 'signUpVerificationToken')
-						return signUpVerificationTokenRepo
-					if (name === 'user') return userRepo
-					throw new Error(`Repo ${name} not mocked`)
-				}
-			},
+			repositoryManager: createRepositoryManagerMock({
+				signUpVerificationToken: signUpVerificationTokenRepo,
+				user: userRepo
+			}),
 			logger
 		}) as unknown as DependencyContainer
 

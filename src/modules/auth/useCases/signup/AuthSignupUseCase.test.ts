@@ -1,20 +1,18 @@
-import { RepositoryManager } from '@/core/repositoryManager'
 import { DatabaseManager } from '@/infrastructure/databaseManager'
 import { Job } from '@/lib/Job'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { Argon2 } from '@/types/libs'
+import {
+	createLoggerMock,
+	createRepositoryManagerMock
+} from '@/test-utils/mocks'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthSignupJobInterface } from '../..'
 import { AuthSignupUseCase } from './AuthSignupUseCase'
 
 describe('AuthSignupUseCase', () => {
 	// Create mock logger
-	const mockLogger = {
-		info: vi.fn(),
-		error: vi.fn(),
-		warn: vi.fn(),
-		child: vi.fn(() => mockLogger)
-	}
+	const mockLogger = createLoggerMock()
 
 	// Create mock user repository
 	const userRepository = {
@@ -32,18 +30,10 @@ describe('AuthSignupUseCase', () => {
 	}
 
 	// Create mock repository manager
-	const mockRepositoryManager = {
-		get: vi.fn((repoName: string) => {
-			if (repoName === 'signUpVerificationToken') {
-				return signUpVerificationTokenRepository
-			}
-			if (repoName === 'user') {
-				return userRepository
-			}
-			return {}
-		}),
-		getAll: vi.fn(() => ({}))
-	}
+	const mockRepositoryManager = createRepositoryManagerMock({
+		signUpVerificationToken: signUpVerificationTokenRepository,
+		user: userRepository
+	})
 
 	// Create mock database manager
 	const mockDatabaseManager = {
@@ -63,7 +53,7 @@ describe('AuthSignupUseCase', () => {
 	const makeContainer = (): DependencyContainer =>
 		({
 			logger: mockLogger,
-			repositoryManager: mockRepositoryManager as unknown as RepositoryManager,
+			repositoryManager: mockRepositoryManager,
 			databaseManager: mockDatabaseManager as unknown as DatabaseManager,
 			services: {
 				jobService: mockJobService

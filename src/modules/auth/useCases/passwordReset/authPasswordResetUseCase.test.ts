@@ -4,7 +4,10 @@ import { BadRequestError } from '../../../../errors'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
 import { AuthPasswordResetJobInterface } from './AuthPasswordResetJobInterface'
 import { AuthPasswordResetUseCase } from './AuthPasswordResetUseCase'
-import { createLoggerMock } from '@/test-utils/mocks'
+import {
+	createLoggerMock,
+	createRepositoryManagerMock
+} from '@/test-utils/mocks'
 
 describe('AuthPasswordResetUseCase', () => {
 	const userRepo = {
@@ -44,14 +47,11 @@ describe('AuthPasswordResetUseCase', () => {
 
 	const makeContainer = (): DependencyContainer =>
 		({
-			repositoryManager: {
-				get: (name: string) => {
-					if (name === 'user') return userRepo
-					if (name === 'passwordRecoveryToken') return passwordRecoveryTokenRepo
-					if (name === 'session') return sessionRepo
-					throw new Error(`Repo ${name} not mocked`)
-				}
-			},
+			repositoryManager: createRepositoryManagerMock({
+				user: userRepo,
+				passwordRecoveryToken: passwordRecoveryTokenRepo,
+				session: sessionRepo
+			}),
 			services: {
 				jobService
 			},

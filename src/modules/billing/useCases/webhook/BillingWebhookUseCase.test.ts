@@ -1,5 +1,3 @@
-import { resetContainer } from '@/core/dependencyContainer'
-import { resetRepositoryManager } from '@/core/repositoryManager'
 import { BadRequestError, UnauthorizedError } from '@/errors'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import Stripe from 'stripe'
@@ -7,7 +5,11 @@ import { vi } from 'vitest'
 import { Plan } from '../../entities/Plan'
 import { BillingWebhookJobInterface } from './BillingWebhookJobInterface'
 import { BillingWebhookUseCase } from './BillingWebhookUseCase'
-import { createLoggerMock } from '@/test-utils/mocks'
+import {
+	createLoggerMock,
+	createRepositoryManagerMock
+} from '@/test-utils/mocks'
+import { resetTestSingletons } from '@/test-utils/resetSingletons'
 
 const constructEvent = vi.fn()
 
@@ -42,15 +44,12 @@ describe('BillingWebhookUseCase', () => {
 
 	const makeContainer = (): DependencyContainer =>
 		({
-			repositoryManager: {
-				get: (name: string) => {
-					if (name === 'billing') return billingRepo
-					if (name === 'organization') return organizationRepo
-					if (name === 'module') return moduleRepo
-					if (name === 'membership') return membershipRepo
-					throw new Error(`Repository '${name}' not mocked`)
-				}
-			},
+			repositoryManager: createRepositoryManagerMock({
+				billing: billingRepo,
+				organization: organizationRepo,
+				module: moduleRepo,
+				membership: membershipRepo
+			}),
 			config: { get: (key: string) => configValues[key] },
 			logger
 		}) as unknown as DependencyContainer
@@ -150,8 +149,7 @@ describe('BillingWebhookUseCase', () => {
 	}
 
 	beforeEach(() => {
-		resetContainer()
-		resetRepositoryManager()
+		resetTestSingletons()
 		vi.clearAllMocks()
 		configValues['stripe.secretKey'] = 'sk_test_123'
 		configValues['stripe.webhookSecret'] = 'whsec_123'
@@ -170,8 +168,7 @@ describe('BillingWebhookUseCase', () => {
 	})
 
 	afterEach(() => {
-		resetContainer()
-		resetRepositoryManager()
+		resetTestSingletons()
 	})
 
 	it('throws BadRequestError when Stripe is not configured', async () => {

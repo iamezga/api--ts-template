@@ -3,7 +3,10 @@ import { BadRequestError } from '../../../../errors'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
 import { AuthPasswordRecoveryVerifyJobInterface } from './AuthPasswordRecoveryVerifyJobInterface'
 import { AuthPasswordRecoveryVerifyUseCase } from './AuthPasswordRecoveryVerifyUseCase'
-import { createLoggerMock } from '@/test-utils/mocks'
+import {
+	createLoggerMock,
+	createRepositoryManagerMock
+} from '@/test-utils/mocks'
 
 describe('AuthPasswordRecoveryVerifyUseCase', () => {
 	const userRepo = {
@@ -18,13 +21,10 @@ describe('AuthPasswordRecoveryVerifyUseCase', () => {
 
 	const makeContainer = (): DependencyContainer =>
 		({
-			repositoryManager: {
-				get: (name: string) => {
-					if (name === 'user') return userRepo
-					if (name === 'passwordRecoveryToken') return passwordRecoveryTokenRepo
-					throw new Error(`Repo ${name} not mocked`)
-				}
-			},
+			repositoryManager: createRepositoryManagerMock({
+				user: userRepo,
+				passwordRecoveryToken: passwordRecoveryTokenRepo
+			}),
 			logger
 		}) as unknown as DependencyContainer
 

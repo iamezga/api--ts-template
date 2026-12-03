@@ -3,6 +3,7 @@ import { vi } from 'vitest'
 import { getContainer } from '@/core/dependencyContainer'
 import { AppError, ForbiddenError, HttpStatusCode } from '@/errors'
 import { JobInterface } from '@/types/job/JobInterface'
+import { createRepositoryManagerMock } from '@/test-utils/mocks'
 import { planEnforcement } from './planEnforcement'
 
 vi.mock('@/core/dependencyContainer', () => ({
@@ -64,13 +65,10 @@ describe('planEnforcement', () => {
 		vi.clearAllMocks()
 
 		;(getContainer as ReturnType<typeof vi.fn>).mockReturnValue({
-			repositoryManager: {
-				get: (name: string) => {
-					if (name === 'organization') return organizationRepo
-					if (name === 'billing') return billingRepo
-					throw new Error(`Repository '${name}' not mocked`)
-				}
-			}
+			repositoryManager: createRepositoryManagerMock({
+				organization: organizationRepo,
+				billing: billingRepo
+			})
 		})
 
 		organizationRepo.findById.mockResolvedValue(organization)

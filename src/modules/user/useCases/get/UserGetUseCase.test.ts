@@ -1,11 +1,13 @@
-import { resetContainer } from '../../../../core/dependencyContainer'
-import { resetRepositoryManager } from '../../../../core/repositoryManager'
 import { NotFoundError } from '../../../../errors'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
 import { vi } from 'vitest'
 import { UserGetJobInterface } from './UserGetJobInterface'
 import { UserGetUseCase } from './UserGetUseCase'
-import { createLoggerMock } from '@/test-utils/mocks'
+import {
+	createLoggerMock,
+	createRepositoryManagerMock
+} from '@/test-utils/mocks'
+import { resetTestSingletons } from '@/test-utils/resetSingletons'
 
 describe('UserGetUseCase', () => {
 	const userRepo = { findById: vi.fn() }
@@ -13,12 +15,7 @@ describe('UserGetUseCase', () => {
 
 	const makeContainer = (): DependencyContainer =>
 		({
-			repositoryManager: {
-				get: (name: string) => {
-					if (name === 'user') return userRepo
-					throw new Error(`Repository '${name}' not mocked`)
-				}
-			}
+			repositoryManager: createRepositoryManagerMock({ user: userRepo })
 		}) as unknown as DependencyContainer
 
 	const makeJob = (id = 'user-2') =>
@@ -61,14 +58,12 @@ describe('UserGetUseCase', () => {
 	}
 
 	beforeEach(() => {
-		resetContainer()
-		resetRepositoryManager()
+		resetTestSingletons()
 		vi.clearAllMocks()
 	})
 
 	afterEach(() => {
-		resetContainer()
-		resetRepositoryManager()
+		resetTestSingletons()
 	})
 
 	it('has the user.get permission', () => {

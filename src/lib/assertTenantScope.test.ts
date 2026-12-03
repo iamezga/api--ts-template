@@ -15,7 +15,12 @@ const makeJob = (membership: MembershipStub | null): JobInterface =>
 				? {
 						id: 'mem-id',
 						organization: { id: membership.orgId },
-						role: { id: 'role-id', name: 'role', label: 'Role', scope: membership.scope },
+						role: {
+							id: 'role-id',
+							name: 'role',
+							label: 'Role',
+							scope: membership.scope
+						},
 						permissions: {}
 					}
 				: undefined

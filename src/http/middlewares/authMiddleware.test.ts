@@ -3,7 +3,10 @@ import { JsonWebTokenError, TokenExpiredError } from 'jsonwebtoken'
 import { vi } from 'vitest'
 import { getContainer } from '../../core/dependencyContainer'
 import { UnauthorizedError } from '../../errors'
-import { createLoggerMock } from '../../test-utils/mocks'
+import {
+	createLoggerMock,
+	createRepositoryManagerMock
+} from '../../test-utils/mocks'
 import { RequestData } from '../../types/RequestData'
 import { JobInterface } from '../../types/job/JobInterface'
 import { authMiddleware } from './authMiddleware'
@@ -30,7 +33,7 @@ describe('authMiddleware', () => {
 	let container: {
 		config: { get: ReturnType<typeof vi.fn> }
 		libs: { jwt: { verify: ReturnType<typeof vi.fn> } }
-		repositoryManager: { get: (name: string) => unknown }
+		repositoryManager: unknown
 	}
 
 	beforeEach(() => {
@@ -88,9 +91,10 @@ describe('authMiddleware', () => {
 			libs: {
 				jwt: { verify: vi.fn(() => ({ userId: 'u1', sessionId: 's1' })) }
 			},
-			repositoryManager: {
-				get: (name: string) => (name === 'session' ? sessionRepo : userRepo)
-			}
+			repositoryManager: createRepositoryManagerMock({
+				session: sessionRepo,
+				user: userRepo
+			})
 		}
 		;(getContainer as ReturnType<typeof vi.fn>).mockReturnValue(container)
 	})

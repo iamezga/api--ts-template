@@ -3,6 +3,7 @@ import { ForbiddenError, UnauthorizedError } from '../../../../errors'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
 import { MembershipSelectJobInterface } from './MembershipSelectJobInterface'
 import { MembershipSelectUseCase } from './MembershipSelectUseCase'
+import { createRepositoryManagerMock } from '@/test-utils/mocks'
 
 describe('MembershipSelectUseCase', () => {
 	const membershipRepository = {
@@ -23,13 +24,10 @@ describe('MembershipSelectUseCase', () => {
 
 	const makeContainer = (): DependencyContainer =>
 		({
-			repositoryManager: {
-				get: (name: string) => {
-					if (name === 'membership') return membershipRepository
-					if (name === 'session') return sessionRepository
-					throw new Error(`Repo ${name} not mocked`)
-				}
-			},
+			repositoryManager: createRepositoryManagerMock({
+				membership: membershipRepository,
+				session: sessionRepository
+			}),
 			services: {
 				auditService
 			}

@@ -1,12 +1,14 @@
-import { resetContainer } from '@/core/dependencyContainer'
-import { resetRepositoryManager } from '@/core/repositoryManager'
 import { BadRequestError } from '@/errors'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import Stripe from 'stripe'
 import { vi } from 'vitest'
 import { BillingPortalJobInterface } from './BillingPortalJobInterface'
 import { BillingPortalUseCase } from './BillingPortalUseCase'
-import { createLoggerMock } from '@/test-utils/mocks'
+import {
+	createLoggerMock,
+	createRepositoryManagerMock
+} from '@/test-utils/mocks'
+import { resetTestSingletons } from '@/test-utils/resetSingletons'
 
 const portalCreate = vi.fn()
 
@@ -29,12 +31,9 @@ describe('BillingPortalUseCase', () => {
 
 	const makeContainer = (): DependencyContainer =>
 		({
-			repositoryManager: {
-				get: (name: string) => {
-					if (name === 'organization') return organizationRepo
-					throw new Error(`Repository '${name}' not mocked`)
-				}
-			},
+			repositoryManager: createRepositoryManagerMock({
+				organization: organizationRepo
+			}),
 			config: { get: (key: string) => configValues[key] },
 			logger
 		}) as unknown as DependencyContainer
@@ -86,8 +85,7 @@ describe('BillingPortalUseCase', () => {
 	}
 
 	beforeEach(() => {
-		resetContainer()
-		resetRepositoryManager()
+		resetTestSingletons()
 		vi.clearAllMocks()
 		configValues['stripe.secretKey'] = 'sk_test_123'
 		organizationRepo.findById.mockResolvedValue(organization)
@@ -95,8 +93,7 @@ describe('BillingPortalUseCase', () => {
 	})
 
 	afterEach(() => {
-		resetContainer()
-		resetRepositoryManager()
+		resetTestSingletons()
 	})
 
 	it('declares the billing.portal permission', () => {

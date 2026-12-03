@@ -224,9 +224,7 @@ describe('module registry contracts', () => {
 				],
 				repositories: []
 			})
-		).toThrow(
-			'Use-case "test.create" in module "test" is missing a handler'
-		)
+		).toThrow('Use-case "test.create" in module "test" is missing a handler')
 	})
 
 	it('rejects manifest permission that differs from the handler permission', () => {
@@ -317,9 +315,7 @@ describe('module registry contracts', () => {
 				useCases: [],
 				repositories: [{ key: 'test' }]
 			})
-		).toThrow(
-			'Repository in module "test" is missing required binding fields'
-		)
+		).toThrow('Repository in module "test" is missing required binding fields')
 	})
 
 	it('rejects repository bindings with an invalid ID', () => {
@@ -374,9 +370,7 @@ describe('module registry contracts', () => {
 					}
 				]
 			})
-		).toThrow(
-			'Repository "test" in module "test" is missing a factory'
-		)
+		).toThrow('Repository "test" in module "test" is missing a factory')
 	})
 
 	it('skips repository entries without a string key in defineApplication', () => {

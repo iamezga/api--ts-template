@@ -9,6 +9,7 @@ import { Audit } from '../../entities'
 import { AuditGetJobInterface } from './AuditGetJobInterface'
 import { AuditGetUseCase } from './AuditGetUseCase'
 import { createLoggerMock } from '../../../../test-utils/mocks'
+import { createRepositoryManagerMock } from '@/test-utils/mocks'
 
 const makeJob = (
 	data: Record<string, unknown>,
@@ -64,12 +65,7 @@ describe('AuditGetUseCase', () => {
 
 	const makeContainer = (): DependencyContainer =>
 		({
-			repositoryManager: {
-				get: (name: string) => {
-					if (name === 'audit') return auditRepo
-					throw new Error(`Repo ${name} not mocked`)
-				}
-			},
+			repositoryManager: createRepositoryManagerMock({ audit: auditRepo }),
 			logger: globalLogger
 		}) as unknown as DependencyContainer
 
@@ -227,8 +223,18 @@ describe('AuditGetUseCase', () => {
 				user: {
 					membership: {
 						id: 'membership-id',
-						organization: { id: 'org-id', name: 'Org', timezone: 'UTC', scope: 'SYSTEM' },
-						role: { id: 'role-id', name: 'superAdmin', label: 'Super Admin', scope: 'SYSTEM' },
+						organization: {
+							id: 'org-id',
+							name: 'Org',
+							timezone: 'UTC',
+							scope: 'SYSTEM'
+						},
+						role: {
+							id: 'role-id',
+							name: 'superAdmin',
+							label: 'Super Admin',
+							scope: 'SYSTEM'
+						},
 						permissions: {}
 					}
 				}

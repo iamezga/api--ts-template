@@ -1,27 +1,21 @@
-import { resetContainer } from '@/core/dependencyContainer'
-import { resetRepositoryManager } from '@/core/repositoryManager'
 import { vi } from 'vitest'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { Plan } from '../../entities/Plan'
 import { BillingPlanListUseCase } from './BillingPlanListUseCase'
 import { BillingPlanListJobInterface } from './BillingPlanListJobInterface'
+import { createRepositoryManagerMock } from '@/test-utils/mocks'
+import { resetTestSingletons } from '@/test-utils/resetSingletons'
 
 describe('BillingPlanListUseCase', () => {
 	const billingRepo = { findActivePlans: vi.fn() }
 
 	const makeContainer = (): DependencyContainer =>
 		({
-			repositoryManager: {
-				get: (name: string) => {
-					if (name === 'billing') return billingRepo
-					throw new Error(`Repository '${name}' not mocked`)
-				}
-			}
+			repositoryManager: createRepositoryManagerMock({ billing: billingRepo })
 		}) as unknown as DependencyContainer
 
 	beforeEach(() => {
-		resetContainer()
-		resetRepositoryManager()
+		resetTestSingletons()
 		vi.clearAllMocks()
 	})
 

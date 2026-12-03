@@ -14,7 +14,8 @@ describe('sendJsonMiddleware', () => {
 	beforeEach(() => {
 		mockJob = {
 			getId: vi.fn().mockReturnValue('job-123'),
-			getPublicUser: vi.fn()
+			getPublicUser: vi
+				.fn()
 				.mockReturnValue({ id: 'user-456', name: 'Test User' })
 		} as unknown as JobInterface
 

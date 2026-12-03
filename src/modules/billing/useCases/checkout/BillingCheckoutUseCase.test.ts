@@ -1,5 +1,3 @@
-import { resetContainer } from '@/core/dependencyContainer'
-import { resetRepositoryManager } from '@/core/repositoryManager'
 import { BadRequestError } from '@/errors'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import Stripe from 'stripe'
@@ -7,7 +5,11 @@ import { vi } from 'vitest'
 import { Plan } from '../../entities/Plan'
 import { BillingCheckoutJobInterface } from './BillingCheckoutJobInterface'
 import { BillingCheckoutUseCase } from './BillingCheckoutUseCase'
-import { createLoggerMock } from '@/test-utils/mocks'
+import {
+	createLoggerMock,
+	createRepositoryManagerMock
+} from '@/test-utils/mocks'
+import { resetTestSingletons } from '@/test-utils/resetSingletons'
 
 const checkoutCreate = vi.fn()
 
@@ -31,13 +33,10 @@ describe('BillingCheckoutUseCase', () => {
 
 	const makeContainer = (): DependencyContainer =>
 		({
-			repositoryManager: {
-				get: (name: string) => {
-					if (name === 'billing') return billingRepo
-					if (name === 'organization') return organizationRepo
-					throw new Error(`Repository '${name}' not mocked`)
-				}
-			},
+			repositoryManager: createRepositoryManagerMock({
+				billing: billingRepo,
+				organization: organizationRepo
+			}),
 			config: { get: (key: string) => configValues[key] },
 			logger
 		}) as unknown as DependencyContainer
@@ -112,8 +111,7 @@ describe('BillingCheckoutUseCase', () => {
 	}
 
 	beforeEach(() => {
-		resetContainer()
-		resetRepositoryManager()
+		resetTestSingletons()
 		vi.clearAllMocks()
 		configValues['stripe.secretKey'] = 'sk_test_123'
 		billingRepo.findPlanByKey.mockResolvedValue(paidPlan)
@@ -124,8 +122,7 @@ describe('BillingCheckoutUseCase', () => {
 	})
 
 	afterEach(() => {
-		resetContainer()
-		resetRepositoryManager()
+		resetTestSingletons()
 	})
 
 	it('declares the billing.checkout permission', () => {

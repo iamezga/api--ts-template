@@ -1,6 +1,10 @@
 import { vi } from 'vitest'
 import { DependencyContainer } from '../types/core/dependencyContainer'
 import {
+	createLoggerMock,
+	createRepositoryManagerMock
+} from '@/test-utils/mocks'
+import {
 	JobScriptContext,
 	JobScriptPayload
 } from '../types/jobScript/JobScriptInterface'
@@ -8,12 +12,7 @@ import { CleanUpOldSessionsJob } from './CleanUpOldSessionsJob'
 
 describe('CleanUpOldSessionsJob', () => {
 	let jobScript: CleanUpOldSessionsJob
-	let mockLogger: {
-		info: ReturnType<typeof vi.fn>
-		error: ReturnType<typeof vi.fn>
-		warn: ReturnType<typeof vi.fn>
-		debug: ReturnType<typeof vi.fn>
-	}
+	let mockLogger: ReturnType<typeof createLoggerMock>
 	let mockContainer: DependencyContainer
 	let context: JobScriptContext
 
@@ -21,17 +20,10 @@ describe('CleanUpOldSessionsJob', () => {
 		vi.clearAllMocks()
 		vi.useFakeTimers()
 
-		mockLogger = {
-			info: vi.fn(),
-			error: vi.fn(),
-			warn: vi.fn(),
-			debug: vi.fn()
-		}
+		mockLogger = createLoggerMock()
 
 		mockContainer = {
-			repositoryManager: {
-				get: vi.fn()
-			},
+			repositoryManager: createRepositoryManagerMock(),
 			libs: {
 				dayjs: vi.fn().mockReturnValue('2026-01-04T12:00:00Z'),
 				argon2: {} as unknown as DependencyContainer['libs']['argon2'],

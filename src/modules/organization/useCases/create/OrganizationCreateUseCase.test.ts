@@ -3,7 +3,10 @@ import { DependencyContainer } from '../../../../types/core/dependencyContainer'
 import { Organization } from '../../entities/Organization'
 import { OrganizationCreateJobInterface } from './OrganizationCreateJobInterface'
 import { OrganizationCreateUseCase } from './OrganizationCreateUseCase'
-import { createLoggerMock } from '@/test-utils/mocks'
+import {
+	createLoggerMock,
+	createRepositoryManagerMock
+} from '@/test-utils/mocks'
 
 describe('OrganizationCreateUseCase', () => {
 	const organizationRepo = {
@@ -15,12 +18,9 @@ describe('OrganizationCreateUseCase', () => {
 
 	const makeContainer = (): DependencyContainer =>
 		({
-			repositoryManager: {
-				get: (name: string) => {
-					if (name === 'organization') return organizationRepo
-					throw new Error(`Repo ${name} not mocked`)
-				}
-			},
+			repositoryManager: createRepositoryManagerMock({
+				organization: organizationRepo
+			}),
 			logger
 		}) as unknown as DependencyContainer
 

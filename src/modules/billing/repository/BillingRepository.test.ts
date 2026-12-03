@@ -1,9 +1,6 @@
 import { DatabaseClientsMap } from '@/infrastructure/databaseManager'
 import { Mock, vi } from 'vitest'
-import {
-	createContainerMock,
-	createLoggerMock
-} from '@/test-utils/mocks'
+import { createContainerMock, createLoggerMock } from '@/test-utils/mocks'
 import { BillingRepository } from './BillingRepository'
 
 describe('BillingRepository', () => {

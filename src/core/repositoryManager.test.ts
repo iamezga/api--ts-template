@@ -73,7 +73,10 @@ describe('RepositoryManager', () => {
 			]
 		})
 		const manager = createRepositoryManager(
-			{ ...clients, postgres: undefined as unknown as DatabaseClientsMap['postgres'] },
+			{
+				...clients,
+				postgres: undefined as unknown as DatabaseClientsMap['postgres']
+			},
 			container,
 			[module]
 		)
@@ -126,9 +129,9 @@ describe('RepositoryManager', () => {
 			]
 		})
 
-		expect(() =>
-			createRepositoryManager(clients, container, [module])
-		).toThrow('Unsupported audit provider "redis"')
+		expect(() => createRepositoryManager(clients, container, [module])).toThrow(
+			'Unsupported audit provider "redis"'
+		)
 	})
 
 	it('throws for an unbound logical repository', () => {
@@ -160,9 +163,7 @@ describe('RepositoryManager', () => {
 		expect(() => manager.get('module')).toThrow(
 			'Repository "module" is not bound'
 		)
-		expect(() => manager.get('user')).toThrow(
-			'Repository "user" is not bound'
-		)
+		expect(() => manager.get('user')).toThrow('Repository "user" is not bound')
 	})
 
 	it('returns all instantiated repositories via getAll', () => {

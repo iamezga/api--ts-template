@@ -77,17 +77,17 @@ describe('PasswordRecoveryTokenRepository', () => {
 		it('should throw when sAdd fails', async () => {
 			multiChainMock.exec.mockResolvedValue([0, 'OK'])
 
-			await expect(
-				repository.createToken('user-1', 3600)
-			).rejects.toThrow('Failed to create password recovery token')
+			await expect(repository.createToken('user-1', 3600)).rejects.toThrow(
+				'Failed to create password recovery token'
+			)
 		})
 
 		it('should throw when setEx does not return OK', async () => {
 			multiChainMock.exec.mockResolvedValue([1, 'NO'])
 
-			await expect(
-				repository.createToken('user-1', 3600)
-			).rejects.toThrow('Failed to create password recovery token')
+			await expect(repository.createToken('user-1', 3600)).rejects.toThrow(
+				'Failed to create password recovery token'
+			)
 		})
 	})
 
@@ -97,9 +97,7 @@ describe('PasswordRecoveryTokenRepository', () => {
 
 			const result = await repository.verifyAndGetUserId('token-1')
 
-			expect(dbMock.get).toHaveBeenCalledWith(
-				'password_recovery:token-1'
-			)
+			expect(dbMock.get).toHaveBeenCalledWith('password_recovery:token-1')
 			expect(result).toBe('user-1')
 		})
 

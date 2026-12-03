@@ -10,6 +10,7 @@ import { Audit } from '../../entities'
 import { AuditListJobInterface } from './AuditListJobInterface'
 import { AuditListUseCase } from './AuditListUseCase'
 import { createLoggerMock } from '../../../../test-utils/mocks'
+import { createRepositoryManagerMock } from '@/test-utils/mocks'
 
 type AuditListResponseMetadata = {
 	queriedAt: string
@@ -71,12 +72,7 @@ describe('AuditListUseCase', () => {
 
 	const makeContainer = (): DependencyContainer =>
 		({
-			repositoryManager: {
-				get: (name: string) => {
-					if (name === 'audit') return auditRepo
-					throw new Error(`Repo ${name} not mocked`)
-				}
-			},
+			repositoryManager: createRepositoryManagerMock({ audit: auditRepo }),
 			logger: globalLogger
 		}) as unknown as DependencyContainer
 

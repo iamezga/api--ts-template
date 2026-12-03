@@ -134,7 +134,11 @@ describe('validationSchemaToParameters', () => {
 			'query'
 		)
 		expect(params).toHaveLength(2)
-		expect(params[0]).toMatchObject({ name: 'page', in: 'query', required: false })
+		expect(params[0]).toMatchObject({
+			name: 'page',
+			in: 'query',
+			required: false
+		})
 		expect(params[1]).toMatchObject({ name: 'id', in: 'query', required: true })
 	})
 

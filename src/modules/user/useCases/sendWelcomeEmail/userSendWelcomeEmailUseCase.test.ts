@@ -1,5 +1,6 @@
 import { Mock, vi } from 'vitest'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
+import { createRepositoryManagerMock } from '@/test-utils/mocks'
 import { UserSendWelcomeEmailJobInterface } from './UserSendWelcomeEmailJobInterface'
 import { UserSendWelcomeEmailUseCase } from './UserSendWelcomeEmailUseCase'
 
@@ -63,8 +64,7 @@ describe('UserSendWelcomeEmailUseCase', () => {
 				emailService: mockEmailService
 			} as unknown as DependencyContainer['services'],
 			libs: {} as unknown as DependencyContainer['libs'],
-			repositoryManager:
-				{} as unknown as DependencyContainer['repositoryManager'],
+			repositoryManager: createRepositoryManagerMock(),
 			validator: {} as unknown as DependencyContainer['validator'],
 			logger: mockLogger,
 			databaseManager: {} as unknown as DependencyContainer['databaseManager'],

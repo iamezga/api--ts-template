@@ -236,9 +236,9 @@ describe('PermissionRepository', () => {
 			repository.create({ key: 'x', label: 'X' })
 		).rejects.toBeInstanceOf(BadRequestError)
 		;(dbMock.permission!.create as Mock).mockRejectedValueOnce(error('P2003'))
-		await expect(
-			repository.create({ key: 'x', label: 'X' })
-		).rejects.toThrow('Permission module does not exist')
+		await expect(repository.create({ key: 'x', label: 'X' })).rejects.toThrow(
+			'Permission module does not exist'
+		)
 		;(dbMock.permission!.update as Mock).mockRejectedValueOnce(error('P2002'))
 		await expect(
 			repository.update('p1', { key: 'taken' })
@@ -271,9 +271,9 @@ describe('PermissionRepository', () => {
 			clientVersion: 'test'
 		})
 		;(dbMock.permission!.update as Mock).mockRejectedValueOnce(updateError)
-		await expect(
-			repository.update('p1', { label: 'X' })
-		).rejects.toBe(updateError)
+		await expect(repository.update('p1', { label: 'X' })).rejects.toBe(
+			updateError
+		)
 	})
 
 	it('reports a missing or already deleted permission on update and delete', async () => {
@@ -295,9 +295,7 @@ describe('PermissionRepository', () => {
 			error
 		)
 		;(dbMock.permission!.update as Mock).mockRejectedValueOnce(error)
-		await expect(
-			repository.update('p1', { label: 'X' })
-		).rejects.toBe(error)
+		await expect(repository.update('p1', { label: 'X' })).rejects.toBe(error)
 		;(dbMock.permission!.update as Mock).mockRejectedValueOnce(error)
 		await expect(repository.delete('p1')).rejects.toBe(error)
 	})

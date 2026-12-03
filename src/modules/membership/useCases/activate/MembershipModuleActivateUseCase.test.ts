@@ -1,12 +1,14 @@
-import { resetContainer } from '../../../../core/dependencyContainer'
-import { resetRepositoryManager } from '../../../../core/repositoryManager'
 import { ForbiddenError, NotFoundError } from '../../../../errors'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
 import { vi } from 'vitest'
 import { MembershipModule } from '../../entities/Membership'
 import { MembershipModuleActivateJobInterface } from './MembershipModuleActivateJobInterface'
 import { MembershipModuleActivateUseCase } from './MembershipModuleActivateUseCase'
-import { createLoggerMock } from '@/test-utils/mocks'
+import {
+	createLoggerMock,
+	createRepositoryManagerMock
+} from '@/test-utils/mocks'
+import { resetTestSingletons } from '@/test-utils/resetSingletons'
 
 describe('MembershipModuleActivateUseCase', () => {
 	const membershipRepo = {
@@ -18,13 +20,10 @@ describe('MembershipModuleActivateUseCase', () => {
 
 	const makeContainer = (): DependencyContainer =>
 		({
-			repositoryManager: {
-				get: (name: string) => {
-					if (name === 'membership') return membershipRepo
-					if (name === 'module') return moduleRepo
-					throw new Error(`Repository '${name}' not mocked`)
-				}
-			},
+			repositoryManager: createRepositoryManagerMock({
+				membership: membershipRepo,
+				module: moduleRepo
+			}),
 			logger
 		}) as unknown as DependencyContainer
 
@@ -83,8 +82,7 @@ describe('MembershipModuleActivateUseCase', () => {
 	}
 
 	beforeEach(() => {
-		resetContainer()
-		resetRepositoryManager()
+		resetTestSingletons()
 		vi.clearAllMocks()
 		membershipRepo.findById.mockResolvedValue(mockMembership)
 		moduleRepo.findById.mockResolvedValue(mockModule)
@@ -92,8 +90,7 @@ describe('MembershipModuleActivateUseCase', () => {
 	})
 
 	afterEach(() => {
-		resetContainer()
-		resetRepositoryManager()
+		resetTestSingletons()
 	})
 
 	it('has the membership.update permission', () => {

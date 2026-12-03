@@ -22,10 +22,20 @@ export function createLoggerMock(): Mocked<Logger> {
 	} as unknown as Mocked<Logger>
 }
 
-export function createRepositoryManagerMock(): Mocked<RepositoryManager> {
+export function createRepositoryManagerMock(
+	repositories?: Record<string, unknown>
+): Mocked<RepositoryManager> {
 	return {
-		get: vi.fn(),
-		getAll: vi.fn()
+		get: repositories
+			? vi.fn((name: string) => {
+					const repository = repositories[name]
+					if (repository === undefined) {
+						throw new Error(`Repository '${name}' not mocked`)
+					}
+					return repository
+				})
+			: vi.fn(),
+		getAll: vi.fn(() => repositories ?? {})
 	} as unknown as Mocked<RepositoryManager>
 }
 

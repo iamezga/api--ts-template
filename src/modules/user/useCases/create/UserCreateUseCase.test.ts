@@ -2,7 +2,10 @@ import { vi } from 'vitest'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
 import { UserCreateJobInterface } from './UserCreateJobInterface'
 import { UserCreateUseCase } from './UserCreateUseCase'
-import { createLoggerMock } from '@/test-utils/mocks'
+import {
+	createLoggerMock,
+	createRepositoryManagerMock
+} from '@/test-utils/mocks'
 
 describe('UserCreateUseCase', () => {
 	const userRepo = {
@@ -22,12 +25,7 @@ describe('UserCreateUseCase', () => {
 
 	const makeContainer = (): DependencyContainer =>
 		({
-			repositoryManager: {
-				get: (name: string) => {
-					if (name === 'user') return userRepo
-					throw new Error(`Repo ${name} not mocked`)
-				}
-			},
+			repositoryManager: createRepositoryManagerMock({ user: userRepo }),
 			services: { jobService },
 			libs: { argon2 }
 		}) as unknown as DependencyContainer

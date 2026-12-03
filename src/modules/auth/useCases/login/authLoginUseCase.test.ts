@@ -3,6 +3,7 @@ import { AppError, BadRequestError } from '../../../../errors'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
 import { AuthLoginJobInterface } from './AuthLoginJobInterface'
 import { AuthLoginUseCase } from './AuthLoginUseCase'
+import { createRepositoryManagerMock } from '@/test-utils/mocks'
 
 describe('AuthLoginUseCase', () => {
 	const userRepo = { findUserAuthDetailsByEmail: vi.fn() }
@@ -16,14 +17,11 @@ describe('AuthLoginUseCase', () => {
 
 	const makeContainer = (): DependencyContainer =>
 		({
-			repositoryManager: {
-				get: (name: string) => {
-					if (name === 'user') return userRepo
-					if (name === 'session') return sessionRepo
-					if (name === 'membership') return membershipRepo
-					throw new Error(`Repo ${name} not mocked`)
-				}
-			},
+			repositoryManager: createRepositoryManagerMock({
+				user: userRepo,
+				session: sessionRepo,
+				membership: membershipRepo
+			}),
 			libs: { argon2, jwt },
 			services: { auditService },
 			utils: { getTimeInSeconds: utilsGetTimeInSeconds },

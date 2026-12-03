@@ -1,11 +1,13 @@
-import { resetContainer } from '../../../../core/dependencyContainer'
-import { resetRepositoryManager } from '../../../../core/repositoryManager'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
 import { vi } from 'vitest'
 import { Permission } from '../../entities/Permission'
 import { PermissionUpdateJobInterface } from './PermissionUpdateJobInterface'
 import { PermissionUpdateUseCase } from './PermissionUpdateUseCase'
-import { createLoggerMock } from '@/test-utils/mocks'
+import {
+	createLoggerMock,
+	createRepositoryManagerMock
+} from '@/test-utils/mocks'
+import { resetTestSingletons } from '@/test-utils/resetSingletons'
 
 describe('PermissionUpdateUseCase', () => {
 	const permissionRepo = { update: vi.fn() }
@@ -13,12 +15,9 @@ describe('PermissionUpdateUseCase', () => {
 
 	const makeContainer = (): DependencyContainer =>
 		({
-			repositoryManager: {
-				get: (name: string) => {
-					if (name === 'permission') return permissionRepo
-					throw new Error(`Repository '${name}' not mocked`)
-				}
-			}
+			repositoryManager: createRepositoryManagerMock({
+				permission: permissionRepo
+			})
 		}) as unknown as DependencyContainer
 
 	const makeJob = (
@@ -45,14 +44,12 @@ describe('PermissionUpdateUseCase', () => {
 	}
 
 	beforeEach(() => {
-		resetContainer()
-		resetRepositoryManager()
+		resetTestSingletons()
 		vi.clearAllMocks()
 	})
 
 	afterEach(() => {
-		resetContainer()
-		resetRepositoryManager()
+		resetTestSingletons()
 	})
 
 	it('has the permission.update permission', () => {

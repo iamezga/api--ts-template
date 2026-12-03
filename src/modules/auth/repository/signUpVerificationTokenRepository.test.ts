@@ -109,9 +109,7 @@ describe('SignUpVerificationTokenRepository', () => {
 
 			const result = await repository.verifyAndGetUserId('token-1')
 
-			expect(dbMock.get).toHaveBeenCalledWith(
-				'sign_up_verification:token-1'
-			)
+			expect(dbMock.get).toHaveBeenCalledWith('sign_up_verification:token-1')
 			expect(result).toBe('user-1')
 		})
 

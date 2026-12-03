@@ -1,10 +1,9 @@
-import { resetContainer } from '../../../../core/dependencyContainer'
-import { resetRepositoryManager } from '../../../../core/repositoryManager'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
 import { vi } from 'vitest'
 import { AuthMeJobInterface } from './AuthMeJobInterface'
 import { AuthMeUseCase } from './AuthMeUseCase'
 import { createLoggerMock } from '@/test-utils/mocks'
+import { resetTestSingletons } from '@/test-utils/resetSingletons'
 
 describe('AuthMeUseCase', () => {
 	const logger = createLoggerMock()
@@ -49,14 +48,12 @@ describe('AuthMeUseCase', () => {
 		}) as unknown as AuthMeJobInterface
 
 	beforeEach(() => {
-		resetContainer()
-		resetRepositoryManager()
+		resetTestSingletons()
 		vi.clearAllMocks()
 	})
 
 	afterEach(() => {
-		resetContainer()
-		resetRepositoryManager()
+		resetTestSingletons()
 	})
 
 	it('returns the authenticated user and active membership', async () => {

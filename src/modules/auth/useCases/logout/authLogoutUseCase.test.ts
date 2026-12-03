@@ -2,7 +2,10 @@ import { vi } from 'vitest'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
 import { AuthLogoutJobInterface } from './AuthLogoutJobInterface'
 import { AuthLogoutUseCase } from './AuthLogoutUseCase'
-import { createLoggerMock } from '@/test-utils/mocks'
+import {
+	createLoggerMock,
+	createRepositoryManagerMock
+} from '@/test-utils/mocks'
 
 describe('AuthLogoutUseCase', () => {
 	const sessionRepository = {
@@ -13,12 +16,9 @@ describe('AuthLogoutUseCase', () => {
 
 	const makeContainer = (): DependencyContainer =>
 		({
-			repositoryManager: {
-				get: (name: string) => {
-					if (name === 'session') return sessionRepository
-					throw new Error(`Repo ${name} not mocked`)
-				}
-			}
+			repositoryManager: createRepositoryManagerMock({
+				session: sessionRepository
+			})
 		}) as unknown as DependencyContainer
 
 	const makeJob = (userId: string, sessionId: string): AuthLogoutJobInterface =>

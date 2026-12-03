@@ -1,22 +1,17 @@
-import { resetContainer } from '../../../../core/dependencyContainer'
-import { resetRepositoryManager } from '../../../../core/repositoryManager'
 import { vi } from 'vitest'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
 import { Module } from '../../entities/Module'
 import { ModuleListJobInterface } from './ModuleListJobInterface'
 import { ModuleListUseCase } from './ModuleListUseCase'
+import { createRepositoryManagerMock } from '@/test-utils/mocks'
+import { resetTestSingletons } from '@/test-utils/resetSingletons'
 
 describe('ModuleListUseCase', () => {
 	const moduleRepo = { findMany: vi.fn() }
 
 	const makeContainer = (): DependencyContainer =>
 		({
-			repositoryManager: {
-				get: (name: string) => {
-					if (name === 'module') return moduleRepo
-					throw new Error(`Repository '${name}' not mocked`)
-				}
-			}
+			repositoryManager: createRepositoryManagerMock({ module: moduleRepo })
 		}) as unknown as DependencyContainer
 
 	const makeJob = (
@@ -39,14 +34,12 @@ describe('ModuleListUseCase', () => {
 	}
 
 	beforeEach(() => {
-		resetContainer()
-		resetRepositoryManager()
+		resetTestSingletons()
 		vi.clearAllMocks()
 	})
 
 	afterEach(() => {
-		resetContainer()
-		resetRepositoryManager()
+		resetTestSingletons()
 	})
 
 	it('has the module.list permission', () => {

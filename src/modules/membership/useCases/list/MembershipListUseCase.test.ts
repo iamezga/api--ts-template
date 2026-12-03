@@ -1,10 +1,12 @@
-import { resetContainer } from '../../../../core/dependencyContainer'
-import { resetRepositoryManager } from '../../../../core/repositoryManager'
 import { DependencyContainer } from '../../../../types/core/dependencyContainer'
 import { vi } from 'vitest'
 import { MembershipListJobInterface } from './MembershipListJobInterface'
 import { MembershipListUseCase } from './MembershipListUseCase'
-import { createLoggerMock } from '@/test-utils/mocks'
+import {
+	createLoggerMock,
+	createRepositoryManagerMock
+} from '@/test-utils/mocks'
+import { resetTestSingletons } from '@/test-utils/resetSingletons'
 
 describe('MembershipListUseCase', () => {
 	const membershipRepo = { findMany: vi.fn() }
@@ -12,12 +14,9 @@ describe('MembershipListUseCase', () => {
 
 	const makeContainer = (): DependencyContainer =>
 		({
-			repositoryManager: {
-				get: (name: string) => {
-					if (name === 'membership') return membershipRepo
-					throw new Error(`Repository '${name}' not mocked`)
-				}
-			}
+			repositoryManager: createRepositoryManagerMock({
+				membership: membershipRepo
+			})
 		}) as unknown as DependencyContainer
 
 	const makeJob = (
@@ -61,14 +60,12 @@ describe('MembershipListUseCase', () => {
 	}
 
 	beforeEach(() => {
-		resetContainer()
-		resetRepositoryManager()
+		resetTestSingletons()
 		vi.clearAllMocks()
 	})
 
 	afterEach(() => {
-		resetContainer()
-		resetRepositoryManager()
+		resetTestSingletons()
 	})
 
 	it('has the membership.list permission', () => {
