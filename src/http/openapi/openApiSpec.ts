@@ -21,7 +21,7 @@ import {
 
 type HttpMethod = 'get' | 'post' | 'patch' | 'delete'
 
-interface ApiOperation {
+export interface ApiOperation {
 	method: HttpMethod
 	/** Path relative to the `/api/v1` server (Express `:param` syntax). */
 	path: string
@@ -540,11 +540,12 @@ export const buildOperation = (
  * to the `/api/{version}` server.
  */
 export const buildOpenApiDocument = (
-	version: string = 'v1'
+	version: string = 'v1',
+	operations: ApiOperation[] = OPERATIONS
 ): Record<string, unknown> => {
 	const paths: Record<string, Record<string, unknown>> = {}
 
-	for (const operation of OPERATIONS) {
+	for (const operation of operations) {
 		if (operation.versions && !operation.versions.includes(version)) continue
 		const path = toOpenApiPath(operation.path)
 		paths[path] = paths[path] ?? {}

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { buildOpenApiDocument, buildOperation } from './openApiSpec'
+import {
+	ApiOperation,
+	buildOpenApiDocument,
+	buildOperation
+} from './openApiSpec'
 
 interface JsonSchema {
 	type?: string
@@ -88,6 +92,37 @@ describe('buildOpenApiDocument', () => {
 			scheme: 'bearer',
 			bearerFormat: 'JWT'
 		})
+	})
+
+	it('filters operations by API version', () => {
+		const operations: ApiOperation[] = [
+			{
+				method: 'get',
+				path: '/v1-only',
+				summary: 'V1 only',
+				tags: ['test'],
+				useCaseId: 'auth.me',
+				authenticated: true,
+				versions: ['v1']
+			},
+			{
+				method: 'get',
+				path: '/every-version',
+				summary: 'All versions',
+				tags: ['test'],
+				useCaseId: 'auth.me',
+				authenticated: true
+			}
+		]
+
+		const v1Doc = buildOpenApiDocument('v1', operations) as unknown as OpenApiSpec
+		expect(v1Doc.paths['/v1-only'].get).toBeDefined()
+		expect(v1Doc.paths['/every-version'].get).toBeDefined()
+
+		const v2Doc = buildOpenApiDocument('v2', operations) as unknown as OpenApiSpec
+		expect(v2Doc.paths['/v1-only']).toBeUndefined()
+		expect(v2Doc.paths['/every-version'].get).toBeDefined()
+		expect(v2Doc.servers[0].url).toBe('/api/v2')
 	})
 
 	it('documents all permission routes as authenticated', () => {
