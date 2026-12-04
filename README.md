@@ -1,7 +1,6 @@
 # Production-Ready TypeScript API Template
 
-[![Build Status](https://img.shields.io/badge/build-passing-brightgreen)](https://github.com)
-[![Coverage](https://img.shields.io/badge/coverage-95%25-brightgreen)](https://github.com/iamezga/api--ts-template)
+[![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)](https://github.com/iamezga/api--ts-template)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
 ---
@@ -81,55 +80,40 @@ The project strictly follows the principles of **Clean Architecture**, separatin
 
 ## 🚀 Getting Started
 
-Get your local environment up and running in minutes.
+The guided setup requires Node.js 22+, npm, PostgreSQL, Redis, and MongoDB.
+MongoDB is required by default because `.env.example` enables it in
+`DATABASE_PROVIDERS` and sets `AUDIT_PROVIDER=mongo`. To run without MongoDB,
+set `DATABASE_PROVIDERS=postgres,redis` and `AUDIT_PROVIDER=postgres` in `.env`
+before running setup.
 
-1.  **Clone the repository:**
+```sh
+git clone https://github.com/iamezga/api--ts-template.git my-new-api
+cd my-new-api
+npm install
+npm run setup
+```
 
-    ```sh
-    git clone git@github.com:iamezga/ts--api-template.git my-new-api
-    cd my-new-api
-    ```
+`npm run setup` creates `.env`, generates Prisma Client, deploys migrations,
+seeds system and tenant data, then starts the API briefly and verifies
+`http://localhost:5000/docs`.
 
-2.  **Install dependencies:**
+Configure real database, JWT, email, and Stripe values in `.env` before setup.
+The seed creates `superadmin@system.io` with password `@Password12@`.
 
-    ```sh
-    npm install
-    ```
+Start services after setup:
 
-3.  **Configure environment variables:**
-    Create a `.env` file by copying the example. Then, fill in your database credentials and secrets.
+```sh
+npm run dev
+npm run worker emails
+```
 
-    ```sh
-    cp .env.example .env
-    ```
+The API is available under `/api/v1`; interactive Scalar documentation is at
+`/docs` and the OpenAPI document is at `/api/v1/openapi.json`.
 
-4.  **Run database migrations:**
-    This command uses Prisma to sync your database schema.
-
-    ```sh
-    npx prisma migrate dev --name initial_setup
-    ```
-
-5.  **Seed the database (Optional):**
-    If you have seed scripts, run them to populate your database with initial data.
-    This template includes a comprehensive seed script that sets up the system organization, a superAdmin, and example tenants.
-
-    ```sh
-    npx ts-node <path_to_your_seed_script.ts>
-    ```
-
-6.  **Start the API:**
-    You're ready to go! The server will start in development mode with hot-reloading.
-
-    ```sh
-    npm run dev
-    ```
-
-7.  **Start a Worker (in a separate terminal):**
-    To process background jobs (like sending emails), start a worker process.
-    ```sh
-    npm run worker emails notifications
-    ```
+For Bruno, open `bruno/` as a collection and select the `local` environment.
+Run the **Login** request first: its post-response script stores the returned
+JWT in the `token` secret automatically, which all private requests use for
+authentication.
 
 ## 📁 Project Structure
 
@@ -137,21 +121,29 @@ The `src` directory is organized to reflect the Clean Architecture principles.
 
 ```
 src/
-├── core/                # Core architectural components (DependencyContainer, factories).
-├── errors/              # Custom error classes.
-├── http/                # Express server, routes, and middlewares.
-├── infrastructure/      # Manages connections to external services (DBs, queues).
-├── jobScripts/          # Self-contained background job scripts (e.g., for cleanup tasks).
-├── lib/                 # Core libraries, like the powerful Job class.
-├── modules/             # Business logic, divided by domain.
-│   ├── user/
-│   │   ├── entities/    # Domain entities and interfaces (e.g., User.ts).
-│   │   ├── repository/  # Concrete repository implementation (e.g., UserRepository.ts).
-│   │   └── useCases/    # Application logic (e.g., UserCreateUseCase.ts).
-│   ├── auth/
-│   └── ...              # Other business modules.
-├── services/            # Cross-cutting concerns (config, logger, validation).
-└── types/               # Global TypeScript type definitions.
+├── core/                         # Core architectural components (DependencyContainer, RepositoryManager,
+│                                 # UseCaseFactory, registry, and the startup validators).
+├── errors/                       # Custom error classes.
+├── http/                         # Express server, routes, and middlewares.
+├── infrastructure/               # Manages connections to external services (DBs, queues).
+├── jobScripts/                   # Self-contained background job scripts (e.g., for cleanup tasks).
+├── lib/                          # Core libraries: the Job context object, UseCase base class, and
+│                                 # shared guards like assertTenantScope.
+├── modules/                      # Business logic, divided by domain.
+│   ├── user/                     # Each module follows the same layout:
+│   │   ├── {domain}.manifest.ts  # → stable use-case IDs, handlers, rules, repository bindings
+│   │   ├── entities/             # → domain entities, interfaces, DTOs
+│   │   ├── repository/           # → concrete repository implementation
+│   │   └── useCases/{action}/    # → {Domain}{Action}UseCase.ts + JobInterface + rules
+│   ├── audit/                    # audit.manifest.ts, entities/, repository/, useCases/
+│   ├── auth/                     # Same layout (auth also has services/ for auth-specific logic)
+│   └── ...                       # Other business modules.
+├── services/                     # Cross-cutting concerns (config, logger, validation, email).
+├── test-utils/                   # Shared test helpers (container/repository mocks, singleton resets).
+├── types/                        # Global TypeScript type definitions.
+├── utils/                        # Shared utilities (e.g., pagination helpers).
+├── index.ts                      # API entry point.
+└── worker.ts                     # Background job worker entry point.
 ```
 
 ## 🔑 Key Concepts
@@ -196,13 +188,22 @@ This pattern makes your use cases incredibly easy to test, as you can simply ins
 
 ## 📜 Available Scripts
 
-- `npm run dev`: Starts the server in development mode with `ts-node-dev`.
+- `npm run setup`: Creates `.env`, migrates and seeds PostgreSQL, then verifies the server starts.
+- `npm run dev`: Starts the server in development mode with `tsx watch`.
 - `npm run build`: Compiles the TypeScript code to JavaScript in the `dist/` folder.
-- `npm run worker <queue_1> [queue_2] ...`: Starts a worker process to listen for jobs on one or more specified queues (e.g., `npm run worker emails notifications`).
+- `npm run worker <queue_1> [queue_2] ...`: Starts a worker process to listen for jobs on one or more specified queues. Currently only `emails` is available (e.g., `npm run worker emails`).
 - `npm start`: Starts the compiled application from the `dist/` folder.
 - `npm test`: Runs the Vitest suite.
 - `npm run test:watch`: Runs tests in watch mode.
 - `npm run test:coverage`: Runs tests and generates a coverage report.
+- `npm run typecheck`: Runs TypeScript type checking for source and test files.
+- `npm run lint` / `npm run lint:fix`: Runs ESLint (with auto-fix for the latter).
+- `npm run format`: Formats the code with Prettier.
+
+## 🤝 Contributing
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for local
+setup instructions and the step-by-step guide to adding a new module.
 
 ## 📝 License
 
