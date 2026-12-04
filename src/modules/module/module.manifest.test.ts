@@ -13,7 +13,7 @@ import { ModuleRepository } from './repository/ModuleRepository'
 
 describe('module manifest', () => {
 	it('composes all pilot use cases and their repositories', () => {
-		expect(applicationManifest.modules).toHaveLength(10)
+		expect(applicationManifest.modules).toHaveLength(11)
 		expect(
 			applicationRegistry.getUseCase(STABLE_USE_CASE_IDS.module.get).id
 		).toBe('module.get')

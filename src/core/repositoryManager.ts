@@ -17,6 +17,7 @@ import { OrganizationRepositoryInterface } from '@/modules/organization/entities
 import { PermissionRepositoryInterface } from '@/modules/permission/entities/PermissionRepositoryInterface'
 import { RoleRepositoryInterface } from '@/modules/role/entities/RoleRepositoryInterface'
 import { SessionRepositoryInterface } from '@/modules/session/entities/SessionRepositoryInterface'
+import { TaskRepositoryInterface } from '@/modules/task/entities/TaskRepositoryInterface'
 import { UserRepositoryInterface } from '@/modules/user/entities/UserRepositoryInterface'
 import { config } from '@/services/config'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
@@ -33,6 +34,7 @@ export interface RepositoryMap {
 	role: RoleRepositoryInterface
 	session: SessionRepositoryInterface
 	signUpVerificationToken: SignupVerificationTokenRepositoryInterface
+	task: TaskRepositoryInterface
 	user: UserRepositoryInterface
 }
 

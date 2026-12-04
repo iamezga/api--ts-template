@@ -273,6 +273,46 @@ const OPERATIONS: ApiOperation[] = [
 		authenticated: true
 	},
 
+	// Tasks
+	{
+		method: 'get',
+		path: '/private/task',
+		summary: 'List tasks',
+		description:
+			'Returns a paginated list of tasks for the active organization.',
+		tags: ['Tasks'],
+		useCaseId: 'task.list',
+		authenticated: true
+	},
+	{
+		method: 'post',
+		path: '/private/task',
+		summary: 'Create task',
+		description: 'Creates a task in the active organization.',
+		tags: ['Tasks'],
+		useCaseId: 'task.create',
+		authenticated: true
+	},
+	{
+		method: 'patch',
+		path: '/private/task/:id',
+		summary: 'Update task',
+		description: 'Updates a task in the active organization.',
+		tags: ['Tasks'],
+		useCaseId: 'task.update',
+		authenticated: true
+	},
+	{
+		method: 'delete',
+		path: '/private/task/:id',
+		summary: 'Delete task',
+		description: 'Soft-deletes a task in the active organization.',
+		tags: ['Tasks'],
+		useCaseId: 'task.delete',
+		authenticated: true,
+		requestBody: 'none'
+	},
+
 	// Organizations
 	{
 		method: 'get',

@@ -10,6 +10,7 @@ import { modulePrivateRoutes } from './module'
 import { organizationPrivateRoutes } from './organization'
 import { permissionPrivateRoutes } from './permission'
 import { rolePrivateRoutes } from './role'
+import { taskPrivateRoutes } from './task'
 import { userPrivateRoutes } from './user'
 
 const router = Router()
@@ -27,6 +28,7 @@ router.use('/module', modulePrivateRoutes)
 router.use('/organization', organizationPrivateRoutes)
 router.use('/permission', permissionPrivateRoutes)
 router.use('/role', rolePrivateRoutes)
+router.use('/task', taskPrivateRoutes)
 router.use('/audit', auditPrivateRoutes)
 router.use('/billing', billingPrivateRoutes)
 

@@ -56,6 +56,12 @@ export const STABLE_USE_CASE_IDS = {
 		list: 'role.list',
 		update: 'role.update'
 	},
+	task: {
+		create: 'task.create',
+		delete: 'task.delete',
+		list: 'task.list',
+		update: 'task.update'
+	},
 	user: {
 		create: 'user.create',
 		delete: 'user.delete',
@@ -77,5 +83,6 @@ export const STABLE_REPOSITORY_IDS = {
 	role: 'role',
 	session: 'session',
 	signUpVerificationToken: 'signUpVerificationToken',
+	task: 'task',
 	user: 'user'
 } as const satisfies Record<string, StableRepositoryId>

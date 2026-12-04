@@ -130,3 +130,21 @@ Only the one matching `AUDIT_PROVIDER` env var is activated. Both use the explic
 | ------------------ | ----------------------------------------- | -------------- |
 | `AuditListUseCase` | 🔒✅ `GET /audit/` · perm: `audit.list`   | `audit` 🛡️     |
 | `AuditGetUseCase`  | 🔒✅ `GET /audit/:id` · perm: `audit.get` | `audit` 🛡️     |
+
+---
+
+## Task
+
+**Repository:** `task` (manifest binding, provider: `postgres`)
+
+| Use Case            | Route                                         | Repos accessed | Module guard |
+| ------------------- | --------------------------------------------- | -------------- | ------------ |
+| `TaskCreateUseCase` | 🔒✅ `POST /task/` · perm: `task.create`      | `task` 🛡️      | `tasks`      |
+| `TaskListUseCase`   | 🔒✅ `GET /task/` · perm: `task.list`         | `task` 🛡️      | `tasks`      |
+| `TaskUpdateUseCase` | 🔒✅ `PATCH /task/:id` · perm: `task.update`  | `task` 🛡️      | `tasks`      |
+| `TaskDeleteUseCase` | 🔒✅ `DELETE /task/:id` · perm: `task.delete` | `task` 🛡️      | `tasks`      |
+
+The task module is the canonical tenant-scoped CRUD example. It derives
+`organizationId` from the active membership, enforces it through the repository
+layer, uses shared pagination, and composes `moduleGuard('tasks')` with
+`permissionMiddleware`.

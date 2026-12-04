@@ -8,6 +8,7 @@ import { organizationManifest } from './organization/organization.manifest'
 import { permissionManifest } from './permission/permission.manifest'
 import { roleManifest } from './role/role.manifest'
 import { sessionManifest } from './session/session.manifest'
+import { taskManifest } from './task/task.manifest'
 import { userManifest } from './user/user.manifest'
 
 export const applicationManifest = defineApplication({
@@ -21,6 +22,7 @@ export const applicationManifest = defineApplication({
 		permissionManifest,
 		roleManifest,
 		sessionManifest,
+		taskManifest,
 		userManifest
 	]
 })

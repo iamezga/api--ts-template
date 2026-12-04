@@ -26,6 +26,12 @@ enum RoleScope {
   SYSTEM
 }
 
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+}
+
 model Organization {
   id               String            @id @default(uuid()) @db.Uuid
   name             String
@@ -45,8 +51,27 @@ model Organization {
 
   roles   Role[]
   members Membership[]
+  tasks   Task[]
 
   @@index([scope])
+}
+
+model Task {
+  id             String     @id @default(uuid()) @db.Uuid
+  organizationId String     @db.Uuid
+  title          String
+  description    String?
+  status         TaskStatus @default(PENDING)
+  dueDate        DateTime?  @db.Timestamptz(6)
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(6)
+  deletedAt DateTime? @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId])
+  @@index([organizationId, status])
 }
 
 model Plan {

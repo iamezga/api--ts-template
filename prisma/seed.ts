@@ -91,7 +91,8 @@ async function main(): Promise<void> {
 		{ key: 'organizations', label: 'Organization Management' },
 		{ key: 'memberships', label: 'Membership Management' },
 		{ key: 'audit', label: 'Audit Log' },
-		{ key: 'billing', label: 'Billing' }
+		{ key: 'billing', label: 'Billing' },
+		{ key: 'tasks', label: 'Task Management' }
 	]
 
 	const createdModules: Module[] = []
@@ -133,6 +134,9 @@ async function main(): Promise<void> {
 	const coreModule: Module | undefined = createdModules.find(
 		m => m.key === 'core'
 	)
+	const tasksModule: Module | undefined = createdModules.find(
+		m => m.key === 'tasks'
+	)
 
 	await prisma.plan.upsert({
 		where: { key: 'free' },
@@ -146,7 +150,8 @@ async function main(): Promise<void> {
 				'organizations',
 				'memberships',
 				'audit',
-				'billing'
+				'billing',
+				'tasks'
 			],
 			limits: {},
 			rank: 0,
@@ -164,7 +169,8 @@ async function main(): Promise<void> {
 				'organizations',
 				'memberships',
 				'audit',
-				'billing'
+				'billing',
+				'tasks'
 			],
 			limits: {},
 			rank: 0,
@@ -490,6 +496,38 @@ async function main(): Promise<void> {
 			active: true
 		},
 		{
+			key: 'task.create',
+			label: 'Create Tasks',
+			description: 'Allows creating tasks within an organization.',
+			scope: PermissionScope.MODULE,
+			moduleId: tasksModule?.id,
+			active: true
+		},
+		{
+			key: 'task.list',
+			label: 'List Tasks',
+			description: 'Allows listing tasks within an organization.',
+			scope: PermissionScope.MODULE,
+			moduleId: tasksModule?.id,
+			active: true
+		},
+		{
+			key: 'task.update',
+			label: 'Update Tasks',
+			description: 'Allows updating tasks within an organization.',
+			scope: PermissionScope.MODULE,
+			moduleId: tasksModule?.id,
+			active: true
+		},
+		{
+			key: 'task.delete',
+			label: 'Delete Tasks',
+			description: 'Allows deleting tasks within an organization.',
+			scope: PermissionScope.MODULE,
+			moduleId: tasksModule?.id,
+			active: true
+		},
+		{
 			key: 'billing.checkout',
 			label: 'Create Billing Checkout',
 			description: 'Allows creating a Stripe Checkout session.',
@@ -679,7 +717,11 @@ async function main(): Promise<void> {
 		'permission.get',
 		'permission.list',
 		'audit.get',
-		'audit.list'
+		'audit.list',
+		'task.create',
+		'task.list',
+		'task.update',
+		'task.delete'
 	]
 	const editorPermissions = [
 		'auth.login',
@@ -687,7 +729,10 @@ async function main(): Promise<void> {
 		'user.read',
 		'user.get',
 		'user.list',
-		'membership.select'
+		'membership.select',
+		'task.list',
+		'task.create',
+		'task.update'
 	]
 	const viewerPermissions = [
 		'auth.login',
@@ -697,7 +742,8 @@ async function main(): Promise<void> {
 		'role.read',
 		'role.get',
 		'role.list',
-		'membership.select'
+		'membership.select',
+		'task.list'
 	]
 
 	for (const org of [tenantOrg1, tenantOrg2]) {
