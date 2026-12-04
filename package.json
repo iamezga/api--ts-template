@@ -4,6 +4,7 @@
 	"description": "TypeScript API template designed for multi-tenant apps",
 	"main": "index.js",
 	"scripts": {
+		"setup": "node scripts/setup.mjs",
 		"test": "vitest run",
 		"test:watch": "vitest",
 		"test:coverage": "vitest run --coverage",
