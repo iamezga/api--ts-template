@@ -1,0 +1,15 @@
+meta {
+  name: Deactivate Module
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/private/membership/{{membershipId}}/module/{{moduleId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}

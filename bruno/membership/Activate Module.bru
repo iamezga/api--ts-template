@@ -1,0 +1,21 @@
+meta {
+  name: Activate Module
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/private/membership/{{membershipId}}/module
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "moduleId": "{{moduleId}}"
+  }
+}

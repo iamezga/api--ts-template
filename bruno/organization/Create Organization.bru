@@ -1,0 +1,22 @@
+meta {
+  name: Create Organization
+  type: http
+  seq: 2
+}
+post {
+  url: {{baseUrl}}/api/v1/private/organization
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "name": "Bruno Organization",
+    "slug": "bruno-organization",
+    "timezone": "UTC"
+  }
+}
