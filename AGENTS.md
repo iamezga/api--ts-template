@@ -215,7 +215,6 @@ Private routes: prefix router applies `authMiddleware â†’ authLoggerMiddleware â
 - **Ignore heavy paths:** Never read `node_modules/`, `dist/`, `coverage/`, or historical files in `prisma/migrations/`.
 - **Minimal diffs:** When modifying existing files, output only the relevant changes or targeted edits rather than rewriting entire files unless creating a new module.
 - **No unsolicited refactoring:** Only modify files directly related to the requested task, unless fixing type errors required for `npm run typecheck` and `npm run build` to pass.
-- Always check docs/ROADMAP.md (if it exists) before proposing architectural changes to align with active milestones and design principles.
 
 ## Comments & Documentation Policy
 
