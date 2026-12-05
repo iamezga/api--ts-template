@@ -25,6 +25,10 @@ Configure PostgreSQL, Redis, MongoDB, JWT, email, and Stripe values in `.env`
 before running setup. For MongoDB audit storage, set `AUDIT_PROVIDER=mongo`;
 for PostgreSQL audit storage, set `AUDIT_PROVIDER=postgres`.
 
+For provider variants and new database, queue, or email provider kinds, follow
+[`docs/adding-infrastructure.md`](docs/adding-infrastructure.md). Provider
+swaps remain per-store; cross-store atomicity is not guaranteed.
+
 ## Adding a new module
 
 1. Add the Prisma models and enums in `prisma/schema.prisma`.

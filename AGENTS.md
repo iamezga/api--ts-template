@@ -115,7 +115,8 @@ Custom aliases (`password`, `compare`, `multiAll`) live in [`src/services/valida
 
 ### Repository Wiring
 
-Repositories are registered with explicit bindings in the domain manifest:
+Repositories are registered with explicit bindings in the domain manifest.
+Variants use `select(config)` to choose exactly one eligible binding:
 
 ```ts
 defineRepositoryBinding({
@@ -125,7 +126,23 @@ defineRepositoryBinding({
 })
 ```
 
-Domain manifests list repository bindings explicitly. [`src/core/repositoryManager.ts`](src/core/repositoryManager.ts) instantiates the active binding from `DatabaseClientsMap`. The `audit` repository has two implementations (`MongoAuditRepository`, `PostgresAuditRepository`) — only the one matching `AUDIT_PROVIDER` env var is activated.
+For example, `audit` has MongoDB/PostgreSQL bindings with predicates for
+`AUDIT_PROVIDER`. Domain manifests are the only repository registration
+source. [`src/core/repositoryManager.ts`](src/core/repositoryManager.ts)
+instantiates the active binding from `DatabaseClientsMap`; zero or ambiguous
+eligible bindings fail at initialization.
+
+Database providers are registered in
+[`src/infrastructure/providers/registry.ts`](src/infrastructure/providers/registry.ts),
+with canonical names in `providerNames.ts` and explicit client maps in
+`databaseManager.ts`. Queue infrastructure uses
+[`src/types/queue/QueuePort.ts`](src/types/queue/QueuePort.ts) for neutral
+dispatch and worker contracts and
+[`src/infrastructure/queueProviders/registry.ts`](src/infrastructure/queueProviders/registry.ts)
+for provider selection. Email providers use
+[`src/services/email/providers/registry.ts`](src/services/email/providers/registry.ts).
+Follow [`docs/adding-infrastructure.md`](docs/adding-infrastructure.md) for
+the complete checklist.
 
 ### Dependency Container
 
@@ -173,7 +190,7 @@ await this.container.services.jobService.dispatchUseCase(
 
 The worker ([`src/worker.ts`](src/worker.ts)) routes by `jobType` in the payload: `'useCase'` resolves a semantic use-case ID through `applicationRegistry`, then instantiates it with `useCaseFactory`; `'jobScript'` → `jobScriptFactory`.
 
-Valid queue names come from `QUEUE_NAMES` in [`src/infrastructure/providers/Bullmq.ts`](src/infrastructure/providers/Bullmq.ts). Currently only `['emails']`.
+Valid queue names come from `QUEUE_NAMES` in [`src/infrastructure/queues.ts`](src/infrastructure/queues.ts). Currently only `['emails']`. The active queue system is selected via `QUEUE_PROVIDER` (see `src/infrastructure/queueProviders/registry.ts`).
 
 ### Multi-Tenancy
 

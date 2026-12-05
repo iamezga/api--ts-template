@@ -148,6 +148,16 @@ src/
 
 ## 🔑 Key Concepts
 
+### Infrastructure Extensibility
+
+Repository variants are selected through manifest bindings and database,
+queue, and email provider registries. The complete contribution checklist is
+in [Adding Infrastructure Providers](docs/adding-infrastructure.md).
+
+Provider swaps are per-store mechanism changes, not distributed transaction
+guarantees. The PostgreSQL `TransactionRunner` and the cross-store signup
+compensation behavior are documented in [Transaction Strategy](docs/transactions.md).
+
 ### The Dependency Container
 
 Located in `src/core/dependencyContainer.ts`, this singleton is the heart of the DI system. It instantiates and provides access to all repositories, services, and libraries.
