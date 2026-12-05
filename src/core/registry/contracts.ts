@@ -8,6 +8,7 @@ import { JobInterface } from '@/types/job/JobInterface'
 import { UseCasePermissionValidationData } from '@/types/useCase/UseCasePermissionValidationData'
 import { UseCaseRules } from '@/types/useCase/UseCaseRulesInterface'
 import { StableRepositoryId, StableUseCaseId } from './stableIds'
+import type { Config } from '@/services/config'
 
 export type UseCaseConstructor = {
 	new (
@@ -48,6 +49,7 @@ export interface RepositoryBinding<
 	readonly key: Key
 	readonly provider: P
 	readonly create: RepositoryFactory<P, Interface>
+	readonly select?: (config: Config) => boolean
 }
 
 export interface ModuleManifest<
@@ -175,6 +177,11 @@ function validateRepositories(
 		if (!isProvider(provider)) {
 			throw new RegistryValidationError(
 				`Repository "${key}" in module "${moduleKey}" uses unknown provider "${String(provider)}"`
+			)
+		}
+		if ('select' in binding && typeof binding.select !== 'function') {
+			throw new RegistryValidationError(
+				`Repository "${key}" in module "${moduleKey}" has a select predicate that is not a function`
 			)
 		}
 		if (typeof create !== 'function') {

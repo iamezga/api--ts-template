@@ -165,6 +165,25 @@ describe('module registry contracts', () => {
 		expect(module.repositories).toHaveLength(2)
 	})
 
+	it('rejects repository bindings with a non-function select predicate', () => {
+		expect(() =>
+			validateModuleManifest({
+				key: 'test',
+				useCases: [],
+				repositories: [
+					{
+						key: 'test',
+						provider: 'postgres',
+						select: 'postgres',
+						create: () => ({})
+					}
+				]
+			})
+		).toThrow(
+			'Repository "test" in module "test" has a select predicate that is not a function'
+		)
+	})
+
 	it('rejects private use cases without permission validation data', () => {
 		expect(() =>
 			defineModule({

@@ -19,7 +19,7 @@ import { RoleRepositoryInterface } from '@/modules/role/entities/RoleRepositoryI
 import { SessionRepositoryInterface } from '@/modules/session/entities/SessionRepositoryInterface'
 import { TaskRepositoryInterface } from '@/modules/task/entities/TaskRepositoryInterface'
 import { UserRepositoryInterface } from '@/modules/user/entities/UserRepositoryInterface'
-import { config } from '@/services/config'
+import { config, type Config } from '@/services/config'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 
 /** Maps each stable repository key to its domain repository interface. */
@@ -42,6 +42,7 @@ type RuntimeRepositoryBinding = {
 	key: keyof RepositoryMap
 	provider: Provider
 	create: (client: unknown, container: DependencyContainer) => unknown
+	select?: (config: Config) => boolean
 }
 
 export interface RepositoryManager {
@@ -65,7 +66,8 @@ function isRuntimeRepositoryBinding(
 		typeof candidate.key === 'string' &&
 		typeof candidate.provider === 'string' &&
 		(PROVIDERS as readonly string[]).includes(candidate.provider) &&
-		typeof candidate.create === 'function'
+		typeof candidate.create === 'function' &&
+		(!('select' in candidate) || typeof candidate.select === 'function')
 	)
 }
 
@@ -87,7 +89,6 @@ export function createRepositoryManager(
 		Record<keyof RepositoryMap, RepositoryMap[keyof RepositoryMap]>
 	> = {}
 
-	const auditProvider = config.get('audit.provider') as Provider
 	const bindings: RuntimeRepositoryBinding[] = []
 
 	for (const module of modules) {
@@ -97,34 +98,56 @@ export function createRepositoryManager(
 		}
 	}
 
-	if (
-		bindings.some(binding => binding.key === 'audit') &&
-		!bindings.some(
-			binding => binding.key === 'audit' && binding.provider === auditProvider
-		)
-	) {
-		throw new AppError(
-			`Unsupported audit provider "${String(auditProvider)}"`,
-			HttpStatusCode.INTERNAL_SERVER_ERROR
-		)
+	const bindingsByKey = new Map<
+		keyof RepositoryMap,
+		RuntimeRepositoryBinding[]
+	>()
+	for (const binding of bindings) {
+		const keyBindings = bindingsByKey.get(binding.key) ?? []
+		keyBindings.push(binding)
+		bindingsByKey.set(binding.key, keyBindings)
 	}
 
-	for (const binding of bindings) {
-		if (binding.key === 'audit' && binding.provider !== auditProvider) continue
+	for (const [key, keyBindings] of bindingsByKey) {
+		const eligibleBindings = keyBindings.filter(
+			binding => binding.select?.(config) ?? true
+		)
 
-		const client = clients[binding.provider]
+		if (eligibleBindings.length === 0) {
+			throw new AppError(
+				`Repository "${String(key)}" has no binding eligible for the current config`,
+				HttpStatusCode.INTERNAL_SERVER_ERROR
+			)
+		}
+
+		if (eligibleBindings.length > 1) {
+			const providers = eligibleBindings
+				.map(binding => binding.provider)
+				.join(', ')
+			throw new AppError(
+				`Repository "${String(key)}" has ambiguous binding selection: multiple bindings are eligible (${providers})`,
+				HttpStatusCode.INTERNAL_SERVER_ERROR
+			)
+		}
+
+		const selectedBinding = eligibleBindings[0]
+		const client = clients[selectedBinding.provider]
 		if (!client) continue
 
-		repos[binding.key] = binding.create(
+		repos[key] = selectedBinding.create(
 			client,
 			container
-		) as RepositoryMap[typeof binding.key]
+		) as RepositoryMap[typeof key]
 	}
 
 	return {
 		get<K extends keyof RepositoryMap>(name: K): RepositoryMap[K] {
 			const repo = repos[name]
-			const binding = bindings.find(candidate => candidate.key === name)
+			const binding =
+				bindings.find(
+					candidate =>
+						candidate.key === name && (candidate.select?.(config) ?? true)
+				) ?? bindings.find(candidate => candidate.key === name)
 			if (!binding) {
 				throw new AppError(
 					`Repository "${String(name)}" is not bound in any module manifest`,

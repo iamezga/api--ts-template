@@ -36,11 +36,13 @@ export const auditManifest = defineModule({
 		defineRepositoryBinding({
 			key: STABLE_REPOSITORY_IDS.audit,
 			provider: 'mongo',
+			select: config => config.get('audit.provider') === 'mongo',
 			create: (client, container) => new MongoAuditRepository(client, container)
 		}),
 		defineRepositoryBinding({
 			key: STABLE_REPOSITORY_IDS.audit,
 			provider: 'postgres',
+			select: config => config.get('audit.provider') === 'postgres',
 			create: (client, container) =>
 				new PostgresAuditRepository(client, container)
 		})
