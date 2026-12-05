@@ -155,7 +155,7 @@ export const config = convict({
 	},
 	audit: {
 		provider: {
-			doc: 'Audit repository provider. Must be "postgres" or "mongo" and set via env AUDIT_PROVIDER',
+			doc: 'Audit repository provider. Must be a configured database provider with an eligible audit binding; set via env AUDIT_PROVIDER',
 			format: String,
 			env: 'AUDIT_PROVIDER',
 			default: ''
