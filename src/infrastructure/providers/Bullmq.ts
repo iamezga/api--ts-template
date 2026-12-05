@@ -1,7 +1,15 @@
 import { AppError, HttpStatusCode } from '@/errors'
 import { ProviderInterface } from '@/types/providers/ProviderInterface'
-import { Queue } from 'bullmq'
+import { Job, JobsOptions, Queue, Worker } from 'bullmq'
 import { Logger } from 'pino'
+import { QUEUE_NAMES, QueueName } from '@/infrastructure/queues'
+import {
+	DispatchOptions,
+	JobQueueProvider,
+	QueuePort,
+	WorkerJob,
+	WorkerPort
+} from '@/types/queue/QueuePort'
 
 /**
  * Defines the names of all available queues in the application.
@@ -13,11 +21,28 @@ import { Logger } from 'pino'
  * export const QUEUE_NAMES = ['emails', 'notifications', 'reports'] as const
  * ```
  */
-export const QUEUE_NAMES = ['emails'] as const
-export type QueueName = (typeof QUEUE_NAMES)[number]
+export { QUEUE_NAMES, type QueueName } from '@/infrastructure/queues'
 
 type QueuesMap = {
 	[K in QueueName]?: Queue
+}
+
+export function toBullmqJobOptions(
+	options?: DispatchOptions
+): JobsOptions | undefined {
+	if (!options) return undefined
+
+	const jobOptions: JobsOptions = {}
+	if (options.delayMs !== undefined) jobOptions.delay = options.delayMs
+	if (options.priority !== undefined) jobOptions.priority = options.priority
+	if (options.attempts !== undefined) jobOptions.attempts = options.attempts
+	if (options.backoff) {
+		jobOptions.backoff = {
+			type: options.backoff.type,
+			delay: options.backoff.delayMs
+		}
+	}
+	return jobOptions
 }
 
 /**
@@ -39,7 +64,7 @@ type QueuesMap = {
  *
  * @implements {ProviderInterface}
  */
-export class Bullmq implements ProviderInterface {
+export class Bullmq implements ProviderInterface, JobQueueProvider {
 	public displayName = 'BullMQ Queue Manager'
 	private logger: Logger
 	private queues: QueuesMap = {}
@@ -114,7 +139,7 @@ export class Bullmq implements ProviderInterface {
 	 * await emailQueue.add('sendWelcomeEmail', { userId: '123' })
 	 * ```
 	 */
-	public getQueue<K extends QueueName>(name: K): Queue {
+	public getQueue<K extends QueueName>(name: K): QueuePort {
 		const queue = this.queues[name]
 		if (!queue) {
 			throw new AppError(
@@ -122,7 +147,11 @@ export class Bullmq implements ProviderInterface {
 				HttpStatusCode.INTERNAL_SERVER_ERROR
 			)
 		}
-		return queue
+		return {
+			add: async (jobName, payload, options) => {
+				await queue.add(jobName, payload, toBullmqJobOptions(options))
+			}
+		}
 	}
 
 	/**
@@ -145,4 +174,48 @@ export class Bullmq implements ProviderInterface {
 		this.queues = {}
 		this.isConnected = false
 	}
+}
+
+export function createBullmqWorker<TPayload>(
+	queueName: QueueName,
+	connectionConfig: {
+		host: string
+		port: number
+		password: string
+		db: number
+	},
+	handler: (job: WorkerJob<TPayload>) => Promise<unknown>
+): WorkerPort {
+	const worker = new Worker<TPayload>(
+		queueName,
+		async (job: Job<TPayload>) => {
+			return handler({
+				id: job.id,
+				name: job.name,
+				data: job.data,
+				attemptsMade: job.attemptsMade
+			})
+		},
+		{
+			connection: {
+				host: connectionConfig.host,
+				port: connectionConfig.port,
+				password: connectionConfig.password || undefined,
+				db: connectionConfig.db
+			},
+			concurrency: 5,
+			removeOnComplete: { count: 1000 },
+			removeOnFail: { count: 5000 }
+		}
+	)
+
+	const port: WorkerPort = {
+		name: worker.name,
+		close: () => worker.close(),
+		on: (event, listener) => {
+			worker.on(event, listener)
+			return port
+		}
+	}
+	return port
 }

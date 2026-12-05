@@ -1,11 +1,12 @@
 import { AppError, HttpStatusCode } from '@/errors'
 import { config } from '@/services/config'
 import logger from '@/services/logger'
-import { Queue } from 'bullmq'
-import { Bullmq, QUEUE_NAMES, QueueName } from './providers/Bullmq'
+import { QUEUE_NAMES, QueueName } from './queues'
+import { Bullmq } from './providers/Bullmq'
+import { QueuePort } from '@/types/queue/QueuePort'
 
 export type QueueMap = {
-	[K in QueueName]: Queue
+	[K in QueueName]: QueuePort
 }
 
 export interface QueueManager {

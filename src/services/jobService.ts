@@ -1,6 +1,6 @@
 import { StableUseCaseId } from '@/core/registry'
 import { AppError, HttpStatusCode } from '@/errors'
-import { QueueName } from '@/infrastructure/providers/Bullmq'
+import { QueueName } from '@/infrastructure/queues'
 import { QueueManager } from '@/infrastructure/queueManager'
 import { JobScriptKeys } from '@/jobScripts'
 import { applicationRegistry } from '@/modules/applicationManifest'
@@ -11,7 +11,7 @@ import {
 	UseCaseJobPayload
 } from '@/types/jobScript/JobPayload'
 import { JobServiceInterface } from '@/types/jobService/JobServiceInterface'
-import { JobsOptions } from 'bullmq'
+import { DispatchOptions } from '@/types/queue/QueuePort'
 
 export class JobService implements JobServiceInterface {
 	constructor(private queueManager: QueueManager) {}
@@ -21,13 +21,13 @@ export class JobService implements JobServiceInterface {
 	 * @param {QueueName} queueName The name of the queue to add the job to.
 	 * @param {string} jobName The name of the job, used by the worker to identify the task.
 	 * @param {AnyJobPayload} payload The data required for the job to be executed.
-	 * @param {JobsOptions} [options] Optional BullMQ job options (e.g., delay, priority).
+	 * @param {DispatchOptions} [options] Optional provider-neutral job options.
 	 */
 	public async dispatch(
 		queueName: QueueName,
 		jobName: string,
 		payload: AnyJobPayload,
-		options?: JobsOptions
+		options?: DispatchOptions
 	): Promise<void> {
 		const queue = this.queueManager.get(queueName)
 		// The service's only responsibility is to add a job to the queue.
@@ -42,13 +42,13 @@ export class JobService implements JobServiceInterface {
 	 * @param queueName - Target queue.
 	 * @param useCaseId - Stable ID of the use case the worker must resolve.
 	 * @param job - Job whose data/meta/user are serialized into the payload.
-	 * @param options - Optional BullMQ job options (e.g. delay, priority).
+	 * @param options - Optional provider-neutral job options.
 	 */
 	dispatchUseCase(
 		queueName: QueueName,
 		useCaseId: StableUseCaseId,
 		job: JobInterface,
-		options: JobsOptions = {}
+		options: DispatchOptions = {}
 	) {
 		try {
 			applicationRegistry.getUseCase(useCaseId)
@@ -78,13 +78,13 @@ export class JobService implements JobServiceInterface {
 	 * @param queueName - Target queue.
 	 * @param scriptName - Key of the job script the worker must resolve.
 	 * @param job - Job whose id/data are serialized into the payload.
-	 * @param options - Optional BullMQ job options (e.g. delay, priority).
+	 * @param options - Optional provider-neutral job options.
 	 */
 	dispatchJobScript(
 		queueName: QueueName,
 		scriptName: JobScriptKeys,
 		job: JobInterface,
-		options: JobsOptions = {}
+		options: DispatchOptions = {}
 	) {
 		const payload: JobScriptJobPayload = {
 			id: job.getId(),

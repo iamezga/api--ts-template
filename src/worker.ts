@@ -2,11 +2,12 @@ import { getContainer } from '@/core/dependencyContainer'
 import { jobScriptFactory } from '@/core/jobScriptFactory'
 import { useCaseFactory } from '@/core/useCaseFactory'
 import { infrastructureManager } from '@/infrastructure'
-import { QUEUE_NAMES, QueueName } from '@/infrastructure/providers/Bullmq'
+import { QUEUE_NAMES, QueueName } from '@/infrastructure/queues'
+import { createBullmqWorker } from '@/infrastructure/providers/Bullmq'
+import { WorkerPort } from '@/types/queue/QueuePort'
 import { Job as AppJob } from '@/lib/Job'
 import { applicationRegistry } from '@/modules/applicationManifest'
 import logger from '@/services/logger'
-import { Job, Worker } from 'bullmq'
 import { AppError } from './errors'
 import { config } from './services/config'
 import { JobMetaInterface } from './types/job/JobMetaInterface'
@@ -59,15 +60,16 @@ async function main() {
 	 * To instance multiples Workers only add the names of each queue.
 	 * `npm run worker emails notifications`
 	 */
-	const workers: Worker[] = []
+	const workers: WorkerPort[] = []
 
 	for (const queueName of queueNames) {
-		const worker = new Worker(
+		const worker = createBullmqWorker<AnyJobPayload>(
 			queueName,
-			async (job: Job) => {
+			config.get('database.redis'),
+			async job => {
 				// The payload should define what type of job this is.
 				// This allows the worker to be a generic "job router".
-				const jobPayload = job.data as AnyJobPayload
+				const jobPayload = job.data
 				const { jobType } = jobPayload
 
 				logger.debug(
@@ -152,12 +154,6 @@ async function main() {
 					default:
 						throw new AppError(`Unknown job type: ${jobType}`, 500)
 				}
-			},
-			{
-				connection: config.get('database.redis'),
-				concurrency: 5,
-				removeOnComplete: { count: 1000 },
-				removeOnFail: { count: 5000 }
 			}
 		)
 		workers.push(worker)

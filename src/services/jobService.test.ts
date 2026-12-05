@@ -1,5 +1,5 @@
 import { Mocked, vi } from 'vitest'
-import { QueueName } from '../infrastructure/providers/Bullmq'
+import { QueueName } from '../infrastructure/queues'
 import { QueueManager } from '../infrastructure/queueManager'
 import { JobScriptKeys } from '../jobScripts'
 import { STABLE_USE_CASE_IDS } from '../core/registry'
@@ -36,7 +36,7 @@ describe('JobService', () => {
 			scriptName: 'CleanUpOldSessionsJob' as JobScriptKeys,
 			jobData: { some: 'data' }
 		}
-		const options = { delay: 1000 }
+		const options = { delayMs: 1000 }
 
 		await jobService.dispatch(queueName, jobName, payload, options)
 
