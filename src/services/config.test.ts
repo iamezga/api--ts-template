@@ -55,6 +55,22 @@ describe('Application Configuration', () => {
 		}).rejects.toThrow(/Unknown database provider/)
 	})
 
+	it('should reject unknown queue providers', async () => {
+		process.env.QUEUE_PROVIDER = 'unknown'
+
+		await expect(async () => {
+			await import('./config')
+		}).rejects.toThrow(/queue.provider/)
+	})
+
+	it('should default queue provider to bullmq', async () => {
+		delete process.env.QUEUE_PROVIDER
+
+		const { config: reloadedConfig } = await import('./config')
+
+		expect(reloadedConfig.get('queue.provider')).toBe('bullmq')
+	})
+
 	it('should reject provider names inherited from Object.prototype', async () => {
 		process.env.DATABASE_PROVIDERS = 'postgres,constructor'
 

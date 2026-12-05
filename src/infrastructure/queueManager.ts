@@ -2,8 +2,8 @@ import { AppError, HttpStatusCode } from '@/errors'
 import { config } from '@/services/config'
 import logger from '@/services/logger'
 import { QUEUE_NAMES, QueueName } from './queues'
-import { Bullmq } from './providers/Bullmq'
 import { QueuePort } from '@/types/queue/QueuePort'
+import { resolveQueueProviderEntry } from './queueProviders/registry'
 
 export type QueueMap = {
 	[K in QueueName]: QueuePort
@@ -16,15 +16,16 @@ export interface QueueManager {
 	shutdown(): Promise<void>
 }
 
-const bullmqProvider = new Bullmq(config.get('database.redis'), logger)
+const queueProviderEntry = resolveQueueProviderEntry(config)
+const queueProvider = queueProviderEntry.createProvider(config, logger)
 
 const initializedQueues: Partial<QueueMap> = {}
 
 export const queueManager: QueueManager = {
 	async initialize() {
-		await bullmqProvider.connect()
+		await queueProvider.connect()
 		for (const name of QUEUE_NAMES) {
-			initializedQueues[name] = bullmqProvider.getQueue(name)
+			initializedQueues[name] = queueProvider.getQueue(name)
 		}
 	},
 	get<K extends QueueName>(name: K): QueueMap[K] {
@@ -40,7 +41,7 @@ export const queueManager: QueueManager = {
 		return initializedQueues as QueueMap
 	},
 	async shutdown(): Promise<void> {
-		await bullmqProvider.disconnect()
+		await queueProvider.disconnect()
 		// Clear internal state for test isolation
 		Object.keys(initializedQueues).forEach(
 			key => delete initializedQueues[key as QueueName]

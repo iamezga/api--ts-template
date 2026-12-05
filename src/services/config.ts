@@ -1,5 +1,6 @@
 import convict from 'convict'
 import { DATABASE_PROVIDER_NAMES } from '@/infrastructure/providers/providerNames'
+import { QUEUE_PROVIDER_NAMES } from '@/infrastructure/queueProviders/providerNames'
 
 convict.addFormat({
 	name: 'databaseProviders',
@@ -157,6 +158,14 @@ export const config = convict({
 			format: String,
 			env: 'AUDIT_PROVIDER',
 			default: ''
+		}
+	},
+	queue: {
+		provider: {
+			doc: 'Queue system provider.',
+			format: [...QUEUE_PROVIDER_NAMES],
+			default: 'bullmq',
+			env: 'QUEUE_PROVIDER'
 		}
 	},
 	email: {

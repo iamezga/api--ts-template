@@ -1,12 +1,18 @@
-import { Queue } from 'bullmq'
+import { Queue, Worker } from 'bullmq'
 import { Mock, vi } from 'vitest'
-import { Bullmq, QUEUE_NAMES, toBullmqJobOptions } from './Bullmq'
+import {
+	Bullmq,
+	QUEUE_NAMES,
+	createBullmqWorker,
+	toBullmqJobOptions
+} from './Bullmq'
 import { createLoggerMock } from '@/test-utils/mocks'
 
 const mockLogger = createLoggerMock()
 
 vi.mock('bullmq', () => ({
-	Queue: vi.fn()
+	Queue: vi.fn(),
+	Worker: vi.fn()
 }))
 
 vi.mock('@/services/logger', () => ({
@@ -176,5 +182,78 @@ describe('Bullmq', () => {
 			}),
 			'Failed to initialize BullMQ Queue Manager'
 		)
+	})
+
+	it('should create a provider-neutral WorkerPort through createBullmqWorker', async () => {
+		const workerMock = {
+			name: 'emails',
+			close: vi.fn().mockResolvedValue(undefined),
+			on: vi.fn()
+		}
+		;(Worker as unknown as Mock).mockImplementation(function () {
+			return workerMock
+		})
+		const handler = vi.fn().mockResolvedValue(undefined)
+
+		const worker = createBullmqWorker(
+			'emails',
+			{ host: 'localhost', port: 6379, password: '', db: 0 },
+			handler
+		)
+
+		expect(worker.name).toBe('emails')
+		expect(Worker).toHaveBeenCalledWith(
+			'emails',
+			expect.any(Function),
+			expect.objectContaining({
+				concurrency: 5
+			})
+		)
+		await expect(worker.close()).resolves.toBeUndefined()
+	})
+
+	it('should adapt BullMQ jobs to WorkerJob and support error subscription', async () => {
+		const workerMock = {
+			name: 'emails',
+			close: vi.fn().mockResolvedValue(undefined),
+			on: vi.fn()
+		}
+		;(Worker as unknown as Mock).mockImplementation(function () {
+			return workerMock
+		})
+		const handler = vi.fn().mockResolvedValue('done')
+
+		const worker = createBullmqWorker(
+			'emails',
+			{ host: 'localhost', port: 6379, password: '', db: 0 },
+			handler
+		)
+
+		const processor = (Worker as unknown as Mock).mock.calls.at(
+			-1
+		)?.[1] as (job: {
+			id?: string
+			name?: string
+			data?: unknown
+			attemptsMade?: number
+		}) => Promise<unknown>
+		const bullmqJob = {
+			id: 'job-1',
+			name: 'sendEmail',
+			data: { userId: 'u1' },
+			attemptsMade: 2
+		}
+
+		await expect(processor(bullmqJob)).resolves.toBe('done')
+		expect(handler).toHaveBeenCalledWith({
+			id: 'job-1',
+			name: 'sendEmail',
+			data: { userId: 'u1' },
+			attemptsMade: 2
+		})
+
+		const listener = vi.fn()
+		expect(worker.on('error', listener)).toBe(worker)
+		expect(workerMock.on).toHaveBeenCalledWith('error', listener)
 	})
 })

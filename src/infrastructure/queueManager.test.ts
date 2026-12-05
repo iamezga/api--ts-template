@@ -22,13 +22,11 @@ const setupQueueManager = async () => {
 
 	const queueNames = ['emails'] as const
 
-	const BullmqMock = vi.fn(function () {
-		return providerInstance
-	})
-
-	vi.doMock('@/infrastructure/providers/Bullmq', () => ({
-		Bullmq: BullmqMock,
-		QUEUE_NAMES: queueNames
+	vi.doMock('@/infrastructure/queueProviders/registry', () => ({
+		resolveQueueProviderEntry: vi.fn(() => ({
+			createProvider: vi.fn(() => providerInstance),
+			createWorker: vi.fn()
+		}))
 	}))
 
 	for (const name of queueNames) {
@@ -41,8 +39,7 @@ const setupQueueManager = async () => {
 		queueManager: mod.queueManager,
 		providerInstance,
 		queueNames,
-		mockQueues,
-		BullmqMock
+		mockQueues
 	}
 }
 

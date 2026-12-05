@@ -3,7 +3,7 @@ import { jobScriptFactory } from '@/core/jobScriptFactory'
 import { useCaseFactory } from '@/core/useCaseFactory'
 import { infrastructureManager } from '@/infrastructure'
 import { QUEUE_NAMES, QueueName } from '@/infrastructure/queues'
-import { createBullmqWorker } from '@/infrastructure/providers/Bullmq'
+import { resolveQueueProviderEntry } from '@/infrastructure/queueProviders/registry'
 import { WorkerPort } from '@/types/queue/QueuePort'
 import { Job as AppJob } from '@/lib/Job'
 import { applicationRegistry } from '@/modules/applicationManifest'
@@ -61,11 +61,12 @@ async function main() {
 	 * `npm run worker emails notifications`
 	 */
 	const workers: WorkerPort[] = []
+	const queueProviderEntry = resolveQueueProviderEntry(config)
 
 	for (const queueName of queueNames) {
-		const worker = createBullmqWorker<AnyJobPayload>(
+		const worker = queueProviderEntry.createWorker<AnyJobPayload>(
+			config,
 			queueName,
-			config.get('database.redis'),
 			async job => {
 				// The payload should define what type of job this is.
 				// This allows the worker to be a generic "job router".
