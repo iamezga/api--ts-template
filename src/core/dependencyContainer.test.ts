@@ -53,6 +53,8 @@ describe('dependencyContainer', () => {
 						return 'test'
 					case 'appName':
 						return 'test-app'
+					case 'email.provider':
+						return 'log'
 					case 'email':
 						return {
 							provider: 'log',
@@ -183,6 +185,9 @@ describe('dependencyContainer', () => {
 		vi.doMock('@/services/config', () => ({
 			config: {
 				get: (key: string) => {
+					if (key === 'email.provider') {
+						return 'nodemailer'
+					}
 					if (key === 'email') {
 						return {
 							provider: 'nodemailer',

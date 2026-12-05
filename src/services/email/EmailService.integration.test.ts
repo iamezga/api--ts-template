@@ -24,11 +24,7 @@ import { config } from '../../services/config'
 import logger from '../../services/logger'
 import { EmailService } from './EmailService'
 import { InMemoryEmailTemplateRegistry } from './EmailTemplateRegistry'
-import { LogEmailProvider } from './providers/LogEmailProvider'
-import {
-	NodemailerConfig,
-	NodemailerProvider
-} from './providers/NodemailerProvider'
+import { resolveEmailProvider } from './providers/registry'
 import { defaultEmailTemplates } from './templates'
 
 const testEmail = process.env.TEST_EMAIL
@@ -45,22 +41,7 @@ describeIntegration('EmailService Integration Tests (Manual)', () => {
 
 	beforeAll(() => {
 		const baseLogger = logger.child({ service: 'email-test' })
-		const provider =
-			emailConfig.provider === 'nodemailer'
-				? new NodemailerProvider(
-						{
-							host: emailConfig.nodemailer.host,
-							port: emailConfig.nodemailer.port,
-							secure: emailConfig.nodemailer.secure,
-							auth: {
-								user: emailConfig.nodemailer.auth.user,
-								pass: emailConfig.nodemailer.auth.pass
-							},
-							from: emailConfig.nodemailer.from
-						} as NodemailerConfig,
-						baseLogger
-					)
-				: new LogEmailProvider(baseLogger)
+		const provider = resolveEmailProvider(config, baseLogger)
 
 		const registry = new InMemoryEmailTemplateRegistry()
 		defaultEmailTemplates.forEach(template => registry.register(template))

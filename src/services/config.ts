@@ -1,6 +1,7 @@
-import convict from 'convict'
 import { DATABASE_PROVIDER_NAMES } from '@/infrastructure/providers/providerNames'
 import { QUEUE_PROVIDER_NAMES } from '@/infrastructure/queueProviders/providerNames'
+import { EMAIL_PROVIDER_NAMES } from '@/services/email/providers/providerNames'
+import convict from 'convict'
 
 convict.addFormat({
 	name: 'databaseProviders',
@@ -170,7 +171,7 @@ export const config = convict({
 	},
 	email: {
 		provider: {
-			format: ['log', 'nodemailer'],
+			format: [...EMAIL_PROVIDER_NAMES],
 			default: 'log',
 			env: 'EMAIL_PROVIDER'
 		},
