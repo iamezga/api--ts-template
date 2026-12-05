@@ -11,6 +11,7 @@ import { dayjs } from '@/services/dayjs'
 import { JobService } from '@/services/jobService'
 import logger from '@/services/logger'
 import { validator } from '@/services/validationService'
+import { createPrismaTransactionRunner } from '@/services/transactions/prismaTransactionRunner'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { utils } from '@/utils'
 import * as argon2 from 'argon2'
@@ -53,7 +54,8 @@ export const getContainer = (): DependencyContainer => {
 		dayjs,
 		auditService: auditServiceInstance,
 		jobService: new JobService(queueManager),
-		emailService
+		emailService,
+		transactionRunner: createPrismaTransactionRunner(databaseManager)
 	}
 
 	dependencyContainer = {

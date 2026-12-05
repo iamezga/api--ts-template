@@ -49,6 +49,12 @@ describe('AuthSignupUseCase', () => {
 		dispatchUseCase: vi.fn(async () => undefined),
 		dispatch: vi.fn(async () => undefined)
 	}
+	const transactionClient = {}
+	const mockTransactionRunner = {
+		withTransaction: vi.fn(async operation =>
+			operation(transactionClient)
+		)
+	}
 
 	const makeContainer = (): DependencyContainer =>
 		({
@@ -56,7 +62,8 @@ describe('AuthSignupUseCase', () => {
 			repositoryManager: mockRepositoryManager,
 			databaseManager: mockDatabaseManager as unknown as DatabaseManager,
 			services: {
-				jobService: mockJobService
+				jobService: mockJobService,
+				transactionRunner: mockTransactionRunner
 			},
 			libs: {
 				argon2: {
@@ -114,8 +121,10 @@ describe('AuthSignupUseCase', () => {
 				email: 'john.doe@example.com',
 				status: 'pending',
 				config: {}
-			})
+			}),
+			expect.anything()
 		)
+		expect(mockTransactionRunner.withTransaction).toHaveBeenCalled()
 	})
 
 	it('should throw error if email is already in use', async () => {
@@ -176,7 +185,8 @@ describe('AuthSignupUseCase', () => {
 				email: 'jane@example.com',
 				status: 'pending',
 				config: {}
-			})
+			}),
+			expect.anything()
 		)
 
 		// Verify that verification token was created via repository with the created user's ID
@@ -263,7 +273,10 @@ describe('AuthSignupUseCase', () => {
 		).rejects.toThrow('Redis unavailable')
 
 		// Compensating action must have been called with the created user's id
-		expect(userRepository.hardDelete).toHaveBeenCalledWith('new-user-id')
+		expect(userRepository.hardDelete).toHaveBeenCalledWith(
+			'new-user-id',
+			expect.anything()
+		)
 	})
 
 	it('should log an error when the rollback hard-delete also fails', async () => {

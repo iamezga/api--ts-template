@@ -1,4 +1,5 @@
 import { UserAuthDetails } from '@/modules/auth/entities/AuthDataTypes'
+import { TransactionContext } from '@/types/services/TransactionRunner'
 import { RepositoryInterface } from '@/types/repository/RepositoryInterface'
 import { User, UserCreateInput, UserStatus, UserUpdateInput } from './User'
 import { UserFilters } from './UserFilters'
@@ -45,6 +46,8 @@ export interface UserRepositoryInterface extends RepositoryInterface<
 	 */
 	findStatusById(id: string): Promise<UserStatus | null>
 
+	create(data: UserCreateInput, transaction?: TransactionContext): Promise<User>
+
 	/**
 	 * Permanently removes a user record from the database (hard delete).
 	 * Reserved for compensating transactions — use the soft-delete `delete` for
@@ -53,5 +56,5 @@ export interface UserRepositoryInterface extends RepositoryInterface<
 	 * @param {string} id - The user ID
 	 * @returns {Promise<boolean>} True if the record was removed
 	 */
-	hardDelete(id: string): Promise<boolean>
+	hardDelete(id: string, transaction?: TransactionContext): Promise<boolean>
 }

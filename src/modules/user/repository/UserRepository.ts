@@ -3,6 +3,7 @@ import { DatabaseClientsMap } from '@/infrastructure/databaseManager'
 import { UserAuthDetails } from '@/modules/auth/entities/AuthDataTypes'
 import { UserRepositoryInterface } from '@/modules/user/entities/UserRepositoryInterface'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
+import { TransactionContext } from '@/types/services/TransactionRunner'
 import {
 	NormalizedPaginationInput,
 	PaginatedResponse
@@ -88,7 +89,10 @@ export class UserRepository implements UserRepositoryInterface {
 	 * @param data - The data for the new user.
 	 * @returns {Promise<User>} The created user entity.
 	 */
-	async create(data: UserCreateInput): Promise<User> {
+	async create(
+		data: UserCreateInput,
+		transaction?: TransactionContext
+	): Promise<User> {
 		const createData: Prisma.UserCreateInput = {
 			...data,
 			config:
@@ -97,7 +101,8 @@ export class UserRepository implements UserRepositoryInterface {
 					: undefined
 		}
 
-		const prismaUser = await this.db.user.create({ data: createData })
+		const db = (transaction as Prisma.TransactionClient | undefined) ?? this.db
+		const prismaUser = await db.user.create({ data: createData })
 		return this.userMapper.mapToDomain(prismaUser)
 	}
 
@@ -229,8 +234,12 @@ export class UserRepository implements UserRepositoryInterface {
 	 * @param id - The user ID to remove.
 	 * @returns {Promise<boolean>} True if the record was removed.
 	 */
-	async hardDelete(id: string): Promise<boolean> {
-		const user = await this.db.user.delete({ where: { id } })
+	async hardDelete(
+		id: string,
+		transaction?: TransactionContext
+	): Promise<boolean> {
+		const db = (transaction as Prisma.TransactionClient | undefined) ?? this.db
+		const user = await db.user.delete({ where: { id } })
 		return !!user
 	}
 }

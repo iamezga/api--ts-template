@@ -39,9 +39,10 @@ export class AuthSignupUseCase extends UseCase<AuthSignupJobInterface> {
 	 * Executes the business logic for user signup.
 	 * Creates a user with pending status, generates an email verification token, and sends verification email.
 	 *
-	 * Atomicity: `userRepo.create` (Postgres) and `signUpVerificationTokenRepo.createToken` (Redis)
-	 * cannot share a single ACID transaction. A compensating transaction is used instead:
-	 * if token creation fails, the user record is hard-deleted so no orphan is left.
+	 * Atomicity: `userRepo.create` is scoped to a PostgreSQL transaction, while
+	 * `signUpVerificationTokenRepo.createToken` uses Redis and cannot participate
+	 * in that transaction. Redis token failure uses a compensating PostgreSQL
+	 * transaction to hard-delete the user; cross-store atomicity is not guaranteed.
 	 *
 	 * @param {AuthSignupJobInterface} job - The Job object containing the signup data.
 	 * @returns {Promise<UseCaseResponseInterface<{ message: string }>>} A promise that resolves to success message.
@@ -70,7 +71,10 @@ export class AuthSignupUseCase extends UseCase<AuthSignupJobInterface> {
 			config: {}
 		}
 
-		const createdUser = await userRepo.create(newUserData)
+		const createdUser =
+			await this.container.services.transactionRunner.withTransaction(
+				transaction => userRepo.create(newUserData, transaction)
+			)
 
 		const signUpVerificationTokenRepo = this.container.repositoryManager.get(
 			'signUpVerificationToken'
@@ -85,12 +89,16 @@ export class AuthSignupUseCase extends UseCase<AuthSignupJobInterface> {
 				{ error: tokenError, userId: createdUser.id },
 				`Verification token creation failed for ${createdUser.email}; rolling back user creation`
 			)
-			await userRepo.hardDelete(createdUser.id).catch(deleteErr => {
-				job.logger.error(
-					{ error: deleteErr, userId: createdUser.id },
-					`Failed to rollback user creation for ${createdUser.email}`
+			await this.container.services.transactionRunner
+				.withTransaction(transaction =>
+					userRepo.hardDelete(createdUser.id, transaction)
 				)
-			})
+				.catch(deleteErr => {
+					job.logger.error(
+						{ error: deleteErr, userId: createdUser.id },
+						`Failed to rollback user creation for ${createdUser.email}`
+					)
+				})
 			throw tokenError
 		}
 
