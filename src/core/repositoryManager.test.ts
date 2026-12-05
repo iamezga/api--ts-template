@@ -257,7 +257,7 @@ describe('RepositoryManager', () => {
 		})
 
 		expect(() => createRepositoryManager(clients, container, [module])).toThrow(
-			'Repository "audit" has no binding eligible for the current config'
+			'Repository "audit" has no binding eligible for the current config (declared providers: mongo, postgres)'
 		)
 	})
 

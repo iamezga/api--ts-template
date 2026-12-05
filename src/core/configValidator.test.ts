@@ -93,7 +93,9 @@ describe('configValidator', () => {
 			expect(() => validateConfig()).not.toThrow()
 		})
 
-		it('should throw when audit.provider is in database.providers but unsupported', () => {
+		it('should not reject a configured provider without a repository binding', () => {
+			// Binding eligibility is repositoryManager's job (manifests are the
+			// source of truth); validateConfig only checks config consistency.
 			mockGet.mockImplementation((key: string) => {
 				if (key === 'audit.provider') return 'redis'
 				if (key === 'database.providers') return ['postgres', 'mongo', 'redis']
@@ -102,9 +104,7 @@ describe('configValidator', () => {
 				return undefined
 			})
 
-			expect(() => validateConfig()).toThrow(
-				'Unsupported audit.provider="redis"'
-			)
+			expect(() => validateConfig()).not.toThrow()
 		})
 	})
 })

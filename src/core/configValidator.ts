@@ -22,12 +22,9 @@ export function validateConfig() {
 		)
 	}
 
-	if (auditProvider !== 'postgres' && auditProvider !== 'mongo') {
-		throw new AppError(
-			`Unsupported audit.provider="${String(auditProvider)}"`,
-			HttpStatusCode.INTERNAL_SERVER_ERROR
-		)
-	}
+	// Binding eligibility (whether a repository implementation exists for
+	// audit.provider) is enforced by repositoryManager at container init —
+	// manifests are the single source of truth, no hardcoded provider lists here.
 
 	//| JWT
 	const jwtSecret = config.get('jwt.secret')

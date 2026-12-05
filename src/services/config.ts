@@ -1,4 +1,32 @@
 import convict from 'convict'
+import { DATABASE_PROVIDER_NAMES } from '@/infrastructure/providers/providerNames'
+
+convict.addFormat({
+	name: 'databaseProviders',
+	// Convict only invokes custom coercers for string values (env vars),
+	// so the input is always a string here.
+	coerce: (value: string) =>
+		value
+			.split(',')
+			.map(provider => provider.trim())
+			.filter(Boolean),
+	validate: (value: unknown) => {
+		if (!Array.isArray(value)) {
+			throw new Error('database.providers must be an array')
+		}
+
+		const unknownProviders = value.filter(
+			provider =>
+				typeof provider !== 'string' ||
+				!(DATABASE_PROVIDER_NAMES as readonly string[]).includes(provider)
+		)
+		if (unknownProviders.length > 0) {
+			throw new Error(
+				`Unknown database provider "${String(unknownProviders.join(', '))}". Available providers: ${DATABASE_PROVIDER_NAMES.join(', ')}`
+			)
+		}
+	}
+})
 
 export const config = convict({
 	appName: {
@@ -66,7 +94,7 @@ export const config = convict({
 	database: {
 		/** List of active database providers for this project. Order is not relevant. */
 		providers: {
-			format: Array,
+			format: 'databaseProviders',
 			default: ['postgres', 'redis', 'mongo'],
 			env: 'DATABASE_PROVIDERS'
 		},

@@ -46,4 +46,41 @@ describe('Application Configuration', () => {
 			await import('./config')
 		}).rejects.toThrow(/port: ports must be within range 0 - 65535/)
 	})
+
+	it('should reject unknown database providers', async () => {
+		process.env.DATABASE_PROVIDERS = 'postgres,unknown'
+
+		await expect(async () => {
+			await import('./config')
+		}).rejects.toThrow(/Unknown database provider/)
+	})
+
+	it('should reject provider names inherited from Object.prototype', async () => {
+		process.env.DATABASE_PROVIDERS = 'postgres,constructor'
+
+		await expect(async () => {
+			await import('./config')
+		}).rejects.toThrow(/Unknown database provider/)
+	})
+
+	it('should accept comma-separated database providers', async () => {
+		process.env.DATABASE_PROVIDERS = 'postgres, redis'
+
+		const { config: reloadedConfig } = await import('./config')
+
+		expect(reloadedConfig.get('database.providers')).toEqual([
+			'postgres',
+			'redis'
+		])
+	})
+
+	it('should reject a non-array database.providers value', () => {
+		config.set('database.providers', {} as never)
+
+		expect(() => config.validate({ allowed: 'strict' })).toThrow(
+			/must be an array/
+		)
+
+		config.set('database.providers', ['postgres', 'redis', 'mongo'])
+	})
 })

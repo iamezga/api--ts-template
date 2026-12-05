@@ -114,8 +114,11 @@ export function createRepositoryManager(
 		)
 
 		if (eligibleBindings.length === 0) {
+			const declaredProviders = [
+				...new Set(keyBindings.map(binding => binding.provider))
+			].join(', ')
 			throw new AppError(
-				`Repository "${String(key)}" has no binding eligible for the current config`,
+				`Repository "${String(key)}" has no binding eligible for the current config (declared providers: ${declaredProviders})`,
 				HttpStatusCode.INTERNAL_SERVER_ERROR
 			)
 		}

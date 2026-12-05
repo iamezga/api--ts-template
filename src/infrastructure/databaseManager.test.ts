@@ -102,12 +102,22 @@ const setupDatabaseManager = async (options: SetupOptions = {}) => {
 	return {
 		databaseManager: mod.databaseManager,
 		resetDatabaseManager: mod.resetDatabaseManager,
+		PROVIDERS: mod.PROVIDERS,
 		connectMocks,
 		disconnectMocks
 	}
 }
 
 describe('databaseManager', () => {
+	it('keeps PROVIDERS and the database provider registry in sync', async () => {
+		const { PROVIDERS } = await setupDatabaseManager()
+		const { databaseProviderRegistry } = await import('./providers/registry')
+
+		expect([...PROVIDERS].sort()).toEqual(
+			Object.keys(databaseProviderRegistry).sort()
+		)
+	})
+
 	afterEach(async () => {
 		try {
 			const mod = await import('./databaseManager')

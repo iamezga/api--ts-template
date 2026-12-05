@@ -5,12 +5,15 @@ import { AppError, HttpStatusCode } from '@/errors'
 import { PrismaClient } from '@/generated/prisma/client'
 import { Db } from 'mongodb'
 import { RedisClientType } from 'redis'
-import { Mongo } from './providers/Mongo'
-import { Postgres } from './providers/Postgres'
-import { Redis } from './providers/Redis'
+import type { Mongo } from './providers/Mongo'
+import type { Postgres } from './providers/Postgres'
+import type { Redis } from './providers/Redis'
+import { databaseProviderRegistry } from './providers/registry'
 
-export const PROVIDERS = ['postgres', 'redis', 'mongo'] as const
-export type Provider = (typeof PROVIDERS)[number]
+export type Provider = keyof typeof databaseProviderRegistry
+export const PROVIDERS = Object.freeze(
+	Object.keys(databaseProviderRegistry)
+) as readonly Provider[]
 
 export type DatabaseClientsMap = {
 	postgres: PrismaClient
@@ -31,11 +34,12 @@ type Registry = {
 	}
 }
 
-const registry: Registry = {
-	postgres: { provider: new Postgres(config.get('database.postgres'), logger) },
-	redis: { provider: new Redis(config.get('database.redis'), logger) },
-	mongo: { provider: new Mongo(config.get('database.mongo'), logger) }
-}
+const registry = Object.fromEntries(
+	Object.entries(databaseProviderRegistry).map(([key, entry]) => [
+		key,
+		{ provider: entry.create(config, logger) }
+	])
+) as Registry
 
 export interface DatabaseManager {
 	initialize(): Promise<void>
