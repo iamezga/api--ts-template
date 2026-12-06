@@ -118,6 +118,31 @@ describe('AuthLoginUseCase', () => {
 		).rejects.toBeInstanceOf(BadRequestError)
 	})
 
+	it('should reject invited users with the generic credential error', async () => {
+		userRepo.findUserAuthDetailsByEmail.mockResolvedValueOnce({
+			id: 'u-invited',
+			email: 'invited@mail.com',
+			passwordHash: 'sentinel-hash',
+			deletedAt: null,
+			name: 'Invited',
+			surname: 'User',
+			status: 'invited',
+			config: {},
+			memberships: [],
+			lastLogin: null,
+			createdAt: new Date(),
+			updatedAt: new Date()
+		})
+		const useCase = new AuthLoginUseCase(makeContainer())
+
+		await expect(
+			useCase.run(makeJob({ email: 'invited@mail.com', password: 'anything' }))
+		).rejects.toMatchObject({
+			message: 'Incorrect credentials'
+		})
+		expect(argon2.verify).not.toHaveBeenCalled()
+	})
+
 	it('should return active memberships after successful login', async () => {
 		const userData = {
 			id: 'u1',

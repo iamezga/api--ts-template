@@ -65,6 +65,15 @@ export class AuthLoginUseCase extends UseCase<AuthLoginJobInterface> {
 				}
 			])
 		}
+		if (rawUserAuthDetails.status === 'invited') {
+			throw new BadRequestError('Incorrect credentials', [
+				{
+					field: 'credentials',
+					message: 'Incorrect credentials',
+					type: 'incorrectCredentials'
+				}
+			])
+		}
 		const passwordMatch = await this.container.libs.argon2.verify(
 			rawUserAuthDetails.passwordHash,
 			password

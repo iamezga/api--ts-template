@@ -60,6 +60,12 @@ export class AuthVerifyEmailUseCase extends UseCase<AuthVerifyEmailJobInterface>
 			throw new BadRequestError('User not found')
 		}
 
+		if (user.status === 'invited') {
+			throw new BadRequestError(
+				'Account was invited - use the invite link to set your password'
+			)
+		}
+
 		if (user.status === 'active') {
 			return {
 				data: {

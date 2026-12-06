@@ -148,6 +148,26 @@ describe('AuthVerifyEmailUseCase', () => {
 		expect(userRepo.update).not.toHaveBeenCalled()
 	})
 
+	it('should reject verification for invited users', async () => {
+		const container = makeContainer()
+		const useCase = new AuthVerifyEmailUseCase(container)
+		const invitedUser = {
+			...mockUser,
+			status: 'invited'
+		}
+
+		signUpVerificationTokenRepo.verifyAndGetUserId.mockResolvedValue('user-123')
+		userRepo.findById.mockResolvedValue(invitedUser)
+
+		const job = makeJob({ token: validToken })
+
+		await expect(useCase.run(job)).rejects.toThrow(BadRequestError)
+		await expect(useCase.run(job)).rejects.toThrow(
+			'Account was invited - use the invite link to set your password'
+		)
+		expect(userRepo.update).not.toHaveBeenCalled()
+	})
+
 	it('should return success message if user is already active', async () => {
 		const container = makeContainer()
 		const useCase = new AuthVerifyEmailUseCase(container)
