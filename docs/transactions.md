@@ -16,19 +16,57 @@ swap does not create a distributed transaction.
 
 ## Current flows
 
-- **Signup:** `user` is stored in PostgreSQL and
-  `signUpVerificationToken` is stored in Redis. User creation and rollback use
-  the PostgreSQL `TransactionRunner`, while token creation remains outside the
-  transaction. If Redis token creation fails, signup rolls back the PostgreSQL
-  user with a compensating transaction.
-- **Password reset:** password, recovery-token, and session changes span
-  PostgreSQL and Redis. They are not cross-store atomic and do not have a
-  compensating transaction.
+- **Signup:** user creation is committed atomically with a
+  `auth.signup.v1` saga instance and its steps in PostgreSQL. Verification-token
+  creation and welcome-email dispatch then run outside the transaction and are
+  resumed or retried by `SagaReconcileJob`. A failed token step moves the saga
+  to `compensating`; the reconciler hard-deletes the user in reverse order.
+  Exhausted retries become `dead` and emit a critical audit event. If Redis token
+  creation fails during the live request, the existing compensation behavior
+  also remains the immediate fallback.
+- **Password reset:** password update and an `auth.passwordReset.v1` saga
+  instance are committed together in PostgreSQL. Recovery-token consumption,
+  session revocation, and confirmation-email dispatch are post-commit Redis/
+  queue steps resumed by the reconciler. These steps are forward-recovery only:
+  there is no compensation that restores the previous password or compensates
+  password reset. Post-commit cleanup failures are recorded durably and never
+  fail the successful HTTP reset response.
 - **Billing webhook:** organization, membership, module, and processed-event
   updates span multiple PostgreSQL repositories and can use same-store
-  transactions in the future, but currently do not.
+  transactions in the future, but currently do not. The webhook provider
+  remains outside this saga implementation.
 - **Role repository:** some role and role-permission operations use the same
   Prisma client and already implement provider-local atomicity internally.
+
+## How sagas work
+
+A saga instance is a PostgreSQL process record with a versioned `type`, a
+`status`, flow-specific JSON context, and ordered `SagaStep` rows. Versioned
+types such as `auth.signup.v1` keep persisted JSON and resume behavior
+explicitly separated from future flow versions.
+
+The reconciler is `SagaReconcileJob`, scheduled on the `maintenance` queue.
+It scans stale instances after a grace period and dispatches by saga type:
+
+- `pending` and `in-progress` instances resume unfinished forward steps.
+- `compensating` signup instances run compensation in reverse step order;
+  a `compensating` password-reset instance is unexpected and dead-letters.
+- `compensated` and `completed` instances are terminal success states.
+- `dead` instances have exhausted recovery attempts.
+
+Every step stores status, attempts, last error, payload, and optional
+compensation data. It must be safe to re-execute. Signup reuses an existing
+verification token only when `verifyAndGetUserId(token)` confirms the same
+user; password-reset cleanup uses idempotent Redis delete-all operations.
+
+When the reconciler reaches the configured attempt limit, it marks the saga
+`dead`, emits a high-severity log, and records `saga.dead_letter` for manual
+review. Reconciliation is not alerting: applications must provide their own
+monitoring channel for stale or dead sagas.
+
+The reconciler has no guarantee of exactly-once execution. Queue dispatch
+and external-store operations may repeat, so every step and compensation must
+remain deterministic and idempotent.
 
 ## Adding same-store transactions
 

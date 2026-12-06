@@ -91,7 +91,15 @@ The current providers are `log` and `nodemailer`.
    `QueuePort` rather than BullMQ types.
 4. Route the payload through `jobType` as `useCase` or `jobScript`.
 
-The current queue name is `emails`.
+The current queue names are `emails` and `maintenance`. `maintenance` is
+reserved for worker-only operational reconciliation, including
+`SagaReconcileJob`; it is not a business-domain queue.
+
+The saga domain repository is intentionally PostgreSQL-only. Provider swaps
+must preserve the transaction context and durable process-state semantics;
+replacing PostgreSQL or adding another provider variant requires a new explicit
+binding and the same cross-store transaction limitations described in
+[`docs/transactions.md`](./transactions.md).
 
 ## Add a queue provider
 

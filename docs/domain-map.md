@@ -9,20 +9,20 @@
 
 ## Auth
 
-**Repositories:** `user` · `session` · `signUpVerificationToken` · `passwordRecoveryToken`
+**Repositories:** `user` · `session` · `signUpVerificationToken` · `passwordRecoveryToken` · `saga`
 
-| Use Case                                        | Route                                     | Repos accessed                                  | Dispatches (worker)                             |
-| ----------------------------------------------- | ----------------------------------------- | ----------------------------------------------- | ----------------------------------------------- |
-| `AuthLoginUseCase`                              | 🌐 `POST /auth/login`                     | `user`, `session`                               | —                                               |
-| `AuthSignupUseCase`                             | 🌐 `POST /auth/signup`                    | `user`, `signUpVerificationToken`               | `UserSendWelcomeEmailUseCase`                   |
-| `AuthVerifyEmailUseCase`                        | 🌐 `POST /auth/verify-email`              | `signUpVerificationToken`, `user`               | —                                               |
-| `AuthPasswordRecoveryRequestUseCase`            | 🌐 `POST /auth/password-recovery/request` | `user`, `organization`, `passwordRecoveryToken` | `AuthSendPasswordResetEmailUseCase`             |
-| `AuthPasswordRecoveryVerifyUseCase`             | 🌐 `POST /auth/password-recovery/verify`  | `passwordRecoveryToken`, `user`                 | —                                               |
-| `AuthPasswordResetUseCase`                      | 🌐 `POST /auth/password-recovery/reset`   | `passwordRecoveryToken`, `user`, `session`      | `AuthSendPasswordResetConfirmationEmailUseCase` |
-| `AuthMeUseCase`                                 | 🔒 `GET /private/auth/me`                 | — (uses `job.getUser()`)                        | —                                               |
-| `AuthLogoutUseCase`                             | 🔒 `POST /private/auth/logout`            | `session`                                       | —                                               |
-| `AuthSendPasswordResetEmailUseCase`             | ⚙️ queue: `emails`                        | —                                               | `emailService.send()`                           |
-| `AuthSendPasswordResetConfirmationEmailUseCase` | ⚙️ queue: `emails`                        | —                                               | `emailService.send()`                           |
+| Use Case                                        | Route                                     | Repos accessed                                     | Dispatches (worker)                             |
+| ----------------------------------------------- | ----------------------------------------- | -------------------------------------------------- | ----------------------------------------------- |
+| `AuthLoginUseCase`                              | 🌐 `POST /auth/login`                     | `user`, `session`                                  | —                                               |
+| `AuthSignupUseCase`                             | 🌐 `POST /auth/signup`                    | `user`, `signUpVerificationToken`, `saga`          | `UserSendWelcomeEmailUseCase`                   |
+| `AuthVerifyEmailUseCase`                        | 🌐 `POST /auth/verify-email`              | `signUpVerificationToken`, `user`                  | —                                               |
+| `AuthPasswordRecoveryRequestUseCase`            | 🌐 `POST /auth/password-recovery/request` | `user`, `organization`, `passwordRecoveryToken`    | `AuthSendPasswordResetEmailUseCase`             |
+| `AuthPasswordRecoveryVerifyUseCase`             | 🌐 `POST /auth/password-recovery/verify`  | `passwordRecoveryToken`, `user`                    | —                                               |
+| `AuthPasswordResetUseCase`                      | 🌐 `POST /auth/password-recovery/reset`   | `passwordRecoveryToken`, `user`, `session`, `saga` | `AuthSendPasswordResetConfirmationEmailUseCase` |
+| `AuthMeUseCase`                                 | 🔒 `GET /private/auth/me`                 | — (uses `job.getUser()`)                           | —                                               |
+| `AuthLogoutUseCase`                             | 🔒 `POST /private/auth/logout`            | `session`                                          | —                                               |
+| `AuthSendPasswordResetEmailUseCase`             | ⚙️ queue: `emails`                        | —                                                  | `emailService.send()`                           |
+| `AuthSendPasswordResetConfirmationEmailUseCase` | ⚙️ queue: `emails`                        | —                                                  | `emailService.send()`                           |
 
 ---
 
@@ -119,6 +119,18 @@ Permissions are cached in session context, so catalog changes are reflected in e
 **Repository:** `session` (manifest binding, provider: `redis`)
 
 No standalone use cases. Consumed directly by `Auth` and `Membership` use cases.
+
+---
+
+## Saga
+
+**Repository:** `saga` (manifest binding, provider: `postgres`)
+
+No HTTP routes or standalone use cases. Consumed directly by saga-producing
+use cases (`AuthSignupUseCase`, `AuthPasswordResetUseCase`) and the worker-only
+`SagaReconcileJob` on the `maintenance` queue. The reconciler resumes
+forward-recovery steps and signup compensations, and dead-letters exhausted
+instances through the existing audit service.
 
 ---
 
