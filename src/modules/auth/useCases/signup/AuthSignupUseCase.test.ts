@@ -28,10 +28,26 @@ describe('AuthSignupUseCase', () => {
 			async (userId: string) => `test-verification-token-${userId}`
 		)
 	}
+	const sagaRepository = {
+		create: vi.fn(async () => ({
+			id: 'saga-1',
+			type: 'auth.signup.v1',
+			status: 'pending',
+			context: {},
+			createdAt: new Date(),
+			updatedAt: new Date(),
+			steps: []
+		})),
+		findById: vi.fn(),
+		findStale: vi.fn(),
+		updateStepStatus: vi.fn(async () => undefined),
+		updateInstanceStatus: vi.fn(async () => undefined)
+	}
 
 	// Create mock repository manager
 	const mockRepositoryManager = createRepositoryManagerMock({
 		signUpVerificationToken: signUpVerificationTokenRepository,
+		saga: sagaRepository,
 		user: userRepository
 	})
 
@@ -51,9 +67,7 @@ describe('AuthSignupUseCase', () => {
 	}
 	const transactionClient = {}
 	const mockTransactionRunner = {
-		withTransaction: vi.fn(async operation =>
-			operation(transactionClient)
-		)
+		withTransaction: vi.fn(async operation => operation(transactionClient))
 	}
 
 	const makeContainer = (): DependencyContainer =>
@@ -123,6 +137,21 @@ describe('AuthSignupUseCase', () => {
 				config: {}
 			}),
 			expect.anything()
+		)
+		expect(sagaRepository.create).toHaveBeenCalledWith(
+			expect.objectContaining({
+				type: 'auth.signup.v1',
+				status: 'pending',
+				context: expect.objectContaining({
+					userId: 'new-user-id',
+					email: 'john.doe@example.com'
+				})
+			}),
+			expect.anything()
+		)
+		expect(sagaRepository.updateInstanceStatus).toHaveBeenCalledWith(
+			'saga-1',
+			'completed'
 		)
 		expect(mockTransactionRunner.withTransaction).toHaveBeenCalled()
 	})
@@ -277,6 +306,15 @@ describe('AuthSignupUseCase', () => {
 			'new-user-id',
 			expect.anything()
 		)
+		expect(sagaRepository.updateStepStatus).toHaveBeenCalledWith(
+			'saga-1',
+			'createUser',
+			expect.objectContaining({ status: 'compensated', attempts: 1 })
+		)
+		expect(sagaRepository.updateInstanceStatus).toHaveBeenCalledWith(
+			'saga-1',
+			'compensated'
+		)
 	})
 
 	it('should log an error when the rollback hard-delete also fails', async () => {
@@ -313,6 +351,68 @@ describe('AuthSignupUseCase', () => {
 		expect(mockLogger.error).toHaveBeenCalledWith(
 			expect.objectContaining({ error: deleteError, userId: 'new-user-id' }),
 			expect.stringContaining('Failed to rollback user creation')
+		)
+		expect(sagaRepository.updateInstanceStatus).toHaveBeenCalledWith(
+			'saga-1',
+			'compensating'
+		)
+		expect(sagaRepository.updateStepStatus).toHaveBeenCalledWith(
+			'saga-1',
+			'createUser',
+			expect.objectContaining({
+				status: 'failed',
+				lastError: 'Postgres unavailable',
+				attempts: 1
+			})
+		)
+	})
+
+	it('should record fallback messages when failures are not Error instances', async () => {
+		const container = makeContainer()
+		const useCase = new AuthSignupUseCase(container)
+
+		const job = new Job({
+			id: 'test-job-id',
+			attempts: 1,
+			logger: container.logger
+		})
+		job.setData({
+			name: 'Dana',
+			email: 'dana@example.com',
+			password: 'SecurePassword123'
+		})
+
+		userRepository.findByEmail.mockResolvedValue(null)
+		userRepository.create.mockResolvedValue({
+			id: 'new-user-id',
+			email: 'dana@example.com',
+			status: 'pending'
+		})
+
+		signUpVerificationTokenRepository.createToken.mockRejectedValue(
+			'redis-string-failure'
+		)
+		userRepository.hardDelete.mockRejectedValue('postgres-string-failure')
+
+		await expect(
+			useCase.run(job as unknown as AuthSignupJobInterface)
+		).rejects.toBe('redis-string-failure')
+
+		expect(sagaRepository.updateStepStatus).toHaveBeenCalledWith(
+			'saga-1',
+			'createVerificationToken',
+			expect.objectContaining({
+				status: 'failed',
+				lastError: 'Verification token creation failed'
+			})
+		)
+		expect(sagaRepository.updateStepStatus).toHaveBeenCalledWith(
+			'saga-1',
+			'createUser',
+			expect.objectContaining({
+				status: 'failed',
+				lastError: 'Failed to compensate user creation'
+			})
 		)
 	})
 })

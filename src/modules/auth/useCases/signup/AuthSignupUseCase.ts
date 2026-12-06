@@ -39,10 +39,8 @@ export class AuthSignupUseCase extends UseCase<AuthSignupJobInterface> {
 	 * Executes the business logic for user signup.
 	 * Creates a user with pending status, generates an email verification token, and sends verification email.
 	 *
-	 * Atomicity: `userRepo.create` is scoped to a PostgreSQL transaction, while
-	 * `signUpVerificationTokenRepo.createToken` uses Redis and cannot participate
-	 * in that transaction. Redis token failure uses a compensating PostgreSQL
-	 * transaction to hard-delete the user; cross-store atomicity is not guaranteed.
+	 * The Postgres saga instance is created in the same transaction as the user
+	 * so a crash between the user commit and Redis token creation can be recovered.
 	 *
 	 * @param {AuthSignupJobInterface} job - The Job object containing the signup data.
 	 * @returns {Promise<UseCaseResponseInterface<{ message: string }>>} A promise that resolves to success message.
@@ -71,34 +69,101 @@ export class AuthSignupUseCase extends UseCase<AuthSignupJobInterface> {
 			config: {}
 		}
 
-		const createdUser =
+		const sagaRepo = this.container.repositoryManager.get('saga')
+
+		const { createdUser, sagaId } =
 			await this.container.services.transactionRunner.withTransaction(
-				transaction => userRepo.create(newUserData, transaction)
+				async transaction => {
+					const createdUser = await userRepo.create(newUserData, transaction)
+					const saga = await sagaRepo.create(
+						{
+							type: 'auth.signup.v1',
+							status: 'pending',
+							context: {
+								userId: createdUser.id,
+								email: createdUser.email
+							},
+							steps: [
+								{
+									name: 'createUser',
+									status: 'completed',
+									payload: { userId: createdUser.id },
+									compensation: {
+										type: 'hardDeleteUser',
+										userId: createdUser.id
+									}
+								},
+								{
+									name: 'createVerificationToken',
+									status: 'pending',
+									payload: { userId: createdUser.id }
+								},
+								{
+									name: 'dispatchWelcomeEmail',
+									status: 'pending',
+									payload: { userId: createdUser.id }
+								}
+							]
+						},
+						transaction
+					)
+					return { createdUser, sagaId: saga.id }
+				}
 			)
 
 		const signUpVerificationTokenRepo = this.container.repositoryManager.get(
 			'signUpVerificationToken'
 		)
 
-		// Compensating transaction: if token creation fails, hard-delete the user
-		// so no orphan record is left in the database.
 		try {
-			await signUpVerificationTokenRepo.createToken(createdUser.id)
+			const token = await signUpVerificationTokenRepo.createToken(
+				createdUser.id
+			)
+			await sagaRepo.updateStepStatus(sagaId, 'createVerificationToken', {
+				status: 'completed',
+				payload: { userId: createdUser.id, token }
+			})
 		} catch (tokenError) {
 			job.logger.error(
 				{ error: tokenError, userId: createdUser.id },
-				`Verification token creation failed for ${createdUser.email}; rolling back user creation`
+				`Verification token creation failed for ${createdUser.email}; compensating user creation`
 			)
-			await this.container.services.transactionRunner
-				.withTransaction(transaction =>
-					userRepo.hardDelete(createdUser.id, transaction)
+			await sagaRepo.updateStepStatus(sagaId, 'createVerificationToken', {
+				status: 'failed',
+				payload: { userId: createdUser.id },
+				lastError:
+					tokenError instanceof Error
+						? tokenError.message
+						: 'Verification token creation failed',
+				attempts: 1
+			})
+			await sagaRepo.updateInstanceStatus(sagaId, 'compensating')
+
+			try {
+				await this.container.services.transactionRunner.withTransaction(
+					transaction => userRepo.hardDelete(createdUser.id, transaction)
 				)
-				.catch(deleteErr => {
-					job.logger.error(
-						{ error: deleteErr, userId: createdUser.id },
-						`Failed to rollback user creation for ${createdUser.email}`
-					)
+				await sagaRepo.updateStepStatus(sagaId, 'createUser', {
+					status: 'compensated',
+					payload: { userId: createdUser.id },
+					attempts: 1
 				})
+				await sagaRepo.updateInstanceStatus(sagaId, 'compensated')
+			} catch (deleteErr) {
+				await sagaRepo.updateStepStatus(sagaId, 'createUser', {
+					status: 'failed',
+					payload: { userId: createdUser.id },
+					lastError:
+						deleteErr instanceof Error
+							? deleteErr.message
+							: 'Failed to compensate user creation',
+					attempts: 1
+				})
+				job.logger.error(
+					{ error: deleteErr, userId: createdUser.id },
+					`Failed to rollback user creation for ${createdUser.email}`
+				)
+			}
 			throw tokenError
 		}
 
@@ -107,6 +172,11 @@ export class AuthSignupUseCase extends UseCase<AuthSignupJobInterface> {
 			STABLE_USE_CASE_IDS.user.sendWelcomeEmail,
 			job
 		)
+		await sagaRepo.updateStepStatus(sagaId, 'dispatchWelcomeEmail', {
+			status: 'completed',
+			payload: { userId: createdUser.id }
+		})
+		await sagaRepo.updateInstanceStatus(sagaId, 'completed')
 		return {
 			data: {
 				message:
