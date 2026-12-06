@@ -81,6 +81,7 @@ export const STABLE_REPOSITORY_IDS = {
 	passwordRecoveryToken: 'passwordRecoveryToken',
 	permission: 'permission',
 	role: 'role',
+	saga: 'saga',
 	session: 'session',
 	signUpVerificationToken: 'signUpVerificationToken',
 	task: 'task',

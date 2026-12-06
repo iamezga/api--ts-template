@@ -16,6 +16,7 @@ import { ModuleRepositoryInterface } from '@/modules/module/entities/ModuleRepos
 import { OrganizationRepositoryInterface } from '@/modules/organization/entities/OrganizationRepositoryInterface'
 import { PermissionRepositoryInterface } from '@/modules/permission/entities/PermissionRepositoryInterface'
 import { RoleRepositoryInterface } from '@/modules/role/entities/RoleRepositoryInterface'
+import { SagaRepositoryInterface } from '@/modules/saga/entities/SagaRepositoryInterface'
 import { SessionRepositoryInterface } from '@/modules/session/entities/SessionRepositoryInterface'
 import { TaskRepositoryInterface } from '@/modules/task/entities/TaskRepositoryInterface'
 import { UserRepositoryInterface } from '@/modules/user/entities/UserRepositoryInterface'
@@ -32,6 +33,7 @@ export interface RepositoryMap {
 	passwordRecoveryToken: PasswordRecoveryTokenRepositoryInterface
 	permission: PermissionRepositoryInterface
 	role: RoleRepositoryInterface
+	saga: SagaRepositoryInterface
 	session: SessionRepositoryInterface
 	signUpVerificationToken: SignupVerificationTokenRepositoryInterface
 	task: TaskRepositoryInterface

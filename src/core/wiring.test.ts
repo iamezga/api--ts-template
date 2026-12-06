@@ -34,6 +34,7 @@ describe('Repository wiring (R-DISC-01)', () => {
 			'passwordRecoveryToken',
 			'permission',
 			'role',
+			'saga',
 			'session',
 			'signUpVerificationToken',
 			'task',
@@ -61,10 +62,10 @@ describe('Use case wiring (R-DISC-01)', () => {
 
 	it('reports deterministic startup wiring counts', () => {
 		expect(applicationRegistry.getWiringReport()).toEqual({
-			moduleCount: 11,
+			moduleCount: 12,
 			useCaseCount: 47,
-			repositoryBindingCount: 13,
-			repositoryCount: 12
+			repositoryBindingCount: 14,
+			repositoryCount: 13
 		})
 	})
 })

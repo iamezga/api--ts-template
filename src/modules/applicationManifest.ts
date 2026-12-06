@@ -7,6 +7,7 @@ import { moduleManifest } from './module/module.manifest'
 import { organizationManifest } from './organization/organization.manifest'
 import { permissionManifest } from './permission/permission.manifest'
 import { roleManifest } from './role/role.manifest'
+import { sagaManifest } from './saga/saga.manifest'
 import { sessionManifest } from './session/session.manifest'
 import { taskManifest } from './task/task.manifest'
 import { userManifest } from './user/user.manifest'
@@ -21,6 +22,7 @@ export const applicationManifest = defineApplication({
 		organizationManifest,
 		permissionManifest,
 		roleManifest,
+		sagaManifest,
 		sessionManifest,
 		taskManifest,
 		userManifest

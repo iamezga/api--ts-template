@@ -75,14 +75,14 @@ model Task {
 }
 
 model Plan {
-  id             String   @id @default(uuid()) @db.Uuid
-  key            String   @unique
-  name           String
-  stripePriceId  String?  @unique
-  modules        Json     @default("[]")
-  limits         Json     @default("{}")
-  rank           Int      @default(0)
-  active         Boolean  @default(true)
+  id            String  @id @default(uuid()) @db.Uuid
+  key           String  @unique
+  name          String
+  stripePriceId String? @unique
+  modules       Json    @default("[]")
+  limits        Json    @default("{}")
+  rank          Int     @default(0)
+  active        Boolean @default(true)
 
   createdAt DateTime  @default(now()) @db.Timestamptz(6)
   updatedAt DateTime  @updatedAt @db.Timestamptz(6)
@@ -92,10 +92,10 @@ model Plan {
 }
 
 model BillingEvent {
-  id          String   @id @default(uuid()) @db.Uuid
-  stripeEventId String @unique
-  type        String
-  processedAt DateTime @default(now()) @db.Timestamptz(6)
+  id            String   @id @default(uuid()) @db.Uuid
+  stripeEventId String   @unique
+  type          String
+  processedAt   DateTime @default(now()) @db.Timestamptz(6)
 
   @@index([type])
 }
@@ -267,4 +267,36 @@ model Audit {
 
   @@index([timestamp])
   @@index([jobId])
+}
+
+model SagaInstance {
+  id        String     @id @default(uuid()) @db.Uuid
+  type      String
+  status    String     @default("pending")
+  context   Json       @default("{}")
+  createdAt DateTime   @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime   @updatedAt @db.Timestamptz(6)
+  steps     SagaStep[]
+
+  @@index([status])
+  @@index([status, updatedAt])
+}
+
+model SagaStep {
+  id           String   @id @default(uuid()) @db.Uuid
+  sagaId       String   @db.Uuid
+  name         String
+  status       String   @default("pending")
+  payload      Json?
+  attempts     Int      @default(0)
+  lastError    String?
+  compensation Json?
+  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(6)
+
+  saga SagaInstance @relation(fields: [sagaId], references: [id], onDelete: Cascade)
+
+  @@unique([sagaId, name])
+  @@index([status])
+  @@index([sagaId, status])
 }
