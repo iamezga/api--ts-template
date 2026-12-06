@@ -47,6 +47,13 @@ export interface UserRepositoryInterface extends RepositoryInterface<
 	findStatusById(id: string): Promise<UserStatus | null>
 
 	create(data: UserCreateInput, transaction?: TransactionContext): Promise<User>
+	// The union keeps this override assignable to RepositoryInterface.update,
+	// whose third parameter is the legacy `organizationId?: string` slot.
+	update(
+		id: string,
+		data: UserUpdateInput,
+		transaction?: TransactionContext | string
+	): Promise<User>
 
 	/**
 	 * Permanently removes a user record from the database (hard delete).

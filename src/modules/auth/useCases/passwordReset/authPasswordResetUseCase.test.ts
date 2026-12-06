@@ -32,7 +32,18 @@ describe('AuthPasswordResetUseCase', () => {
 	}
 
 	const jobService = {
-		dispatchUseCase: vi.fn().mockResolvedValue(undefined)
+		dispatchUseCase: vi.fn().mockResolvedValue(undefined),
+		dispatchJobScript: vi.fn().mockResolvedValue(undefined)
+	}
+
+	const sagaRepo = {
+		create: vi.fn(),
+		updateStepStatus: vi.fn().mockResolvedValue(undefined),
+		updateInstanceStatus: vi.fn().mockResolvedValue(undefined)
+	}
+
+	const transactionRunner = {
+		withTransaction: vi.fn(async operation => operation({}))
 	}
 
 	const config = {
@@ -50,15 +61,18 @@ describe('AuthPasswordResetUseCase', () => {
 			repositoryManager: createRepositoryManagerMock({
 				user: userRepo,
 				passwordRecoveryToken: passwordRecoveryTokenRepo,
-				session: sessionRepo
+				session: sessionRepo,
+				saga: sagaRepo
 			}),
 			services: {
-				jobService
+				jobService,
+				transactionRunner
 			},
 			libs: {
 				argon2
 			},
-			config
+			config,
+			logger
 		}) as unknown as DependencyContainer
 
 	const makeJob = (
@@ -66,6 +80,8 @@ describe('AuthPasswordResetUseCase', () => {
 	): AuthPasswordResetJobInterface =>
 		({
 			getData: () => data,
+			getId: () => 'password-reset-job',
+			getAttempts: () => 0,
 			setData: vi.fn((newData: Record<string, unknown>) => {
 				Object.assign(data, newData)
 			}),
@@ -77,6 +93,15 @@ describe('AuthPasswordResetUseCase', () => {
 
 	beforeEach(() => {
 		vi.clearAllMocks()
+		sagaRepo.create.mockResolvedValue({
+			id: 'password-reset-saga',
+			type: 'auth.passwordReset.v1',
+			status: 'pending',
+			context: { userId: 'user-123', email: 'user@example.com' },
+			createdAt: new Date(),
+			updatedAt: new Date(),
+			steps: []
+		})
 	})
 
 	it('should have undefined permission for public use case', () => {
@@ -146,9 +171,13 @@ describe('AuthPasswordResetUseCase', () => {
 		expect(argon2.hash).toHaveBeenCalledWith(newPassword)
 
 		// Verify password update
-		expect(userRepo.update).toHaveBeenCalledWith('user-123', {
-			passwordHash: 'hashed-password'
-		})
+		expect(userRepo.update).toHaveBeenCalledWith(
+			'user-123',
+			{
+				passwordHash: 'hashed-password'
+			},
+			expect.any(Object)
+		)
 
 		// Verify token deletion
 		expect(passwordRecoveryTokenRepo.deleteToken).toHaveBeenCalledWith(
@@ -180,6 +209,199 @@ describe('AuthPasswordResetUseCase', () => {
 		expect(result.metadata).toBeDefined()
 		expect(result.metadata).toHaveProperty('resetAt')
 		expect(result.metadata).toHaveProperty('sessionsInvalidated')
+	})
+
+	it('should keep reset successful when post-commit recovery cleanup fails', async () => {
+		const container = makeContainer()
+		const useCase = new AuthPasswordResetUseCase(container)
+		const mockUser = {
+			id: 'user-123',
+			email: 'user@example.com',
+			name: 'John Doe',
+			status: 'active',
+			deletedAt: null
+		}
+
+		passwordRecoveryTokenRepo.verifyAndGetUserId.mockResolvedValueOnce(
+			'user-123'
+		)
+		userRepo.findById.mockResolvedValueOnce(mockUser)
+		userRepo.findUserAuthDetailsByEmail.mockResolvedValueOnce({
+			id: 'user-123',
+			email: 'user@example.com',
+			passwordHash: 'current-password-hash',
+			deletedAt: null
+		})
+		argon2.verify.mockResolvedValueOnce(false)
+		argon2.hash.mockResolvedValueOnce('hashed-password')
+		passwordRecoveryTokenRepo.deleteToken.mockRejectedValueOnce(
+			new Error('redis unavailable')
+		)
+
+		const job = makeJob({ token: validToken, password: newPassword })
+		const result = await useCase.run(job)
+
+		expect(result.data.message).toContain('reset successfully')
+		expect(sagaRepo.updateStepStatus).toHaveBeenCalledWith(
+			'password-reset-saga',
+			'consumeRecoveryTokens',
+			expect.objectContaining({
+				status: 'failed',
+				lastError: 'redis unavailable',
+				attempts: 1
+			})
+		)
+		expect(sagaRepo.updateInstanceStatus).toHaveBeenCalledWith(
+			'password-reset-saga',
+			'in-progress'
+		)
+		expect(jobService.dispatchJobScript).toHaveBeenCalledWith(
+			'maintenance',
+			'SagaReconcileJob',
+			expect.any(Object),
+			expect.objectContaining({ delayMs: 60_000, attempts: 5 })
+		)
+	})
+
+	it('should keep reset successful when session revocation fails', async () => {
+		const container = makeContainer()
+		const useCase = new AuthPasswordResetUseCase(container)
+		const mockUser = {
+			id: 'user-123',
+			email: 'user@example.com',
+			name: 'John Doe',
+			status: 'active',
+			deletedAt: null
+		}
+
+		passwordRecoveryTokenRepo.verifyAndGetUserId.mockResolvedValueOnce(
+			'user-123'
+		)
+		userRepo.findById.mockResolvedValueOnce(mockUser)
+		userRepo.findUserAuthDetailsByEmail.mockResolvedValueOnce({
+			id: 'user-123',
+			email: 'user@example.com',
+			passwordHash: 'current-password-hash',
+			deletedAt: null
+		})
+		argon2.verify.mockResolvedValueOnce(false)
+		argon2.hash.mockResolvedValueOnce('hashed-password')
+		sessionRepo.deleteAllUserSessions.mockRejectedValueOnce(
+			new Error('redis sessions down')
+		)
+
+		const job = makeJob({ token: validToken, password: newPassword })
+		const result = await useCase.run(job)
+
+		expect(result.data.message).toContain('reset successfully')
+		expect(sagaRepo.updateStepStatus).toHaveBeenCalledWith(
+			'password-reset-saga',
+			'revokeSessions',
+			expect.objectContaining({
+				status: 'failed',
+				lastError: 'redis sessions down'
+			})
+		)
+		// Confirmation email still dispatched and marked completed.
+		expect(sagaRepo.updateStepStatus).toHaveBeenCalledWith(
+			'password-reset-saga',
+			'sendConfirmation',
+			expect.objectContaining({ status: 'completed' })
+		)
+		// Instance stays in-progress for the reconciler.
+		expect(sagaRepo.updateInstanceStatus).toHaveBeenCalledWith(
+			'password-reset-saga',
+			'in-progress'
+		)
+		expect(sagaRepo.updateInstanceStatus).not.toHaveBeenCalledWith(
+			'password-reset-saga',
+			'completed'
+		)
+	})
+
+	it('should keep reset successful when confirmation dispatch fails', async () => {
+		const container = makeContainer()
+		const useCase = new AuthPasswordResetUseCase(container)
+		const mockUser = {
+			id: 'user-123',
+			email: 'user@example.com',
+			name: 'John Doe',
+			status: 'active',
+			deletedAt: null
+		}
+
+		passwordRecoveryTokenRepo.verifyAndGetUserId.mockResolvedValueOnce(
+			'user-123'
+		)
+		userRepo.findById.mockResolvedValueOnce(mockUser)
+		userRepo.findUserAuthDetailsByEmail.mockResolvedValueOnce({
+			id: 'user-123',
+			email: 'user@example.com',
+			passwordHash: 'current-password-hash',
+			deletedAt: null
+		})
+		argon2.verify.mockResolvedValueOnce(false)
+		argon2.hash.mockResolvedValueOnce('hashed-password')
+		jobService.dispatchUseCase.mockRejectedValueOnce(new Error('queue down'))
+
+		const job = makeJob({ token: validToken, password: newPassword })
+		const result = await useCase.run(job)
+
+		expect(result.data.message).toContain('reset successfully')
+		expect(sagaRepo.updateStepStatus).toHaveBeenCalledWith(
+			'password-reset-saga',
+			'sendConfirmation',
+			expect.objectContaining({
+				status: 'failed',
+				lastError: 'queue down'
+			})
+		)
+	})
+
+	it('should survive saga bookkeeping and reconciler dispatch failures', async () => {
+		const container = makeContainer()
+		const useCase = new AuthPasswordResetUseCase(container)
+		const mockUser = {
+			id: 'user-123',
+			email: 'user@example.com',
+			name: 'John Doe',
+			status: 'active',
+			deletedAt: null
+		}
+
+		passwordRecoveryTokenRepo.verifyAndGetUserId.mockResolvedValueOnce(
+			'user-123'
+		)
+		userRepo.findById.mockResolvedValueOnce(mockUser)
+		userRepo.findUserAuthDetailsByEmail.mockResolvedValueOnce({
+			id: 'user-123',
+			email: 'user@example.com',
+			passwordHash: 'current-password-hash',
+			deletedAt: null
+		})
+		argon2.verify.mockResolvedValueOnce(false)
+		argon2.hash.mockResolvedValueOnce('hashed-password')
+		// consumeRecoveryTokens completes (updateStepStatus call #1 succeeds),
+		// revokeSessions fails with a non-Error, its failure-marking update
+		// (call #2) throws, and the reconciler dispatch also throws.
+		sessionRepo.deleteAllUserSessions.mockRejectedValueOnce('redis gone')
+		sagaRepo.updateStepStatus
+			.mockResolvedValueOnce(undefined)
+			.mockRejectedValueOnce(new Error('saga db down'))
+		jobService.dispatchJobScript.mockRejectedValueOnce(new Error('queue down'))
+
+		const job = makeJob({ token: validToken, password: newPassword })
+		const result = await useCase.run(job)
+
+		expect(result.data.message).toContain('reset successfully')
+		expect(logger.error).toHaveBeenCalledWith(
+			expect.objectContaining({ sagaId: 'password-reset-saga' }),
+			'Failed to persist password-reset recovery step failure'
+		)
+		expect(logger.error).toHaveBeenCalledWith(
+			expect.objectContaining({ sagaId: 'password-reset-saga' }),
+			'Failed to dispatch password-reset saga reconciler'
+		)
 	})
 
 	it('should throw BadRequestError for invalid token', async () => {

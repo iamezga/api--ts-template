@@ -6,6 +6,7 @@ import {
 	createRepositoryManagerMock
 } from '../../../test-utils/mocks'
 import { NormalizedPaginationInput } from '../../../types/pagination'
+import { TransactionContext } from '../../../types/services/TransactionRunner'
 import { UserAuthDetails } from '../../auth/entities/AuthDataTypes'
 import { UserCreateInput, UserStatus, UserUpdateInput } from '../entities/User'
 import { UserRepository } from '../repository/UserRepository'
@@ -379,6 +380,56 @@ describe('UserRepository', () => {
 			data: updateData
 		})
 		expect(result?.name).toBe('Alice Updated')
+	})
+
+	it('should update a user inside a provided transaction', async () => {
+		const updateData: UserUpdateInput = { name: 'Tx Updated' }
+		const prismaUser = { id: '2', ...updateData }
+		const txMock = {
+			user: { update: vi.fn().mockResolvedValue(prismaUser) }
+		}
+		const transaction = txMock as unknown as TransactionContext
+
+		const result = await repository.update('2', updateData, transaction)
+
+		expect(txMock.user.update).toHaveBeenCalledWith({
+			where: { id: '2' },
+			data: updateData
+		})
+		expect(dbMock.user.update).not.toHaveBeenCalled()
+		expect(result?.name).toBe('Tx Updated')
+	})
+
+	it('should ignore a legacy string third argument and use the default client', async () => {
+		const updateData: UserUpdateInput = { name: 'Legacy Updated' }
+		const prismaUser = { id: '2', ...updateData }
+		dbMock.user.update.mockResolvedValue(prismaUser)
+
+		const result = await repository.update('2', updateData, 'org-1')
+
+		expect(dbMock.user.update).toHaveBeenCalledWith({
+			where: { id: '2' },
+			data: updateData
+		})
+		expect(result?.name).toBe('Legacy Updated')
+	})
+
+	it('should fall back to the default client when transaction is null', async () => {
+		const updateData: UserUpdateInput = { name: 'NullTx Updated' }
+		const prismaUser = { id: '2', ...updateData }
+		dbMock.user.update.mockResolvedValue(prismaUser)
+
+		const result = await repository.update(
+			'2',
+			updateData,
+			null as unknown as TransactionContext
+		)
+
+		expect(dbMock.user.update).toHaveBeenCalledWith({
+			where: { id: '2' },
+			data: updateData
+		})
+		expect(result?.name).toBe('NullTx Updated')
 	})
 
 	it('should delete a user (soft delete)', async () => {

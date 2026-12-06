@@ -2,6 +2,12 @@ import { STABLE_USE_CASE_IDS } from '@/core/registry'
 import { Job } from '@/lib/Job'
 import { SagaInstance, SagaStep } from '@/modules/saga/entities/Saga'
 import {
+	COMPENSATION_TYPES,
+	PASSWORD_RESET_STEP_NAMES,
+	SAGA_TYPES,
+	SIGNUP_STEP_NAMES
+} from '@/modules/saga/sagaTypes'
+import {
 	JobScriptContext,
 	JobScriptInterface,
 	JobScriptPayload
@@ -48,6 +54,18 @@ export class SagaReconcileJob implements JobScriptInterface {
 		let unresolved = 0
 
 		for (const saga of sagas) {
+			if (
+				saga.type === SAGA_TYPES.authPasswordReset &&
+				saga.status === 'compensating'
+			) {
+				await this.deadLetter(
+					saga,
+					'Unexpected compensating password-reset saga',
+					context
+				)
+				continue
+			}
+
 			if (saga.status === 'compensating') {
 				const resolved = await this.compensate(saga, context)
 				if (!resolved) unresolved++
@@ -58,7 +76,19 @@ export class SagaReconcileJob implements JobScriptInterface {
 				await sagaRepo.updateInstanceStatus(saga.id, 'in-progress')
 			}
 
-			const resolved = await this.resume(saga, context)
+			let resolved: boolean
+			if (saga.type === SAGA_TYPES.authSignup) {
+				resolved = await this.resumeSignup(saga, context)
+			} else if (saga.type === SAGA_TYPES.authPasswordReset) {
+				resolved = await this.resumePasswordReset(saga, context)
+			} else {
+				await this.deadLetter(
+					saga,
+					`Unsupported saga type: ${saga.type}`,
+					context
+				)
+				resolved = true
+			}
 			if (!resolved) unresolved++
 		}
 
@@ -82,7 +112,7 @@ export class SagaReconcileJob implements JobScriptInterface {
 		return { processed: sagas.length, unresolved }
 	}
 
-	private async resume(
+	private async resumeSignup(
 		saga: SagaInstance,
 		context: JobScriptContext
 	): Promise<boolean> {
@@ -97,7 +127,7 @@ export class SagaReconcileJob implements JobScriptInterface {
 		}
 
 		const tokenStep = saga.steps.find(
-			step => step.name === 'createVerificationToken'
+			step => step.name === SIGNUP_STEP_NAMES.createVerificationToken
 		)
 		let verificationToken: string | null = null
 		if (
@@ -116,19 +146,27 @@ export class SagaReconcileJob implements JobScriptInterface {
 					(await tokenRepo.verifyAndGetUserId(storedToken)) === userId
 				) {
 					verificationToken = storedToken
-					await sagaRepo.updateStepStatus(saga.id, 'createVerificationToken', {
-						status: 'completed',
-						payload: { userId, token: storedToken },
-						attempts: tokenStep.attempts + 1
-					})
+					await sagaRepo.updateStepStatus(
+						saga.id,
+						SIGNUP_STEP_NAMES.createVerificationToken,
+						{
+							status: 'completed',
+							payload: { userId, token: storedToken },
+							attempts: tokenStep.attempts + 1
+						}
+					)
 				} else {
 					const token = await tokenRepo.createToken(userId)
 					verificationToken = token
-					await sagaRepo.updateStepStatus(saga.id, 'createVerificationToken', {
-						status: 'completed',
-						payload: { userId, token },
-						attempts: tokenStep.attempts + 1
-					})
+					await sagaRepo.updateStepStatus(
+						saga.id,
+						SIGNUP_STEP_NAMES.createVerificationToken,
+						{
+							status: 'completed',
+							payload: { userId, token },
+							attempts: tokenStep.attempts + 1
+						}
+					)
 				}
 			} catch (error) {
 				const attempts = tokenStep.attempts + 1
@@ -136,12 +174,16 @@ export class SagaReconcileJob implements JobScriptInterface {
 					error instanceof Error
 						? error.message
 						: 'Verification token creation failed'
-				await sagaRepo.updateStepStatus(saga.id, 'createVerificationToken', {
-					status: 'failed',
-					payload: { userId },
-					lastError: message,
-					attempts
-				})
+				await sagaRepo.updateStepStatus(
+					saga.id,
+					SIGNUP_STEP_NAMES.createVerificationToken,
+					{
+						status: 'failed',
+						payload: { userId },
+						lastError: message,
+						attempts
+					}
+				)
 				await sagaRepo.updateInstanceStatus(saga.id, 'compensating')
 				logger.error(
 					{ error, sagaId: saga.id, userId, attempts },
@@ -152,7 +194,7 @@ export class SagaReconcileJob implements JobScriptInterface {
 		}
 
 		const welcomeStep = saga.steps.find(
-			step => step.name === 'dispatchWelcomeEmail'
+			step => step.name === SIGNUP_STEP_NAMES.dispatchWelcomeEmail
 		)
 		if (
 			welcomeStep &&
@@ -161,7 +203,7 @@ export class SagaReconcileJob implements JobScriptInterface {
 		) {
 			try {
 				const tokenStepCompleted = saga.steps.find(
-					step => step.name === 'createVerificationToken'
+					step => step.name === SIGNUP_STEP_NAMES.createVerificationToken
 				)
 				const token =
 					verificationToken ??
@@ -186,11 +228,15 @@ export class SagaReconcileJob implements JobScriptInterface {
 					STABLE_USE_CASE_IDS.user.sendWelcomeEmail,
 					welcomeJob
 				)
-				await sagaRepo.updateStepStatus(saga.id, 'dispatchWelcomeEmail', {
-					status: 'completed',
-					payload: { userId },
-					attempts: welcomeStep.attempts + 1
-				})
+				await sagaRepo.updateStepStatus(
+					saga.id,
+					SIGNUP_STEP_NAMES.dispatchWelcomeEmail,
+					{
+						status: 'completed',
+						payload: { userId },
+						attempts: welcomeStep.attempts + 1
+					}
+				)
 				await sagaRepo.updateInstanceStatus(saga.id, 'completed')
 				return true
 			} catch (error) {
@@ -199,12 +245,16 @@ export class SagaReconcileJob implements JobScriptInterface {
 					error instanceof Error
 						? error.message
 						: 'Welcome-email dispatch failed'
-				await sagaRepo.updateStepStatus(saga.id, 'dispatchWelcomeEmail', {
-					status: 'failed',
-					payload: { userId },
-					lastError: message,
-					attempts
-				})
+				await sagaRepo.updateStepStatus(
+					saga.id,
+					SIGNUP_STEP_NAMES.dispatchWelcomeEmail,
+					{
+						status: 'failed',
+						payload: { userId },
+						lastError: message,
+						attempts
+					}
+				)
 				logger.error(
 					{ error, sagaId: saga.id, userId, attempts },
 					'Saga welcome-email step failed'
@@ -219,6 +269,158 @@ export class SagaReconcileJob implements JobScriptInterface {
 
 		await sagaRepo.updateInstanceStatus(saga.id, 'completed')
 		return true
+	}
+
+	private async resumePasswordReset(
+		saga: SagaInstance,
+		context: JobScriptContext
+	): Promise<boolean> {
+		const { container, logger } = context
+		const sagaRepo = container.repositoryManager.get('saga')
+		const userId = getStringField(saga.context, 'userId')
+		const email = getStringField(saga.context, 'email')
+
+		if (!userId) {
+			await this.deadLetter(saga, 'Missing userId in saga context', context)
+			return true
+		}
+
+		const consumeStep = saga.steps.find(
+			step => step.name === PASSWORD_RESET_STEP_NAMES.consumeRecoveryTokens
+		)
+		if (consumeStep && consumeStep.status !== 'completed') {
+			try {
+				const tokenRepo = container.repositoryManager.get(
+					'passwordRecoveryToken'
+				)
+				await tokenRepo.deleteAllUserTokens(userId)
+				await sagaRepo.updateStepStatus(
+					saga.id,
+					PASSWORD_RESET_STEP_NAMES.consumeRecoveryTokens,
+					{
+						status: 'completed',
+						payload: { userId },
+						attempts: consumeStep.attempts + 1
+					}
+				)
+			} catch (error) {
+				const resolved = await this.markPasswordResetStepFailure(
+					saga,
+					consumeStep,
+					error,
+					context
+				)
+				return resolved
+			}
+		}
+
+		const revokeStep = saga.steps.find(
+			step => step.name === PASSWORD_RESET_STEP_NAMES.revokeSessions
+		)
+		if (revokeStep && revokeStep.status !== 'completed') {
+			try {
+				const sessionRepo = container.repositoryManager.get('session')
+				await sessionRepo.deleteAllUserSessions(userId)
+				await sagaRepo.updateStepStatus(
+					saga.id,
+					PASSWORD_RESET_STEP_NAMES.revokeSessions,
+					{
+						status: 'completed',
+						payload: { userId },
+						attempts: revokeStep.attempts + 1
+					}
+				)
+			} catch (error) {
+				const resolved = await this.markPasswordResetStepFailure(
+					saga,
+					revokeStep,
+					error,
+					context
+				)
+				return resolved
+			}
+		}
+
+		const confirmationStep = saga.steps.find(
+			step => step.name === PASSWORD_RESET_STEP_NAMES.sendConfirmation
+		)
+		if (confirmationStep && confirmationStep.status !== 'completed') {
+			try {
+				const userRepo = container.repositoryManager.get('user')
+				const user = await userRepo.findById(userId)
+				const confirmationJob = new Job({
+					id: saga.id,
+					attempts: confirmationStep.attempts,
+					logger
+				})
+				confirmationJob.setData({
+					email: email ?? user?.email ?? '',
+					name: user?.name ?? ''
+				})
+				await container.services.jobService.dispatchUseCase(
+					'emails',
+					STABLE_USE_CASE_IDS.auth.sendPasswordResetConfirmationEmail,
+					confirmationJob,
+					{
+						priority: 8,
+						attempts: 5
+					}
+				)
+				await sagaRepo.updateStepStatus(
+					saga.id,
+					PASSWORD_RESET_STEP_NAMES.sendConfirmation,
+					{
+						status: 'completed',
+						payload: { userId },
+						attempts: confirmationStep.attempts + 1
+					}
+				)
+			} catch (error) {
+				const resolved = await this.markPasswordResetStepFailure(
+					saga,
+					confirmationStep,
+					error,
+					context
+				)
+				return resolved
+			}
+		}
+
+		await sagaRepo.updateInstanceStatus(saga.id, 'completed')
+		return true
+	}
+
+	private async markPasswordResetStepFailure(
+		saga: SagaInstance,
+		step: SagaStep,
+		error: unknown,
+		context: JobScriptContext
+	): Promise<boolean> {
+		const { container, logger } = context
+		const sagaRepo = container.repositoryManager.get('saga')
+		const attempts = step.attempts + 1
+		const message =
+			error instanceof Error
+				? error.message
+				: 'Password-reset recovery step failed'
+
+		await sagaRepo.updateStepStatus(saga.id, step.name, {
+			status: 'failed',
+			payload: { userId: getStringField(saga.context, 'userId') },
+			lastError: message,
+			attempts
+		})
+		await sagaRepo.updateInstanceStatus(saga.id, 'in-progress')
+		logger.error(
+			{ error, sagaId: saga.id, step: step.name, attempts },
+			'Password-reset saga recovery step failed'
+		)
+
+		if (attempts >= MAX_ATTEMPTS) {
+			await this.deadLetter(saga, message, context)
+			return true
+		}
+		return false
 	}
 
 	private async compensate(
@@ -237,7 +439,12 @@ export class SagaReconcileJob implements JobScriptInterface {
 			)
 
 		for (const step of compensationSteps) {
-			if (step.name !== 'createUser') continue
+			if (
+				step.name !== SIGNUP_STEP_NAMES.createUser ||
+				getStringField(step.compensation, 'type') !==
+					COMPENSATION_TYPES.hardDeleteUser
+			)
+				continue
 			const userId = getStringField(step.compensation, 'userId')
 			if (!userId) {
 				await this.deadLetter(saga, 'Missing compensation userId', context)
@@ -252,7 +459,7 @@ export class SagaReconcileJob implements JobScriptInterface {
 							.get('user')
 							.hardDelete(userId, transaction)
 				)
-				await sagaRepo.updateStepStatus(saga.id, 'createUser', {
+				await sagaRepo.updateStepStatus(saga.id, SIGNUP_STEP_NAMES.createUser, {
 					status: 'compensated',
 					payload: { userId },
 					attempts
@@ -264,7 +471,7 @@ export class SagaReconcileJob implements JobScriptInterface {
 					error instanceof Error
 						? error.message
 						: 'Failed to compensate user creation'
-				await sagaRepo.updateStepStatus(saga.id, 'createUser', {
+				await sagaRepo.updateStepStatus(saga.id, SIGNUP_STEP_NAMES.createUser, {
 					status: 'failed',
 					payload: { userId },
 					lastError: message,

@@ -1,6 +1,6 @@
 import { vi } from 'vitest'
 import { SagaReconcileJob } from './SagaReconcileJob'
-import { SagaInstance } from '@/modules/saga/entities/Saga'
+import { SagaInstance, SagaStep } from '@/modules/saga/entities/Saga'
 import { createLoggerMock } from '@/test-utils/mocks'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { JobScriptContext } from '@/types/jobScript/JobScriptInterface'
@@ -53,6 +53,34 @@ const makeSaga = (overrides: Partial<SagaInstance> = {}): SagaInstance => ({
 	...overrides
 })
 
+const makePasswordResetStep = (
+	name: string,
+	status: SagaStep['status'],
+	attempts = 0
+): SagaStep => ({
+	id: `step-${name}`,
+	sagaId: 'saga-1',
+	name,
+	status,
+	payload: { userId: 'user-1' },
+	attempts,
+	lastError: null,
+	compensation: null,
+	createdAt: new Date('2026-12-06T12:00:00Z'),
+	updatedAt: new Date('2026-12-06T12:00:00Z')
+})
+
+const makePasswordResetSaga = (
+	steps: SagaStep[],
+	overrides: Partial<SagaInstance> = {}
+): SagaInstance =>
+	makeSaga({
+		type: 'auth.passwordReset.v1',
+		status: 'in-progress',
+		steps,
+		...overrides
+	})
+
 describe('SagaReconcileJob', () => {
 	let sagaRepo: {
 		findStale: ReturnType<typeof vi.fn>
@@ -73,6 +101,12 @@ describe('SagaReconcileJob', () => {
 	}
 	let auditService: { record: ReturnType<typeof vi.fn> }
 	let transactionRunner: { withTransaction: ReturnType<typeof vi.fn> }
+	let passwordRecoveryTokenRepo: {
+		deleteAllUserTokens: ReturnType<typeof vi.fn>
+	}
+	let sessionRepo: {
+		deleteAllUserSessions: ReturnType<typeof vi.fn>
+	}
 	let context: JobScriptContext
 
 	beforeEach(() => {
@@ -98,11 +132,21 @@ describe('SagaReconcileJob', () => {
 		transactionRunner = {
 			withTransaction: vi.fn(async callback => callback({}))
 		}
+		passwordRecoveryTokenRepo = {
+			deleteAllUserTokens: vi.fn()
+		}
+		sessionRepo = {
+			deleteAllUserSessions: vi.fn()
+		}
 		const container = {
 			repositoryManager: {
 				get: vi.fn((key: string) => {
 					if (key === 'saga') return sagaRepo
 					if (key === 'signUpVerificationToken') return tokenRepo
+					if (key === 'passwordRecoveryToken') {
+						return passwordRecoveryTokenRepo
+					}
+					if (key === 'session') return sessionRepo
 					if (key === 'user') return userRepo
 					throw new Error(`Unexpected repository: ${key}`)
 				})
@@ -161,6 +205,163 @@ describe('SagaReconcileJob', () => {
 		expect(sagaRepo.updateInstanceStatus).toHaveBeenCalledWith(
 			'saga-1',
 			'completed'
+		)
+	})
+
+	it('resumes a password-reset saga and skips completed cleanup steps', async () => {
+		const saga = makeSaga({
+			type: 'auth.passwordReset.v1',
+			status: 'pending',
+			steps: [
+				{
+					id: 'step-1',
+					sagaId: 'saga-1',
+					name: 'updatePassword',
+					status: 'completed',
+					payload: { userId: 'user-1' },
+					attempts: 0,
+					lastError: null,
+					compensation: null,
+					createdAt: new Date('2026-12-06T12:00:00Z'),
+					updatedAt: new Date('2026-12-06T12:00:00Z')
+				},
+				{
+					id: 'step-2',
+					sagaId: 'saga-1',
+					name: 'consumeRecoveryTokens',
+					status: 'completed',
+					payload: { userId: 'user-1' },
+					attempts: 1,
+					lastError: null,
+					compensation: null,
+					createdAt: new Date('2026-12-06T12:00:00Z'),
+					updatedAt: new Date('2026-12-06T12:00:00Z')
+				},
+				{
+					id: 'step-3',
+					sagaId: 'saga-1',
+					name: 'revokeSessions',
+					status: 'pending',
+					payload: { userId: 'user-1' },
+					attempts: 0,
+					lastError: null,
+					compensation: null,
+					createdAt: new Date('2026-12-06T12:00:00Z'),
+					updatedAt: new Date('2026-12-06T12:00:00Z')
+				},
+				{
+					id: 'step-4',
+					sagaId: 'saga-1',
+					name: 'sendConfirmation',
+					status: 'pending',
+					payload: { userId: 'user-1' },
+					attempts: 0,
+					lastError: null,
+					compensation: null,
+					createdAt: new Date('2026-12-06T12:00:00Z'),
+					updatedAt: new Date('2026-12-06T12:00:00Z')
+				}
+			]
+		})
+		sagaRepo.findStale.mockResolvedValue([saga])
+		sessionRepo.deleteAllUserSessions.mockResolvedValue(undefined)
+		userRepo.findById.mockResolvedValue({
+			id: 'user-1',
+			name: 'Ada',
+			email: 'user@example.com'
+		})
+
+		await new SagaReconcileJob().run({}, context)
+
+		expect(passwordRecoveryTokenRepo.deleteAllUserTokens).not.toHaveBeenCalled()
+		expect(sessionRepo.deleteAllUserSessions).toHaveBeenCalledWith('user-1')
+		expect(jobService.dispatchUseCase).toHaveBeenCalledWith(
+			'emails',
+			'auth.email.password.reset.confirmation',
+			expect.any(Object),
+			expect.objectContaining({ priority: 8, attempts: 5 })
+		)
+		expect(sagaRepo.updateInstanceStatus).toHaveBeenCalledWith(
+			'saga-1',
+			'completed'
+		)
+	})
+
+	it('dead-letters a password-reset cleanup step after max attempts', async () => {
+		const saga = makeSaga({
+			type: 'auth.passwordReset.v1',
+			status: 'in-progress',
+			steps: [
+				{
+					id: 'step-1',
+					sagaId: 'saga-1',
+					name: 'updatePassword',
+					status: 'completed',
+					payload: { userId: 'user-1' },
+					attempts: 0,
+					lastError: null,
+					compensation: null,
+					createdAt: new Date('2026-12-06T12:00:00Z'),
+					updatedAt: new Date('2026-12-06T12:00:00Z')
+				},
+				{
+					id: 'step-2',
+					sagaId: 'saga-1',
+					name: 'consumeRecoveryTokens',
+					status: 'failed',
+					payload: { userId: 'user-1' },
+					attempts: 4,
+					lastError: 'redis unavailable',
+					compensation: null,
+					createdAt: new Date('2026-12-06T12:00:00Z'),
+					updatedAt: new Date('2026-12-06T12:00:00Z')
+				}
+			]
+		})
+		sagaRepo.findStale.mockResolvedValue([saga])
+		passwordRecoveryTokenRepo.deleteAllUserTokens.mockRejectedValue(
+			new Error('redis unavailable')
+		)
+
+		await new SagaReconcileJob().run({}, context)
+
+		expect(sagaRepo.updateStepStatus).toHaveBeenCalledWith(
+			'saga-1',
+			'consumeRecoveryTokens',
+			expect.objectContaining({
+				status: 'failed',
+				attempts: 5
+			})
+		)
+		expect(sagaRepo.updateInstanceStatus).toHaveBeenCalledWith('saga-1', 'dead')
+		expect(auditService.record).toHaveBeenCalledWith(
+			'saga.dead_letter',
+			expect.any(Object),
+			'saga',
+			'saga-1',
+			expect.objectContaining({ sagaType: 'auth.passwordReset.v1' }),
+			{ actorType: 'system' },
+			expect.objectContaining({ severity: 'critical' })
+		)
+	})
+
+	it('dead-letters an unknown saga type', async () => {
+		const saga = makeSaga({ type: 'auth.unknown.v1' })
+		sagaRepo.findStale.mockResolvedValue([saga])
+
+		await new SagaReconcileJob().run({}, context)
+
+		expect(sagaRepo.updateInstanceStatus).toHaveBeenCalledWith('saga-1', 'dead')
+		expect(auditService.record).toHaveBeenCalledWith(
+			'saga.dead_letter',
+			expect.any(Object),
+			'saga',
+			'saga-1',
+			expect.objectContaining({
+				error: 'Unsupported saga type: auth.unknown.v1'
+			}),
+			{ actorType: 'system' },
+			expect.objectContaining({ severity: 'critical' })
 		)
 	})
 
@@ -426,6 +627,36 @@ describe('SagaReconcileJob', () => {
 		expect(result).toEqual({ processed: 1, unresolved: 0 })
 	})
 
+	it('skips a createUser step whose compensation type is unsupported', async () => {
+		const saga = makeSaga({
+			status: 'compensating',
+			steps: [
+				{
+					id: 'step-1',
+					sagaId: 'saga-1',
+					name: 'createUser',
+					status: 'failed',
+					payload: { userId: 'user-1' },
+					attempts: 0,
+					lastError: 'delete failed',
+					compensation: { type: 'archiveUser', userId: 'user-1' },
+					createdAt: new Date('2026-12-06T12:00:00Z'),
+					updatedAt: new Date('2026-12-06T12:00:00Z')
+				}
+			]
+		})
+		sagaRepo.findStale.mockResolvedValue([saga])
+
+		const result = await new SagaReconcileJob().run({}, context)
+
+		expect(userRepo.hardDelete).not.toHaveBeenCalled()
+		expect(sagaRepo.updateInstanceStatus).toHaveBeenCalledWith(
+			'saga-1',
+			'compensated'
+		)
+		expect(result).toEqual({ processed: 1, unresolved: 0 })
+	})
+
 	it('dead-letters compensation when the compensation payload lacks userId', async () => {
 		const saga = makeSaga({
 			status: 'compensating',
@@ -596,5 +827,187 @@ describe('SagaReconcileJob', () => {
 		)
 		expect(jobService.dispatchJobScript).toHaveBeenCalled()
 		expect(result).toEqual({ processed: 1, unresolved: 1 })
+	})
+
+	it('dead-letters a compensating password-reset saga', async () => {
+		const saga = makePasswordResetSaga([], { status: 'compensating' })
+		sagaRepo.findStale.mockResolvedValue([saga])
+
+		const result = await new SagaReconcileJob().run({}, context)
+
+		expect(sagaRepo.updateInstanceStatus).toHaveBeenCalledWith('saga-1', 'dead')
+		expect(auditService.record).toHaveBeenCalledWith(
+			'saga.dead_letter',
+			expect.any(Object),
+			'saga',
+			'saga-1',
+			expect.objectContaining({
+				error: 'Unexpected compensating password-reset saga'
+			}),
+			{ actorType: 'system' },
+			expect.objectContaining({ severity: 'critical' })
+		)
+		expect(result).toEqual({ processed: 1, unresolved: 0 })
+	})
+
+	it('dead-letters a password-reset saga missing userId', async () => {
+		const saga = makePasswordResetSaga(
+			[makePasswordResetStep('consumeRecoveryTokens', 'pending')],
+			{ context: {} }
+		)
+		sagaRepo.findStale.mockResolvedValue([saga])
+
+		const result = await new SagaReconcileJob().run({}, context)
+
+		expect(sagaRepo.updateInstanceStatus).toHaveBeenCalledWith('saga-1', 'dead')
+		expect(auditService.record).toHaveBeenCalledWith(
+			'saga.dead_letter',
+			expect.any(Object),
+			'saga',
+			'saga-1',
+			expect.objectContaining({ error: 'Missing userId in saga context' }),
+			{ actorType: 'system' },
+			expect.objectContaining({ severity: 'critical' })
+		)
+		expect(result).toEqual({ processed: 1, unresolved: 0 })
+	})
+
+	it('completes a pending consumeRecoveryTokens step and finishes the saga', async () => {
+		const saga = makePasswordResetSaga([
+			makePasswordResetStep('updatePassword', 'completed'),
+			makePasswordResetStep('consumeRecoveryTokens', 'pending')
+		])
+		sagaRepo.findStale.mockResolvedValue([saga])
+		passwordRecoveryTokenRepo.deleteAllUserTokens.mockResolvedValue(undefined)
+
+		const result = await new SagaReconcileJob().run({}, context)
+
+		expect(passwordRecoveryTokenRepo.deleteAllUserTokens).toHaveBeenCalledWith(
+			'user-1'
+		)
+		expect(sagaRepo.updateStepStatus).toHaveBeenCalledWith(
+			'saga-1',
+			'consumeRecoveryTokens',
+			expect.objectContaining({
+				status: 'completed',
+				payload: { userId: 'user-1' },
+				attempts: 1
+			})
+		)
+		expect(sagaRepo.updateInstanceStatus).toHaveBeenCalledWith(
+			'saga-1',
+			'completed'
+		)
+		expect(result).toEqual({ processed: 1, unresolved: 0 })
+	})
+
+	it('marks revokeSessions failure with a non-Error and stays unresolved', async () => {
+		const saga = makePasswordResetSaga([
+			makePasswordResetStep('consumeRecoveryTokens', 'completed'),
+			makePasswordResetStep('revokeSessions', 'failed', 1)
+		])
+		sagaRepo.findStale.mockResolvedValue([saga])
+		sessionRepo.deleteAllUserSessions.mockRejectedValue('redis gone')
+
+		const result = await new SagaReconcileJob().run({}, context)
+
+		expect(sagaRepo.updateStepStatus).toHaveBeenCalledWith(
+			'saga-1',
+			'revokeSessions',
+			expect.objectContaining({
+				status: 'failed',
+				lastError: 'Password-reset recovery step failed',
+				attempts: 2
+			})
+		)
+		expect(sagaRepo.updateInstanceStatus).toHaveBeenCalledWith(
+			'saga-1',
+			'in-progress'
+		)
+		expect(sagaRepo.updateInstanceStatus).not.toHaveBeenCalledWith(
+			'saga-1',
+			'dead'
+		)
+		expect(jobService.dispatchJobScript).toHaveBeenCalledWith(
+			'maintenance',
+			'SagaReconcileJob',
+			expect.any(Object),
+			expect.objectContaining({ delayMs: 60_000, attempts: 5 })
+		)
+		expect(result).toEqual({ processed: 1, unresolved: 1 })
+	})
+
+	it('dead-letters sendConfirmation after max attempts', async () => {
+		const saga = makePasswordResetSaga(
+			[
+				makePasswordResetStep('consumeRecoveryTokens', 'completed'),
+				makePasswordResetStep('revokeSessions', 'completed'),
+				makePasswordResetStep('sendConfirmation', 'failed', 4)
+			],
+			{ context: { userId: 'user-1' } }
+		)
+		sagaRepo.findStale.mockResolvedValue([saga])
+		userRepo.findById.mockResolvedValue(null)
+		jobService.dispatchUseCase.mockRejectedValue(new Error('queue down'))
+
+		const result = await new SagaReconcileJob().run({}, context)
+
+		expect(sagaRepo.updateStepStatus).toHaveBeenCalledWith(
+			'saga-1',
+			'sendConfirmation',
+			expect.objectContaining({ status: 'failed', attempts: 5 })
+		)
+		expect(sagaRepo.updateInstanceStatus).toHaveBeenCalledWith('saga-1', 'dead')
+		expect(auditService.record).toHaveBeenCalledWith(
+			'saga.dead_letter',
+			expect.any(Object),
+			'saga',
+			'saga-1',
+			expect.objectContaining({ sagaType: 'auth.passwordReset.v1' }),
+			{ actorType: 'system' },
+			expect.objectContaining({ severity: 'critical' })
+		)
+		expect(result).toEqual({ processed: 1, unresolved: 0 })
+	})
+
+	it('falls back to empty email and name when the user lookup fails', async () => {
+		const saga = makePasswordResetSaga(
+			[
+				makePasswordResetStep('consumeRecoveryTokens', 'completed'),
+				makePasswordResetStep('revokeSessions', 'completed'),
+				makePasswordResetStep('sendConfirmation', 'pending')
+			],
+			{ context: { userId: 'user-1' } }
+		)
+		sagaRepo.findStale.mockResolvedValue([saga])
+		userRepo.findById.mockResolvedValue(null)
+
+		const result = await new SagaReconcileJob().run({}, context)
+
+		const confirmationJob = jobService.dispatchUseCase.mock.calls[0][2]
+		expect(confirmationJob.getData()).toEqual({ email: '', name: '' })
+		expect(sagaRepo.updateInstanceStatus).toHaveBeenCalledWith(
+			'saga-1',
+			'completed'
+		)
+		expect(result).toEqual({ processed: 1, unresolved: 0 })
+	})
+
+	it('completes a password-reset saga with no pending steps', async () => {
+		const saga = makePasswordResetSaga(
+			[makePasswordResetStep('updatePassword', 'completed')],
+			{ context: { userId: 'user-1' } }
+		)
+		sagaRepo.findStale.mockResolvedValue([saga])
+
+		const result = await new SagaReconcileJob().run({}, context)
+
+		expect(passwordRecoveryTokenRepo.deleteAllUserTokens).not.toHaveBeenCalled()
+		expect(sessionRepo.deleteAllUserSessions).not.toHaveBeenCalled()
+		expect(sagaRepo.updateInstanceStatus).toHaveBeenCalledWith(
+			'saga-1',
+			'completed'
+		)
+		expect(result).toEqual({ processed: 1, unresolved: 0 })
 	})
 })

@@ -6,6 +6,11 @@ import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { JobInterface } from '@/types/job/JobInterface'
 import { UseCasePermissionValidationData } from '@/types/useCase/UseCasePermissionValidationData'
 import { UseCaseResponseInterface } from '@/types/useCase/UseCaseResponseInterface'
+import {
+	COMPENSATION_TYPES,
+	SAGA_TYPES,
+	SIGNUP_STEP_NAMES
+} from '@/modules/saga/sagaTypes'
 import { AuthSignupJobInterface } from './AuthSignupJobInterface'
 
 /**
@@ -78,7 +83,7 @@ export class AuthSignupUseCase extends UseCase<AuthSignupJobInterface> {
 					const createdUser = await userRepo.create(newUserData, transaction)
 					const saga = await sagaRepo.create(
 						{
-							type: 'auth.signup.v1',
+							type: SAGA_TYPES.authSignup,
 							status: 'pending',
 							context: {
 								userId: createdUser.id,
@@ -86,21 +91,21 @@ export class AuthSignupUseCase extends UseCase<AuthSignupJobInterface> {
 							},
 							steps: [
 								{
-									name: 'createUser',
+									name: SIGNUP_STEP_NAMES.createUser,
 									status: 'completed',
 									payload: { userId: createdUser.id },
 									compensation: {
-										type: 'hardDeleteUser',
+										type: COMPENSATION_TYPES.hardDeleteUser,
 										userId: createdUser.id
 									}
 								},
 								{
-									name: 'createVerificationToken',
+									name: SIGNUP_STEP_NAMES.createVerificationToken,
 									status: 'pending',
 									payload: { userId: createdUser.id }
 								},
 								{
-									name: 'dispatchWelcomeEmail',
+									name: SIGNUP_STEP_NAMES.dispatchWelcomeEmail,
 									status: 'pending',
 									payload: { userId: createdUser.id }
 								}
@@ -116,43 +121,51 @@ export class AuthSignupUseCase extends UseCase<AuthSignupJobInterface> {
 			'signUpVerificationToken'
 		)
 
-		let verificationToken = ''
+		let verificationToken: string
 		try {
 			verificationToken = await signUpVerificationTokenRepo.createToken(
 				createdUser.id
 			)
-			await sagaRepo.updateStepStatus(sagaId, 'createVerificationToken', {
-				status: 'completed',
-				payload: { userId: createdUser.id, token: verificationToken }
-			})
+			await sagaRepo.updateStepStatus(
+				sagaId,
+				SIGNUP_STEP_NAMES.createVerificationToken,
+				{
+					status: 'completed',
+					payload: { userId: createdUser.id, token: verificationToken }
+				}
+			)
 		} catch (tokenError) {
 			job.logger.error(
 				{ error: tokenError, userId: createdUser.id },
 				`Verification token creation failed for ${createdUser.email}; compensating user creation`
 			)
-			await sagaRepo.updateStepStatus(sagaId, 'createVerificationToken', {
-				status: 'failed',
-				payload: { userId: createdUser.id },
-				lastError:
-					tokenError instanceof Error
-						? tokenError.message
-						: 'Verification token creation failed',
-				attempts: 1
-			})
+			await sagaRepo.updateStepStatus(
+				sagaId,
+				SIGNUP_STEP_NAMES.createVerificationToken,
+				{
+					status: 'failed',
+					payload: { userId: createdUser.id },
+					lastError:
+						tokenError instanceof Error
+							? tokenError.message
+							: 'Verification token creation failed',
+					attempts: 1
+				}
+			)
 			await sagaRepo.updateInstanceStatus(sagaId, 'compensating')
 
 			try {
 				await this.container.services.transactionRunner.withTransaction(
 					transaction => userRepo.hardDelete(createdUser.id, transaction)
 				)
-				await sagaRepo.updateStepStatus(sagaId, 'createUser', {
+				await sagaRepo.updateStepStatus(sagaId, SIGNUP_STEP_NAMES.createUser, {
 					status: 'compensated',
 					payload: { userId: createdUser.id },
 					attempts: 1
 				})
 				await sagaRepo.updateInstanceStatus(sagaId, 'compensated')
 			} catch (deleteErr) {
-				await sagaRepo.updateStepStatus(sagaId, 'createUser', {
+				await sagaRepo.updateStepStatus(sagaId, SIGNUP_STEP_NAMES.createUser, {
 					status: 'failed',
 					payload: { userId: createdUser.id },
 					lastError:
@@ -201,10 +214,14 @@ export class AuthSignupUseCase extends UseCase<AuthSignupJobInterface> {
 			STABLE_USE_CASE_IDS.user.sendWelcomeEmail,
 			welcomeJob
 		)
-		await sagaRepo.updateStepStatus(sagaId, 'dispatchWelcomeEmail', {
-			status: 'completed',
-			payload: { userId: createdUser.id }
-		})
+		await sagaRepo.updateStepStatus(
+			sagaId,
+			SIGNUP_STEP_NAMES.dispatchWelcomeEmail,
+			{
+				status: 'completed',
+				payload: { userId: createdUser.id }
+			}
+		)
 		await sagaRepo.updateInstanceStatus(sagaId, 'completed')
 		return {
 			data: {

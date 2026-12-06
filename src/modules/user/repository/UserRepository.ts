@@ -113,8 +113,16 @@ export class UserRepository implements UserRepositoryInterface {
 	 * @returns {Promise<User>} The updated user entity.
 	 * @throws {Error} If the user is not found (Prisma throws PrismaClientKnownRequestError with code P2025).
 	 */
-	async update(id: string, data: UserUpdateInput): Promise<User> {
-		const prismaUser = await this.db.user.update({
+	async update(
+		id: string,
+		data: UserUpdateInput,
+		transaction?: TransactionContext | string
+	): Promise<User> {
+		const db =
+			typeof transaction === 'object' && transaction !== null
+				? (transaction as unknown as Prisma.TransactionClient)
+				: this.db
+		const prismaUser = await db.user.update({
 			where: { id },
 			data: data as Prisma.UserUpdateInput
 		})
