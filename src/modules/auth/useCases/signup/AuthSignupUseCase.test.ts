@@ -62,8 +62,11 @@ describe('AuthSignupUseCase', () => {
 	}
 	// Create mock job service
 	const mockJobService = {
-		dispatchUseCase: vi.fn(async () => undefined),
-		dispatch: vi.fn(async () => undefined)
+		dispatchUseCase: vi.fn(
+			async (_queue: string, _useCaseId: string, _job: Job) => undefined
+		),
+		dispatch: vi.fn(async () => undefined),
+		dispatchJobScript: vi.fn(async () => undefined)
 	}
 	const transactionClient = {}
 	const mockTransactionRunner = {
@@ -154,6 +157,20 @@ describe('AuthSignupUseCase', () => {
 			'completed'
 		)
 		expect(mockTransactionRunner.withTransaction).toHaveBeenCalled()
+
+		// The welcome-email job must carry the data UserSendWelcomeEmailUseCase
+		// expects ({ email, name, token }) — not the raw signup payload.
+		const welcomeJob = mockJobService.dispatchUseCase.mock.calls[0][2] as Job
+		expect(mockJobService.dispatchUseCase).toHaveBeenCalledWith(
+			'emails',
+			expect.any(String),
+			expect.any(Job)
+		)
+		expect(welcomeJob.getData()).toEqual({
+			email: 'john.doe@example.com',
+			name: 'John',
+			token: 'test-verification-token-new-user-id'
+		})
 	})
 
 	it('should throw error if email is already in use', async () => {
@@ -365,6 +382,16 @@ describe('AuthSignupUseCase', () => {
 				attempts: 1
 			})
 		)
+		expect(mockJobService.dispatchJobScript).toHaveBeenCalledWith(
+			'maintenance',
+			'SagaReconcileJob',
+			job,
+			expect.objectContaining({
+				delayMs: 60_000,
+				attempts: 5,
+				backoff: { type: 'exponential', delayMs: 60_000 }
+			})
+		)
 	})
 
 	it('should record fallback messages when failures are not Error instances', async () => {
@@ -413,6 +440,44 @@ describe('AuthSignupUseCase', () => {
 				status: 'failed',
 				lastError: 'Failed to compensate user creation'
 			})
+		)
+	})
+
+	it('should still throw the token error when reconciler dispatch also fails', async () => {
+		const container = makeContainer()
+		const useCase = new AuthSignupUseCase(container)
+
+		const job = new Job({
+			id: 'test-job-id',
+			attempts: 1,
+			logger: container.logger
+		})
+		job.setData({
+			name: 'Eve',
+			email: 'eve@example.com',
+			password: 'SecurePassword123'
+		})
+
+		userRepository.findByEmail.mockResolvedValue(null)
+		userRepository.create.mockResolvedValue({
+			id: 'new-user-id',
+			email: 'eve@example.com',
+			status: 'pending'
+		})
+
+		const tokenError = new Error('Redis unavailable')
+		const dispatchError = new Error('Queue unavailable')
+		signUpVerificationTokenRepository.createToken.mockRejectedValue(tokenError)
+		userRepository.hardDelete.mockRejectedValue(new Error('Postgres down'))
+		mockJobService.dispatchJobScript.mockRejectedValue(dispatchError)
+
+		await expect(
+			useCase.run(job as unknown as AuthSignupJobInterface)
+		).rejects.toThrow('Redis unavailable')
+
+		expect(mockLogger.error).toHaveBeenCalledWith(
+			expect.objectContaining({ error: dispatchError, sagaId: 'saga-1' }),
+			'Failed to dispatch saga reconciler after compensation failure'
 		)
 	})
 })

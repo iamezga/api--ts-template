@@ -20,7 +20,7 @@ const setupQueueManager = async () => {
 		getQueue: vi.fn((name: string) => mockQueues[name])
 	}
 
-	const queueNames = ['emails'] as const
+	const queueNames = ['emails', 'maintenance'] as const
 
 	vi.doMock('@/infrastructure/queueProviders/registry', () => ({
 		resolveQueueProviderEntry: vi.fn(() => ({

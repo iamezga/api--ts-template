@@ -1,5 +1,6 @@
 import { BadRequestError } from '@/errors'
 import { STABLE_USE_CASE_IDS } from '@/core/registry'
+import { Job } from '@/lib/Job'
 import { UseCase } from '@/lib/UseCase'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { JobInterface } from '@/types/job/JobInterface'
@@ -115,13 +116,14 @@ export class AuthSignupUseCase extends UseCase<AuthSignupJobInterface> {
 			'signUpVerificationToken'
 		)
 
+		let verificationToken = ''
 		try {
-			const token = await signUpVerificationTokenRepo.createToken(
+			verificationToken = await signUpVerificationTokenRepo.createToken(
 				createdUser.id
 			)
 			await sagaRepo.updateStepStatus(sagaId, 'createVerificationToken', {
 				status: 'completed',
-				payload: { userId: createdUser.id, token }
+				payload: { userId: createdUser.id, token: verificationToken }
 			})
 		} catch (tokenError) {
 			job.logger.error(
@@ -164,13 +166,40 @@ export class AuthSignupUseCase extends UseCase<AuthSignupJobInterface> {
 					`Failed to rollback user creation for ${createdUser.email}`
 				)
 			}
+			try {
+				await this.container.services.jobService.dispatchJobScript(
+					'maintenance',
+					'SagaReconcileJob',
+					job,
+					{
+						delayMs: 60_000,
+						attempts: 5,
+						backoff: { type: 'exponential', delayMs: 60_000 }
+					}
+				)
+			} catch (dispatchError) {
+				job.logger.error(
+					{ error: dispatchError, sagaId },
+					'Failed to dispatch saga reconciler after compensation failure'
+				)
+			}
 			throw tokenError
 		}
 
+		const welcomeJob = new Job({
+			id: job.getId(),
+			attempts: job.getAttempts(),
+			logger: job.logger
+		})
+		welcomeJob.setData({
+			email: createdUser.email,
+			name,
+			token: verificationToken
+		})
 		await this.container.services.jobService.dispatchUseCase(
 			'emails',
 			STABLE_USE_CASE_IDS.user.sendWelcomeEmail,
-			job
+			welcomeJob
 		)
 		await sagaRepo.updateStepStatus(sagaId, 'dispatchWelcomeEmail', {
 			status: 'completed',

@@ -82,6 +82,7 @@ describe('UserRepository', () => {
 			create: ReturnType<typeof vi.fn>
 			update: ReturnType<typeof vi.fn>
 			delete: ReturnType<typeof vi.fn>
+			deleteMany: ReturnType<typeof vi.fn>
 		}
 		member: {
 			findFirst: ReturnType<typeof vi.fn>
@@ -98,7 +99,8 @@ describe('UserRepository', () => {
 				count: vi.fn(),
 				create: vi.fn(),
 				update: vi.fn(),
-				delete: vi.fn()
+				delete: vi.fn(),
+				deleteMany: vi.fn()
 			},
 			member: {
 				findFirst: vi.fn(),
@@ -444,9 +446,9 @@ describe('UserRepository', () => {
 	})
 
 	it('should hard-delete a user by id', async () => {
-		dbMock.user.delete.mockResolvedValue({ id: 'user-to-delete' })
+		dbMock.user.deleteMany.mockResolvedValue({ count: 1 })
 		const result = await repository.hardDelete('user-to-delete')
-		expect(dbMock.user.delete).toHaveBeenCalledWith({
+		expect(dbMock.user.deleteMany).toHaveBeenCalledWith({
 			where: { id: 'user-to-delete' }
 		})
 		expect(result).toBe(true)

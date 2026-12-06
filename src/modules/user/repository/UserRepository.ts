@@ -239,7 +239,7 @@ export class UserRepository implements UserRepositoryInterface {
 		transaction?: TransactionContext
 	): Promise<boolean> {
 		const db = (transaction as Prisma.TransactionClient | undefined) ?? this.db
-		const user = await db.user.delete({ where: { id } })
-		return !!user
+		const result = await db.user.deleteMany({ where: { id } })
+		return result.count > 0
 	}
 }

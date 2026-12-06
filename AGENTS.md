@@ -8,7 +8,8 @@ TypeScript/Express API template using Clean Architecture for multi-tenant applic
 cp .env.example .env           # Required first step — dev/worker scripts wrap with dotenv -e .env --
 npx prisma generate            # Required after cloning or changing prisma/schema.prisma
 npm run dev                    # Start API server (hot-reload via tsx watch)
-npm run worker emails          # Start background worker (pass queue names as args; only 'emails' exists)
+npm run worker emails          # Start the email worker
+npm run worker maintenance     # Start the saga-reconciliation worker
 npm test                       # Run all tests (~7s, no external services needed)
 npx vitest run src/path/Foo.test.ts  # Run a single test file
 npm run test:coverage          # Run tests with coverage report
@@ -190,7 +191,7 @@ await this.container.services.jobService.dispatchUseCase(
 
 The worker ([`src/worker.ts`](src/worker.ts)) routes by `jobType` in the payload: `'useCase'` resolves a semantic use-case ID through `applicationRegistry`, then instantiates it with `useCaseFactory`; `'jobScript'` → `jobScriptFactory`.
 
-Valid queue names come from `QUEUE_NAMES` in [`src/infrastructure/queues.ts`](src/infrastructure/queues.ts). Currently only `['emails']`. The active queue system is selected via `QUEUE_PROVIDER` (see `src/infrastructure/queueProviders/registry.ts`).
+Valid queue names come from `QUEUE_NAMES` in [`src/infrastructure/queues.ts`](src/infrastructure/queues.ts). They currently include `['emails', 'maintenance']`. The active queue system is selected via `QUEUE_PROVIDER` (see `src/infrastructure/queueProviders/registry.ts`). `maintenance` runs `SagaReconcileJob` for stale saga forward recovery, compensation, and dead-lettering.
 
 ### Multi-Tenancy
 
