@@ -8,6 +8,6 @@ export interface UserSendWelcomeEmailJobInterface extends JobInterface {
 	getData(): {
 		email: string
 		name: string
-		token: string
+		token?: string
 	}
 }

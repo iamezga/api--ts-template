@@ -183,6 +183,41 @@ describe('UserSendWelcomeEmailUseCase', () => {
 			expect(result.data).toEqual({ sent: true })
 		})
 
+		it('should send the active-account template when no token is provided', async () => {
+			mockJob.getData.mockReturnValue({
+				email: 'active@example.com',
+				name: 'Active User'
+			})
+
+			const result = await useCase.run(
+				mockJob as unknown as UserSendWelcomeEmailJobInterface
+			)
+
+			expect(mockEmailService.send).toHaveBeenCalledWith({
+				to: 'active@example.com',
+				templateId: 'user-welcome-active',
+				templateData: {
+					name: 'Active User',
+					appName: 'MyApp'
+				}
+			})
+			expect(result.data).toEqual({ sent: true })
+		})
+
+		it('should treat an empty token as absent', async () => {
+			mockJob.getData.mockReturnValue({
+				email: 'empty@example.com',
+				name: 'Empty Token User',
+				token: ''
+			})
+
+			await useCase.run(mockJob as unknown as UserSendWelcomeEmailJobInterface)
+
+			expect(mockEmailService.send).toHaveBeenCalledWith(
+				expect.objectContaining({ templateId: 'user-welcome-active' })
+			)
+		})
+
 		it('should return success result after sending email', async () => {
 			mockJob.getData.mockReturnValue({
 				email: 'success@example.com',

@@ -41,12 +41,18 @@ export class UserSendWelcomeEmailUseCase extends UseCase<UserSendWelcomeEmailJob
 		const { email, name, token } = job.getData()
 		const appName = this.container.config.get('appName')
 
-		const verifyEmailUrl = `${this.container.config.get('front.url')}/verify-email?token=${token}`
+		const hasVerificationToken = typeof token === 'string' && token.length > 0
 
 		await this.container.services.emailService.send({
 			to: email,
-			templateId: 'user-welcome',
-			templateData: { name, appName, verifyEmailUrl }
+			templateId: hasVerificationToken ? 'user-welcome' : 'user-welcome-active',
+			templateData: hasVerificationToken
+				? {
+						name,
+						appName,
+						verifyEmailUrl: `${this.container.config.get('front.url')}/verify-email?token=${token}`
+					}
+				: { name, appName }
 		})
 
 		return {

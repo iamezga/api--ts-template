@@ -13,6 +13,12 @@ describe('UserCreateUseCase', () => {
 		create: vi.fn()
 	}
 
+	const signUpVerificationTokenRepo = {
+		createToken: vi.fn(
+			async (userId: string) => `test-verification-token-${userId}`
+		)
+	}
+
 	const jobService = {
 		dispatchUseCase: vi.fn().mockResolvedValue(undefined)
 	}
@@ -25,7 +31,10 @@ describe('UserCreateUseCase', () => {
 
 	const makeContainer = (): DependencyContainer =>
 		({
-			repositoryManager: createRepositoryManagerMock({ user: userRepo }),
+			repositoryManager: createRepositoryManagerMock({
+				user: userRepo,
+				signUpVerificationToken: signUpVerificationTokenRepo
+			}),
 			services: { jobService },
 			libs: { argon2 }
 		}) as unknown as DependencyContainer
@@ -33,6 +42,7 @@ describe('UserCreateUseCase', () => {
 	const makeJob = (data: Record<string, unknown>): UserCreateJobInterface =>
 		({
 			getData: () => data,
+			getId: () => 'test-job-id',
 			logger,
 			getAttempts: () => 1,
 			getUser: () => null
@@ -84,6 +94,44 @@ describe('UserCreateUseCase', () => {
 		)
 		expect(result.data).toEqual(mockUser)
 		expect(result.metadata?.message).toBe('User created successfully.')
+
+		// Active users get a welcome email without a verification token.
+		expect(signUpVerificationTokenRepo.createToken).not.toHaveBeenCalled()
+		const welcomeJob = jobService.dispatchUseCase.mock.calls[0][2]
+		expect(welcomeJob.getData()).toEqual({
+			email: 'newuser@example.com',
+			name: 'New User'
+		})
+	})
+
+	it('should issue a verification token for pending users', async () => {
+		const container = makeContainer()
+		const useCase = new UserCreateUseCase(container)
+
+		userRepo.findByEmail.mockResolvedValue(null)
+		userRepo.create.mockResolvedValue({ ...mockUser, status: 'pending' })
+
+		const job = makeJob({
+			email: 'pending@example.com',
+			password: 'SecurePass123',
+			name: 'Pending User',
+			active: false
+		})
+
+		await useCase.run(job)
+
+		expect(userRepo.create).toHaveBeenCalledWith(
+			expect.objectContaining({ status: 'pending' })
+		)
+		expect(signUpVerificationTokenRepo.createToken).toHaveBeenCalledWith(
+			'user-123'
+		)
+		const welcomeJob = jobService.dispatchUseCase.mock.calls[0][2]
+		expect(welcomeJob.getData()).toEqual({
+			email: 'newuser@example.com',
+			name: 'Pending User',
+			token: 'test-verification-token-user-123'
+		})
 	})
 
 	it('should default to pending status and empty config when not provided', async () => {

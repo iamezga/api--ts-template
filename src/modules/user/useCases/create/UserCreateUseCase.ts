@@ -1,5 +1,6 @@
 import { BadRequestError } from '@/errors'
 import { STABLE_USE_CASE_IDS } from '@/core/registry'
+import { Job } from '@/lib/Job'
 import { UseCase } from '@/lib/UseCase'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { JobInterface } from '@/types/job/JobInterface'
@@ -46,7 +47,7 @@ export class UserCreateUseCase extends UseCase<UserCreateJobInterface> {
 	public async run(
 		job: UserCreateJobInterface
 	): Promise<UseCaseResponseInterface<User>> {
-		const { email, password, ...rest } = job.getData()
+		const { email, password, name, ...rest } = job.getData()
 
 		// Check if email is already in use globally
 		const existingUser = await this.container.repositoryManager
@@ -59,6 +60,7 @@ export class UserCreateUseCase extends UseCase<UserCreateJobInterface> {
 		const passwordHash = await this.container.libs.argon2.hash(password)
 
 		const newUserData = {
+			name,
 			...rest,
 			email,
 			passwordHash,
@@ -70,10 +72,30 @@ export class UserCreateUseCase extends UseCase<UserCreateJobInterface> {
 			.get('user')
 			.create(newUserData)
 
+		// Pending users must receive a verification token or they can never
+		// activate their account. Active users get a welcome email without one.
+		const verificationToken =
+			createdUser.status === 'pending'
+				? await this.container.repositoryManager
+						.get('signUpVerificationToken')
+						.createToken(createdUser.id)
+				: undefined
+
+		const welcomeJob = new Job({
+			id: job.getId(),
+			attempts: job.getAttempts(),
+			logger: job.logger
+		})
+		welcomeJob.setData({
+			email: createdUser.email,
+			name,
+			...(verificationToken ? { token: verificationToken } : {})
+		})
+
 		await this.container.services.jobService.dispatchUseCase(
 			'emails',
 			STABLE_USE_CASE_IDS.user.sendWelcomeEmail,
-			job
+			welcomeJob
 		)
 
 		return {
