@@ -132,6 +132,15 @@ const OPERATIONS: ApiOperation[] = [
 		authenticated: true
 	},
 	{
+		method: 'post',
+		path: '/private/user/invite',
+		summary: 'Invite user',
+		description: 'Invites a user to set a password and activate their account.',
+		tags: ['Users'],
+		useCaseId: 'user.invite',
+		authenticated: true
+	},
+	{
 		method: 'get',
 		path: '/private/user/:id',
 		summary: 'Get user',

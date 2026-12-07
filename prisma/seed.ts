@@ -273,6 +273,15 @@ async function main(): Promise<void> {
 			active: true
 		},
 		{
+			key: 'user.invite',
+			label: 'Invite Users',
+			description:
+				'Allows inviting users and managing their invitation lifecycle.',
+			scope: PermissionScope.MODULE,
+			moduleId: usersModule?.id,
+			active: true
+		},
+		{
 			key: 'user.read',
 			label: 'View Users',
 			description: 'Allows viewing the list and details of users.',

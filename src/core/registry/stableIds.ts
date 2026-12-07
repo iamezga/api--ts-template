@@ -68,6 +68,8 @@ export const STABLE_USE_CASE_IDS = {
 		get: 'user.get',
 		list: 'user.list',
 		update: 'user.update',
+		invite: 'user.invite',
+		sendInviteEmail: 'user.email.invite',
 		sendWelcomeEmail: 'user.email.welcome'
 	}
 } as const satisfies Record<string, Record<string, StableUseCaseId>>

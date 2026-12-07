@@ -1,0 +1,22 @@
+meta {
+  name: Invite User
+  type: http
+  seq: 6
+}
+post {
+  url: {{baseUrl}}/api/v1/private/user/invite
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "name": "Invited",
+    "surname": "User",
+    "email": "invited-user@example.com"
+  }
+}

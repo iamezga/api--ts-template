@@ -81,6 +81,42 @@ const makePasswordResetSaga = (
 		...overrides
 	})
 
+const makeInviteStep = (
+	name: string,
+	status: SagaStep['status'],
+	attempts = 0,
+	payload: SagaStep['payload'] = { userId: 'user-1' }
+): SagaStep => ({
+	id: `step-${name}`,
+	sagaId: 'saga-1',
+	name,
+	status,
+	payload,
+	attempts,
+	lastError: null,
+	compensation: null,
+	createdAt: new Date('2026-12-06T12:00:00Z'),
+	updatedAt: new Date('2026-12-06T12:00:00Z')
+})
+
+const makeInviteSaga = (
+	steps?: SagaStep[],
+	overrides: Partial<SagaInstance> = {}
+): SagaInstance =>
+	makeSaga({
+		type: 'user.invite.v1',
+		status: 'in-progress',
+		steps: steps ?? [
+			{
+				...makeInviteStep('createUser', 'completed'),
+				compensation: { type: 'hardDeleteUser', userId: 'user-1' }
+			},
+			makeInviteStep('createInviteToken', 'pending'),
+			makeInviteStep('dispatchInviteEmail', 'pending')
+		],
+		...overrides
+	})
+
 describe('SagaReconcileJob', () => {
 	let sagaRepo: {
 		findStale: ReturnType<typeof vi.fn>
@@ -106,6 +142,10 @@ describe('SagaReconcileJob', () => {
 	}
 	let sessionRepo: {
 		deleteAllUserSessions: ReturnType<typeof vi.fn>
+	}
+	let inviteTokenRepo: {
+		verifyAndGetUserId: ReturnType<typeof vi.fn>
+		createToken: ReturnType<typeof vi.fn>
 	}
 	let context: JobScriptContext
 
@@ -138,6 +178,10 @@ describe('SagaReconcileJob', () => {
 		sessionRepo = {
 			deleteAllUserSessions: vi.fn()
 		}
+		inviteTokenRepo = {
+			verifyAndGetUserId: vi.fn(),
+			createToken: vi.fn()
+		}
 		const container = {
 			repositoryManager: {
 				get: vi.fn((key: string) => {
@@ -147,6 +191,7 @@ describe('SagaReconcileJob', () => {
 						return passwordRecoveryTokenRepo
 					}
 					if (key === 'session') return sessionRepo
+					if (key === 'inviteToken') return inviteTokenRepo
 					if (key === 'user') return userRepo
 					throw new Error(`Unexpected repository: ${key}`)
 				})
@@ -1009,5 +1054,260 @@ describe('SagaReconcileJob', () => {
 			'completed'
 		)
 		expect(result).toEqual({ processed: 1, unresolved: 0 })
+	})
+
+	it('resumes a stale invite saga reusing the stored token', async () => {
+		const saga = makeInviteSaga()
+		saga.steps[1].payload = { userId: 'user-1', token: 'invite-token-1' }
+		sagaRepo.findStale.mockResolvedValue([saga])
+		inviteTokenRepo.verifyAndGetUserId.mockResolvedValue('user-1')
+		userRepo.findById.mockResolvedValue({
+			id: 'user-1',
+			name: 'Ada',
+			email: 'user@example.com'
+		})
+
+		const result = await new SagaReconcileJob().run({}, context)
+
+		expect(inviteTokenRepo.verifyAndGetUserId).toHaveBeenCalledWith(
+			'invite-token-1'
+		)
+		expect(inviteTokenRepo.createToken).not.toHaveBeenCalled()
+		expect(jobService.dispatchUseCase).toHaveBeenCalledWith(
+			'emails',
+			'user.email.invite',
+			expect.any(Object),
+			expect.objectContaining({ priority: 8, attempts: 5 })
+		)
+		const inviteJob = jobService.dispatchUseCase.mock.calls[0][2]
+		expect(inviteJob.getData()).toMatchObject({
+			email: 'user@example.com',
+			name: 'Ada',
+			token: 'invite-token-1'
+		})
+		expect(sagaRepo.updateStepStatus).toHaveBeenCalledWith(
+			'saga-1',
+			'dispatchInviteEmail',
+			expect.objectContaining({ status: 'completed' })
+		)
+		expect(sagaRepo.updateInstanceStatus).toHaveBeenCalledWith(
+			'saga-1',
+			'completed'
+		)
+		expect(result).toEqual({ processed: 1, unresolved: 0 })
+	})
+
+	it('creates a new invite token when the stored one is invalid', async () => {
+		const saga = makeInviteSaga()
+		saga.steps[1].payload = { userId: 'user-1', token: 'stale-token' }
+		sagaRepo.findStale.mockResolvedValue([saga])
+		inviteTokenRepo.verifyAndGetUserId.mockResolvedValue(null)
+		inviteTokenRepo.createToken.mockResolvedValue('fresh-token')
+		userRepo.findById.mockResolvedValue({
+			id: 'user-1',
+			name: 'Ada',
+			email: 'user@example.com'
+		})
+
+		await new SagaReconcileJob().run({}, context)
+
+		expect(inviteTokenRepo.createToken).toHaveBeenCalledWith('user-1', 604_800)
+		expect(sagaRepo.updateStepStatus).toHaveBeenCalledWith(
+			'saga-1',
+			'createInviteToken',
+			expect.objectContaining({
+				status: 'completed',
+				payload: { userId: 'user-1', token: 'fresh-token' }
+			})
+		)
+		const inviteJob = jobService.dispatchUseCase.mock.calls[0][2]
+		expect(inviteJob.getData()).toMatchObject({ token: 'fresh-token' })
+	})
+
+	it('compensates the invited user when invite token creation fails', async () => {
+		const saga = makeInviteSaga()
+		sagaRepo.findStale.mockResolvedValue([saga])
+		inviteTokenRepo.createToken.mockRejectedValue(new Error('redis down'))
+		userRepo.hardDelete.mockResolvedValue(false)
+
+		await new SagaReconcileJob().run({}, context)
+
+		expect(sagaRepo.updateStepStatus).toHaveBeenCalledWith(
+			'saga-1',
+			'createInviteToken',
+			expect.objectContaining({
+				status: 'failed',
+				lastError: 'redis down',
+				attempts: 1
+			})
+		)
+		expect(sagaRepo.updateInstanceStatus).toHaveBeenCalledWith(
+			'saga-1',
+			'compensating'
+		)
+		expect(userRepo.hardDelete).toHaveBeenCalledWith('user-1', {})
+		expect(sagaRepo.updateInstanceStatus).toHaveBeenCalledWith(
+			'saga-1',
+			'compensated'
+		)
+	})
+
+	it('marks invite-email dispatch failure unresolved below max attempts', async () => {
+		const saga = makeInviteSaga([
+			{
+				...makeInviteStep('createUser', 'completed'),
+				compensation: { type: 'hardDeleteUser', userId: 'user-1' }
+			},
+			makeInviteStep('createInviteToken', 'completed', 0, {
+				userId: 'user-1',
+				token: 'invite-token-1'
+			}),
+			makeInviteStep('dispatchInviteEmail', 'pending')
+		])
+		sagaRepo.findStale.mockResolvedValue([saga])
+		userRepo.findById.mockResolvedValue({
+			id: 'user-1',
+			name: 'Ada',
+			email: 'user@example.com'
+		})
+		jobService.dispatchUseCase.mockRejectedValue(new Error('smtp down'))
+
+		const result = await new SagaReconcileJob().run({}, context)
+
+		expect(sagaRepo.updateStepStatus).toHaveBeenCalledWith(
+			'saga-1',
+			'dispatchInviteEmail',
+			expect.objectContaining({
+				status: 'failed',
+				lastError: 'smtp down',
+				attempts: 1
+			})
+		)
+		expect(sagaRepo.updateInstanceStatus).not.toHaveBeenCalledWith(
+			'saga-1',
+			'dead'
+		)
+		expect(jobService.dispatchJobScript).toHaveBeenCalledWith(
+			'maintenance',
+			'SagaReconcileJob',
+			expect.any(Object),
+			expect.objectContaining({ delayMs: 60_000, attempts: 5 })
+		)
+		expect(result).toEqual({ processed: 1, unresolved: 1 })
+	})
+
+	it('dead-letters the invite-email step after max attempts', async () => {
+		const saga = makeInviteSaga([
+			{
+				...makeInviteStep('createUser', 'completed'),
+				compensation: { type: 'hardDeleteUser', userId: 'user-1' }
+			},
+			makeInviteStep('createInviteToken', 'completed', 0, {
+				userId: 'user-1',
+				token: 'invite-token-1'
+			}),
+			makeInviteStep('dispatchInviteEmail', 'failed', 4)
+		])
+		sagaRepo.findStale.mockResolvedValue([saga])
+		userRepo.findById.mockResolvedValue({
+			id: 'user-1',
+			name: 'Ada',
+			email: 'user@example.com'
+		})
+		jobService.dispatchUseCase.mockRejectedValue(new Error('smtp down'))
+
+		const result = await new SagaReconcileJob().run({}, context)
+
+		expect(sagaRepo.updateStepStatus).toHaveBeenCalledWith(
+			'saga-1',
+			'dispatchInviteEmail',
+			expect.objectContaining({ status: 'failed', attempts: 5 })
+		)
+		expect(sagaRepo.updateInstanceStatus).toHaveBeenCalledWith('saga-1', 'dead')
+		expect(auditService.record).toHaveBeenCalledWith(
+			'saga.dead_letter',
+			expect.any(Object),
+			'saga',
+			'saga-1',
+			expect.objectContaining({ sagaType: 'user.invite.v1' }),
+			{ actorType: 'system' },
+			expect.objectContaining({ severity: 'critical' })
+		)
+		expect(result).toEqual({ processed: 1, unresolved: 0 })
+	})
+
+	it('dead-letters an invite saga missing userId in its context', async () => {
+		const saga = makeInviteSaga(undefined, { context: {} })
+		sagaRepo.findStale.mockResolvedValue([saga])
+
+		const result = await new SagaReconcileJob().run({}, context)
+
+		expect(sagaRepo.updateInstanceStatus).toHaveBeenCalledWith('saga-1', 'dead')
+		expect(auditService.record).toHaveBeenCalledWith(
+			'saga.dead_letter',
+			expect.any(Object),
+			'saga',
+			'saga-1',
+			expect.objectContaining({ error: 'Missing userId in saga context' }),
+			{ actorType: 'system' },
+			expect.objectContaining({ severity: 'critical' })
+		)
+		expect(result).toEqual({ processed: 1, unresolved: 0 })
+	})
+
+	it('completes an invite saga whose steps are already done', async () => {
+		const saga = makeInviteSaga([
+			{
+				...makeInviteStep('createUser', 'completed'),
+				compensation: { type: 'hardDeleteUser', userId: 'user-1' }
+			},
+			makeInviteStep('createInviteToken', 'completed', 0, {
+				userId: 'user-1',
+				token: 'invite-token-1'
+			}),
+			makeInviteStep('dispatchInviteEmail', 'completed')
+		])
+		sagaRepo.findStale.mockResolvedValue([saga])
+
+		const result = await new SagaReconcileJob().run({}, context)
+
+		expect(inviteTokenRepo.createToken).not.toHaveBeenCalled()
+		expect(jobService.dispatchUseCase).not.toHaveBeenCalled()
+		expect(sagaRepo.updateInstanceStatus).toHaveBeenCalledWith(
+			'saga-1',
+			'completed'
+		)
+		expect(result).toEqual({ processed: 1, unresolved: 0 })
+	})
+
+	it('fails the invite-email step when no token exists in the saga', async () => {
+		const saga = makeInviteSaga([
+			{
+				...makeInviteStep('createUser', 'completed'),
+				compensation: { type: 'hardDeleteUser', userId: 'user-1' }
+			},
+			makeInviteStep('createInviteToken', 'completed', 0, {
+				userId: 'user-1'
+			}),
+			makeInviteStep('dispatchInviteEmail', 'pending')
+		])
+		sagaRepo.findStale.mockResolvedValue([saga])
+		userRepo.findById.mockResolvedValue({
+			id: 'user-1',
+			name: 'Ada',
+			email: 'user@example.com'
+		})
+
+		const result = await new SagaReconcileJob().run({}, context)
+
+		expect(sagaRepo.updateStepStatus).toHaveBeenCalledWith(
+			'saga-1',
+			'dispatchInviteEmail',
+			expect.objectContaining({
+				status: 'failed',
+				lastError: 'Missing invite token in saga'
+			})
+		)
+		expect(result).toEqual({ processed: 1, unresolved: 1 })
 	})
 })

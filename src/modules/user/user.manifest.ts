@@ -13,6 +13,9 @@ import { UserGetUseCase } from './useCases/get/UserGetUseCase'
 import { userGetUseCaseRules } from './useCases/get/userGetUseCaseRules'
 import { UserListUseCase } from './useCases/list/UserListUseCase'
 import { userListUseCaseRules } from './useCases/list/userListUseCaseRules'
+import { UserInviteUseCase } from './useCases/invite/UserInviteUseCase'
+import { userInviteUseCaseRules } from './useCases/invite/userInviteUseCaseRules'
+import { UserSendInviteEmailUseCase } from './useCases/sendInviteEmail/UserSendInviteEmailUseCase'
 import { UserSendWelcomeEmailUseCase } from './useCases/sendWelcomeEmail/UserSendWelcomeEmailUseCase'
 import { UserUpdateUseCase } from './useCases/update/UserUpdateUseCase'
 import { userUpdateUseCaseRules } from './useCases/update/userUpdateUseCaseRules'
@@ -50,6 +53,21 @@ export const userManifest = defineModule({
 			handler: UserListUseCase,
 			rules: userListUseCaseRules,
 			permission: 'user.list',
+			moduleKey: 'user',
+			tenantScoped: true
+		}),
+		defineUseCaseDescriptor({
+			id: STABLE_USE_CASE_IDS.user.invite,
+			handler: UserInviteUseCase,
+			rules: userInviteUseCaseRules,
+			permission: 'user.invite',
+			moduleKey: 'user',
+			tenantScoped: true
+		}),
+		defineUseCaseDescriptor({
+			id: STABLE_USE_CASE_IDS.user.sendInviteEmail,
+			handler: UserSendInviteEmailUseCase,
+			rules: { data: {} },
 			moduleKey: 'user',
 			tenantScoped: true
 		}),

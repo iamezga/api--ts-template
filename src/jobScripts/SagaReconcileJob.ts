@@ -5,7 +5,8 @@ import {
 	COMPENSATION_TYPES,
 	PASSWORD_RESET_STEP_NAMES,
 	SAGA_TYPES,
-	SIGNUP_STEP_NAMES
+	SIGNUP_STEP_NAMES,
+	USER_INVITE_STEP_NAMES
 } from '@/modules/saga/sagaTypes'
 import {
 	JobScriptContext,
@@ -81,6 +82,8 @@ export class SagaReconcileJob implements JobScriptInterface {
 				resolved = await this.resumeSignup(saga, context)
 			} else if (saga.type === SAGA_TYPES.authPasswordReset) {
 				resolved = await this.resumePasswordReset(saga, context)
+			} else if (saga.type === SAGA_TYPES.userInvite) {
+				resolved = await this.resumeUserInvite(saga, context)
 			} else {
 				await this.deadLetter(
 					saga,
@@ -110,6 +113,150 @@ export class SagaReconcileJob implements JobScriptInterface {
 		}
 
 		return { processed: sagas.length, unresolved }
+	}
+
+	private async resumeUserInvite(
+		saga: SagaInstance,
+		context: JobScriptContext
+	): Promise<boolean> {
+		const { container, logger } = context
+		const sagaRepo = container.repositoryManager.get('saga')
+		const userId = getStringField(saga.context, 'userId')
+		const email = getStringField(saga.context, 'email')
+
+		if (!userId) {
+			await this.deadLetter(saga, 'Missing userId in saga context', context)
+			return true
+		}
+
+		const tokenStep = saga.steps.find(
+			step => step.name === USER_INVITE_STEP_NAMES.createInviteToken
+		)
+		let inviteToken: string | null = null
+		if (
+			tokenStep &&
+			tokenStep.status !== 'completed' &&
+			tokenStep.status !== 'skipped'
+		) {
+			const tokenRepo = container.repositoryManager.get('inviteToken')
+			const storedToken = getStringField(tokenStep.payload, 'token')
+			try {
+				if (
+					storedToken &&
+					(await tokenRepo.verifyAndGetUserId(storedToken)) === userId
+				) {
+					inviteToken = storedToken
+				} else {
+					inviteToken = await tokenRepo.createToken(userId, 604_800)
+				}
+				await sagaRepo.updateStepStatus(
+					saga.id,
+					USER_INVITE_STEP_NAMES.createInviteToken,
+					{
+						status: 'completed',
+						payload: { userId, token: inviteToken },
+						attempts: tokenStep.attempts + 1
+					}
+				)
+			} catch (error) {
+				const attempts = tokenStep.attempts + 1
+				await sagaRepo.updateStepStatus(
+					saga.id,
+					USER_INVITE_STEP_NAMES.createInviteToken,
+					{
+						status: 'failed',
+						payload: { userId },
+						lastError:
+							error instanceof Error
+								? error.message
+								: 'Invite token creation failed',
+						attempts
+					}
+				)
+				await sagaRepo.updateInstanceStatus(saga.id, 'compensating')
+				logger.error(
+					{ error, sagaId: saga.id, userId, attempts },
+					'Saga invite-token step failed'
+				)
+				return this.compensate({ ...saga, status: 'compensating' }, context)
+			}
+		}
+
+		const emailStep = saga.steps.find(
+			step => step.name === USER_INVITE_STEP_NAMES.dispatchInviteEmail
+		)
+		if (
+			emailStep &&
+			emailStep.status !== 'completed' &&
+			emailStep.status !== 'skipped'
+		) {
+			try {
+				const tokenStepCompleted = saga.steps.find(
+					step => step.name === USER_INVITE_STEP_NAMES.createInviteToken
+				)
+				const token =
+					inviteToken ?? getStringField(tokenStepCompleted?.payload, 'token')
+				if (!token) throw new Error('Missing invite token in saga')
+
+				const userRepo = container.repositoryManager.get('user')
+				const user = await userRepo.findById(userId)
+				const inviteJob = new Job({
+					id: saga.id,
+					attempts: emailStep.attempts,
+					logger
+				})
+				inviteJob.setData({
+					email: email ?? user?.email ?? '',
+					name: user?.name ?? '',
+					token
+				})
+				await container.services.jobService.dispatchUseCase(
+					'emails',
+					STABLE_USE_CASE_IDS.user.sendInviteEmail,
+					inviteJob,
+					{ priority: 8, attempts: 5 }
+				)
+				await sagaRepo.updateStepStatus(
+					saga.id,
+					USER_INVITE_STEP_NAMES.dispatchInviteEmail,
+					{
+						status: 'completed',
+						payload: { userId },
+						attempts: emailStep.attempts + 1
+					}
+				)
+				await sagaRepo.updateInstanceStatus(saga.id, 'completed')
+				return true
+			} catch (error) {
+				const attempts = emailStep.attempts + 1
+				const message =
+					error instanceof Error
+						? error.message
+						: 'Invite-email dispatch failed'
+				await sagaRepo.updateStepStatus(
+					saga.id,
+					USER_INVITE_STEP_NAMES.dispatchInviteEmail,
+					{
+						status: 'failed',
+						payload: { userId },
+						lastError: message,
+						attempts
+					}
+				)
+				logger.error(
+					{ error, sagaId: saga.id, userId, attempts },
+					'Saga invite-email step failed'
+				)
+				if (attempts >= MAX_ATTEMPTS) {
+					await this.deadLetter(saga, message, context)
+					return true
+				}
+				return false
+			}
+		}
+
+		await sagaRepo.updateInstanceStatus(saga.id, 'completed')
+		return true
 	}
 
 	private async resumeSignup(
