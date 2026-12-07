@@ -243,7 +243,7 @@ export const config = convict({
 		},
 		maxAge: {
 			format: String,
-			env: 'MAX_AGE',
+			env: 'JWT_MAX_AGE',
 			default: '1 day'
 		},
 		expiresIn: {
