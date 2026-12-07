@@ -13,13 +13,13 @@ interface UseCaseFactoryOptions {
 }
 
 /**
- * Creates an instance of a specified use case by its name.
+ * Creates an instance of a specified use case by its stable ID.
  * This factory handles the dynamic instantiation and dependency injection for use cases.
  *
  * @param useCaseId - The semantic use-case ID.
  * @param {UseCaseFactoryOptions} [factoryOptions={}] - Optional configuration for the factory, containing the container and/or options.
  * @returns {UseCaseInterface} An instance of the requested use case.
- * @throws {AppError} If the use case class for the given name is not found.
+ * @throws {AppError} If the use case class for the given ID is not found.
  */
 export function useCaseFactory(
 	useCaseId: StableUseCaseId,
