@@ -24,6 +24,7 @@ import { authSignupUseCaseRules } from './useCases/signup/authSignupUseCaseRules
 import { AuthVerifyEmailUseCase } from './useCases/verifyEmail/AuthVerifyEmailUseCase'
 import { authVerifyEmailUseCaseRules } from './useCases/verifyEmail/authVerifyEmailUseCaseRules'
 import { PasswordRecoveryTokenRepository } from './repository/PasswordRecoveryTokenRepository'
+import { InviteTokenRepository } from './repository/InviteTokenRepository'
 import { SignUpVerificationTokenRepository } from './repository/SignUpVerificationTokenRepository'
 
 export const authManifest = defineModule({
@@ -93,6 +94,12 @@ export const authManifest = defineModule({
 		})
 	],
 	repositories: [
+		defineRepositoryBinding({
+			key: STABLE_REPOSITORY_IDS.inviteToken,
+			provider: 'redis',
+			create: (client, container) =>
+				new InviteTokenRepository(client, container)
+		}),
 		defineRepositoryBinding({
 			key: STABLE_REPOSITORY_IDS.passwordRecoveryToken,
 			provider: 'redis',

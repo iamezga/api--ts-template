@@ -6,12 +6,14 @@ import {
 } from '@/test-utils/mocks'
 import { authManifest } from './auth.manifest'
 import { PasswordRecoveryTokenRepository } from './repository/PasswordRecoveryTokenRepository'
+import { InviteTokenRepository } from './repository/InviteTokenRepository'
 import { SignUpVerificationTokenRepository } from './repository/SignUpVerificationTokenRepository'
 
 describe('auth manifest repository bindings', () => {
 	it('instantiates the bound repository for each key', () => {
 		const container = createContainerMock()
 		const expected = {
+			[STABLE_REPOSITORY_IDS.inviteToken]: InviteTokenRepository,
 			[STABLE_REPOSITORY_IDS.passwordRecoveryToken]:
 				PasswordRecoveryTokenRepository,
 			[STABLE_REPOSITORY_IDS.signUpVerificationToken]:

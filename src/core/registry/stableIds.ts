@@ -75,6 +75,7 @@ export const STABLE_USE_CASE_IDS = {
 export const STABLE_REPOSITORY_IDS = {
 	audit: 'audit',
 	billing: 'billing',
+	inviteToken: 'inviteToken',
 	membership: 'membership',
 	module: 'module',
 	organization: 'organization',

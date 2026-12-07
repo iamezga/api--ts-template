@@ -28,6 +28,7 @@ describe('Repository wiring (R-DISC-01)', () => {
 			'audit',
 			'audit',
 			'billing',
+			'inviteToken',
 			'membership',
 			'module',
 			'organization',
@@ -64,8 +65,8 @@ describe('Use case wiring (R-DISC-01)', () => {
 		expect(applicationRegistry.getWiringReport()).toEqual({
 			moduleCount: 12,
 			useCaseCount: 47,
-			repositoryBindingCount: 14,
-			repositoryCount: 13
+			repositoryBindingCount: 15,
+			repositoryCount: 14
 		})
 	})
 })
