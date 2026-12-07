@@ -8,7 +8,8 @@
 export const SAGA_TYPES = {
 	authSignup: 'auth.signup.v1',
 	authPasswordReset: 'auth.passwordReset.v1',
-	userInvite: 'user.invite.v1'
+	userInvite: 'user.invite.v1',
+	userInviteAccept: 'user.invite.accept.v1'
 } as const
 
 export const SIGNUP_STEP_NAMES = {
@@ -28,6 +29,12 @@ export const USER_INVITE_STEP_NAMES = {
 	createUser: 'createUser',
 	createInviteToken: 'createInviteToken',
 	dispatchInviteEmail: 'dispatchInviteEmail'
+} as const
+
+export const USER_INVITE_ACCEPT_STEP_NAMES = {
+	activateUser: 'activateUser',
+	consumeInviteTokens: 'consumeInviteTokens',
+	sendWelcomeEmail: 'sendWelcomeEmail'
 } as const
 
 export const COMPENSATION_TYPES = {

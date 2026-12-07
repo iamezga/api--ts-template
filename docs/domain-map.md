@@ -19,6 +19,7 @@
 | `AuthPasswordRecoveryRequestUseCase`            | 🌐 `POST /auth/password-recovery/request` | `user`, `organization`, `passwordRecoveryToken`    | `AuthSendPasswordResetEmailUseCase`             |
 | `AuthPasswordRecoveryVerifyUseCase`             | 🌐 `POST /auth/password-recovery/verify`  | `passwordRecoveryToken`, `user`                    | —                                               |
 | `AuthPasswordResetUseCase`                      | 🌐 `POST /auth/password-recovery/reset`   | `passwordRecoveryToken`, `user`, `session`, `saga` | `AuthSendPasswordResetConfirmationEmailUseCase` |
+| `AuthAcceptInviteUseCase`                       | 🌐 `POST /auth/accept-invite`             | `inviteToken`, `user`, `saga`                      | `UserSendWelcomeEmailUseCase`                   |
 | `AuthMeUseCase`                                 | 🔒 `GET /private/auth/me`                 | — (uses `job.getUser()`)                           | —                                               |
 | `AuthLogoutUseCase`                             | 🔒 `POST /private/auth/logout`            | `session`                                          | —                                               |
 | `AuthSendPasswordResetEmailUseCase`             | ⚙️ queue: `emails`                        | —                                                  | `emailService.send()`                           |

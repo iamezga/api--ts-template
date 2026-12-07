@@ -6,7 +6,8 @@ import {
 	PASSWORD_RESET_STEP_NAMES,
 	SAGA_TYPES,
 	SIGNUP_STEP_NAMES,
-	USER_INVITE_STEP_NAMES
+	USER_INVITE_STEP_NAMES,
+	USER_INVITE_ACCEPT_STEP_NAMES
 } from '@/modules/saga/sagaTypes'
 import {
 	JobScriptContext,
@@ -67,6 +68,18 @@ export class SagaReconcileJob implements JobScriptInterface {
 				continue
 			}
 
+			if (
+				saga.type === SAGA_TYPES.userInviteAccept &&
+				saga.status === 'compensating'
+			) {
+				await this.deadLetter(
+					saga,
+					'Unexpected compensating invite-accept saga',
+					context
+				)
+				continue
+			}
+
 			if (saga.status === 'compensating') {
 				const resolved = await this.compensate(saga, context)
 				if (!resolved) unresolved++
@@ -84,6 +97,8 @@ export class SagaReconcileJob implements JobScriptInterface {
 				resolved = await this.resumePasswordReset(saga, context)
 			} else if (saga.type === SAGA_TYPES.userInvite) {
 				resolved = await this.resumeUserInvite(saga, context)
+			} else if (saga.type === SAGA_TYPES.userInviteAccept) {
+				resolved = await this.resumeUserInviteAccept(saga, context)
 			} else {
 				await this.deadLetter(
 					saga,
@@ -113,6 +128,126 @@ export class SagaReconcileJob implements JobScriptInterface {
 		}
 
 		return { processed: sagas.length, unresolved }
+	}
+
+	private async resumeUserInviteAccept(
+		saga: SagaInstance,
+		context: JobScriptContext
+	): Promise<boolean> {
+		const { container, logger } = context
+		const sagaRepo = container.repositoryManager.get('saga')
+		const userId = getStringField(saga.context, 'userId')
+		const email = getStringField(saga.context, 'email')
+
+		if (!userId) {
+			await this.deadLetter(saga, 'Missing userId in saga context', context)
+			return true
+		}
+
+		const consumeStep = saga.steps.find(
+			step => step.name === USER_INVITE_ACCEPT_STEP_NAMES.consumeInviteTokens
+		)
+		if (consumeStep && consumeStep.status !== 'completed') {
+			try {
+				const tokenRepo = container.repositoryManager.get('inviteToken')
+				await tokenRepo.deleteAllUserTokens(userId)
+				await sagaRepo.updateStepStatus(
+					saga.id,
+					USER_INVITE_ACCEPT_STEP_NAMES.consumeInviteTokens,
+					{
+						status: 'completed',
+						payload: { userId },
+						attempts: consumeStep.attempts + 1
+					}
+				)
+			} catch (error) {
+				const resolved = await this.markInviteAcceptStepFailure(
+					saga,
+					consumeStep,
+					error,
+					context
+				)
+				return resolved
+			}
+		}
+
+		const welcomeStep = saga.steps.find(
+			step => step.name === USER_INVITE_ACCEPT_STEP_NAMES.sendWelcomeEmail
+		)
+		if (welcomeStep && welcomeStep.status !== 'completed') {
+			try {
+				const userRepo = container.repositoryManager.get('user')
+				const user = await userRepo.findById(userId)
+				const welcomeJob = new Job({
+					id: saga.id,
+					attempts: welcomeStep.attempts,
+					logger
+				})
+				welcomeJob.setData({
+					email: email ?? user?.email ?? '',
+					name: user?.name ?? ''
+				})
+				await container.services.jobService.dispatchUseCase(
+					'emails',
+					STABLE_USE_CASE_IDS.user.sendWelcomeEmail,
+					welcomeJob,
+					{ priority: 8, attempts: 5 }
+				)
+				await sagaRepo.updateStepStatus(
+					saga.id,
+					USER_INVITE_ACCEPT_STEP_NAMES.sendWelcomeEmail,
+					{
+						status: 'completed',
+						payload: { userId },
+						attempts: welcomeStep.attempts + 1
+					}
+				)
+			} catch (error) {
+				const resolved = await this.markInviteAcceptStepFailure(
+					saga,
+					welcomeStep,
+					error,
+					context
+				)
+				return resolved
+			}
+		}
+
+		await sagaRepo.updateInstanceStatus(saga.id, 'completed')
+		return true
+	}
+
+	private async markInviteAcceptStepFailure(
+		saga: SagaInstance,
+		step: SagaStep,
+		error: unknown,
+		context: JobScriptContext
+	): Promise<boolean> {
+		const { container, logger } = context
+		const sagaRepo = container.repositoryManager.get('saga')
+		const attempts = step.attempts + 1
+		const message =
+			error instanceof Error
+				? error.message
+				: 'Invite-accept recovery step failed'
+
+		await sagaRepo.updateStepStatus(saga.id, step.name, {
+			status: 'failed',
+			payload: { userId: getStringField(saga.context, 'userId') },
+			lastError: message,
+			attempts
+		})
+		await sagaRepo.updateInstanceStatus(saga.id, 'in-progress')
+		logger.error(
+			{ error, sagaId: saga.id, step: step.name, attempts },
+			'Invite-accept saga recovery step failed'
+		)
+
+		if (attempts >= MAX_ATTEMPTS) {
+			await this.deadLetter(saga, message, context)
+			return true
+		}
+		return false
 	}
 
 	private async resumeUserInvite(

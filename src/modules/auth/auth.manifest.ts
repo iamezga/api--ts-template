@@ -17,6 +17,8 @@ import { AuthPasswordRecoveryVerifyUseCase } from './useCases/passwordRecoveryVe
 import { authPasswordRecoveryVerifyUseCaseRules } from './useCases/passwordRecoveryVerify/authPasswordRecoveryVerifyUseCaseRules'
 import { AuthPasswordResetUseCase } from './useCases/passwordReset/AuthPasswordResetUseCase'
 import { authPasswordResetUseCaseRules } from './useCases/passwordReset/authPasswordResetUseCaseRules'
+import { AuthAcceptInviteUseCase } from './useCases/acceptInvite/AuthAcceptInviteUseCase'
+import { authAcceptInviteUseCaseRules } from './useCases/acceptInvite/authAcceptInviteUseCaseRules'
 import { AuthSendPasswordResetConfirmationEmailUseCase } from './useCases/sendPasswordResetConfirmationEmail/AuthSendPasswordResetConfirmationEmailUseCase'
 import { AuthSendPasswordResetEmailUseCase } from './useCases/sendPasswordResetEmail/AuthSendPasswordResetEmailUseCase'
 import { AuthSignupUseCase } from './useCases/signup/AuthSignupUseCase'
@@ -66,6 +68,12 @@ export const authManifest = defineModule({
 			id: STABLE_USE_CASE_IDS.auth.passwordReset,
 			handler: AuthPasswordResetUseCase,
 			rules: authPasswordResetUseCaseRules,
+			moduleKey: 'auth'
+		}),
+		defineUseCaseDescriptor({
+			id: STABLE_USE_CASE_IDS.auth.acceptInvite,
+			handler: AuthAcceptInviteUseCase,
+			rules: authAcceptInviteUseCaseRules,
 			moduleKey: 'auth'
 		}),
 		defineUseCaseDescriptor({

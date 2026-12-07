@@ -1,5 +1,6 @@
 import { Job } from '@/lib/Job'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
+import { JobInterface } from '@/types/job/JobInterface'
 import {
 	createLoggerMock,
 	createRepositoryManagerMock
@@ -126,6 +127,23 @@ describe('UserInviteUseCase', () => {
 		)
 	})
 
+	it('provides permission validation data', async () => {
+		const job = {
+			getUser: () => ({
+				id: 'admin-1',
+				membership: { permissions: { 'user.invite': true } }
+			})
+		} as unknown as JobInterface
+
+		const result = await UserInviteUseCase.getPermissionValidationData(
+			job,
+			{} as unknown as DependencyContainer
+		)
+
+		expect(result.schema).toHaveProperty('permission')
+		expect(result.data).toEqual({ permission: 'user.invite' })
+	})
+
 	it('rejects an email already used', async () => {
 		userRepo.findByEmail.mockResolvedValue({ id: 'existing-user' })
 		const container = makeContainer()
@@ -157,6 +175,61 @@ describe('UserInviteUseCase', () => {
 			'compensated'
 		)
 		expect(jobService.dispatchJobScript).toHaveBeenCalled()
+	})
+
+	it('stores a null surname when it is omitted', async () => {
+		const container = makeContainer()
+		const job = new Job({
+			id: 'invite-job',
+			attempts: 1,
+			logger: container.logger
+		})
+		job.setData({ email: 'invitee@example.com', name: 'Ada' })
+		const useCase = new UserInviteUseCase(container)
+
+		await useCase.run(job as unknown as UserInviteJobInterface)
+
+		expect(userRepo.create).toHaveBeenCalledWith(
+			expect.objectContaining({ surname: null }),
+			expect.anything()
+		)
+	})
+
+	it('uses a generic lastError when compensation delete rejects a non-Error', async () => {
+		inviteTokenRepo.createToken.mockRejectedValue('token failure')
+		userRepo.hardDelete.mockRejectedValue('db gone')
+		const container = makeContainer()
+		const useCase = new UserInviteUseCase(container)
+
+		await expect(
+			useCase.run(makeJob(container) as unknown as UserInviteJobInterface)
+		).rejects.toBe('token failure')
+
+		expect(sagaRepo.updateStepStatus).toHaveBeenCalledWith(
+			'saga-1',
+			'createUser',
+			expect.objectContaining({
+				status: 'failed',
+				lastError: 'Failed to compensate user creation'
+			})
+		)
+	})
+
+	it('uses a generic lastError when invite-email dispatch rejects a non-Error', async () => {
+		jobService.dispatchUseCase.mockRejectedValue('queue gone')
+		const container = makeContainer()
+		const useCase = new UserInviteUseCase(container)
+
+		await useCase.run(makeJob(container) as unknown as UserInviteJobInterface)
+
+		expect(sagaRepo.updateStepStatus).toHaveBeenCalledWith(
+			'saga-1',
+			'dispatchInviteEmail',
+			expect.objectContaining({
+				status: 'failed',
+				lastError: 'Invite-email dispatch failed'
+			})
+		)
 	})
 
 	it('keeps the saga compensating when hard-delete fails', async () => {
@@ -200,6 +273,23 @@ describe('UserInviteUseCase', () => {
 		expect(sagaRepo.updateInstanceStatus).toHaveBeenCalledWith(
 			'saga-1',
 			'in-progress'
+		)
+	})
+
+	it('still resolves when the reconciler dispatch itself fails', async () => {
+		jobService.dispatchUseCase.mockRejectedValue(new Error('Queue unavailable'))
+		jobService.dispatchJobScript.mockRejectedValue(new Error('Queue gone'))
+		const container = makeContainer()
+		const useCase = new UserInviteUseCase(container)
+
+		const result = await useCase.run(
+			makeJob(container) as unknown as UserInviteJobInterface
+		)
+
+		expect(result.data.status).toBe('invited')
+		expect(logger.error).toHaveBeenCalledWith(
+			expect.objectContaining({ sagaId: 'saga-1' }),
+			'Failed to dispatch invite saga reconciler'
 		)
 	})
 })

@@ -21,6 +21,9 @@ const authPasswordReset = applicationRegistry.getUseCase(
 const authSignup = applicationRegistry.getUseCase(
 	STABLE_USE_CASE_IDS.auth.signup
 )
+const authAcceptInvite = applicationRegistry.getUseCase(
+	STABLE_USE_CASE_IDS.auth.acceptInvite
+)
 const authVerifyEmail = applicationRegistry.getUseCase(
 	STABLE_USE_CASE_IDS.auth.verifyEmail
 )
@@ -38,6 +41,13 @@ router.post(
 	rateLimiterMiddleware(3, 60, 300), // max 3 requests per 60 seconds with a block of 5mins if exceeded
 	validationMiddleware(authSignup),
 	useCaseMiddleware(authSignup)
+)
+router.post(
+	'/accept-invite',
+	requestPayloadMiddleware(),
+	rateLimiterMiddleware(3, 60, 300),
+	validationMiddleware(authAcceptInvite),
+	useCaseMiddleware(authAcceptInvite)
 )
 router.post(
 	'/verify-email',

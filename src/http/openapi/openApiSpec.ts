@@ -59,6 +59,14 @@ const OPERATIONS: ApiOperation[] = [
 	},
 	{
 		method: 'post',
+		path: '/auth/accept-invite',
+		summary: 'Accept invite',
+		description: 'Activates an invited user by setting a password.',
+		tags: ['Auth'],
+		useCaseId: 'auth.accept.invite'
+	},
+	{
+		method: 'post',
 		path: '/auth/verify-email',
 		summary: 'Verify email',
 		description: 'Verifies a user email address using a verification token.',
