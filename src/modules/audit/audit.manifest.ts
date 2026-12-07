@@ -15,6 +15,7 @@ import { PostgresAuditRepository } from './repository/PostgresAuditRepository'
 export const auditManifest = defineModule({
 	key: 'audit',
 	kind: 'domain',
+	consumes: [],
 	useCases: [
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.audit.get,

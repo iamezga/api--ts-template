@@ -8,6 +8,7 @@ import { SessionRepository } from './repository/SessionRepository'
 export const sessionManifest = defineModule({
 	key: 'session',
 	kind: 'infrastructure',
+	consumes: [],
 	useCases: [],
 	repositories: [
 		defineRepositoryBinding({

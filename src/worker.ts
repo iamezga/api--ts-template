@@ -131,7 +131,7 @@ async function main() {
 					case 'jobScript': {
 						const { scriptName, jobData } = jobPayload
 						try {
-							const script = jobScriptFactory(scriptName)
+							const script = jobScriptFactory(scriptName, { container })
 							return await script.run(jobData, {
 								container,
 								logger: logger.child({ jobId: job.id, script: scriptName }),

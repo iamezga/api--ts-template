@@ -9,6 +9,7 @@ import {
 	RegistryValidationError,
 	validateModuleManifest,
 	type ModuleKind,
+	type StableRepositoryId,
 	type UseCaseDescriptor
 } from '.'
 
@@ -33,12 +34,18 @@ describe('module registry contracts', () => {
 		const module = defineModule({
 			key: 'test',
 			kind: 'domain',
+			consumes: [],
 			useCases: [descriptor],
 			repositories: [repository]
 		})
 
 		expect(isStableUseCaseId(module.useCases[0].id)).toBe(true)
-		expect(defineApplication({ modules: [module] }).modules).toHaveLength(1)
+		expect(
+			defineApplication({
+				modules: [module],
+				platform: { repositoryAccess: [] }
+			}).modules
+		).toHaveLength(1)
 	})
 
 	it('rejects uppercase, non-dot-separated, and malformed IDs', () => {
@@ -53,6 +60,7 @@ describe('module registry contracts', () => {
 			defineModule({
 				key: 'test',
 				kind: 'domain',
+				consumes: [],
 				useCases: [],
 				repositories: []
 			}).kind
@@ -61,6 +69,7 @@ describe('module registry contracts', () => {
 			defineModule({
 				key: 'test',
 				kind: 'infrastructure',
+				consumes: [],
 				useCases: [],
 				repositories: []
 			}).kind
@@ -72,6 +81,7 @@ describe('module registry contracts', () => {
 			validateModuleManifest({
 				key: 'test',
 				kind: undefined as unknown as ModuleKind,
+				consumes: [],
 				useCases: [],
 				repositories: []
 			})
@@ -81,10 +91,164 @@ describe('module registry contracts', () => {
 			validateModuleManifest({
 				key: 'test',
 				kind: 'hybrid' as unknown as ModuleKind,
+				consumes: [],
 				useCases: [],
 				repositories: []
 			})
 		).toThrow('Invalid kind "hybrid" in module "test"')
+	})
+
+	it('rejects duplicate consumed repository keys', () => {
+		expect(() =>
+			validateModuleManifest({
+				key: 'test',
+				kind: 'domain',
+				consumes: ['user', 'user'],
+				useCases: [],
+				repositories: []
+			})
+		).toThrow('Duplicate consumed repository key "user" in module "test"')
+	})
+
+	it('rejects modules that consume their own repositories', () => {
+		expect(() =>
+			validateModuleManifest({
+				key: 'test',
+				kind: 'domain',
+				consumes: ['test'],
+				useCases: [],
+				repositories: [
+					{
+						key: 'test',
+						provider: 'postgres',
+						create: () => ({})
+					}
+				]
+			})
+		).toThrow('Module "test" cannot consume its own repository "test"')
+	})
+
+	it('rejects malformed consumes declarations', () => {
+		expect(() =>
+			validateModuleManifest({
+				key: 'test',
+				kind: 'domain',
+				consumes: 'user' as unknown as readonly StableRepositoryId[],
+				useCases: [],
+				repositories: []
+			})
+		).toThrow('Invalid consumes in module "test": expected an array')
+
+		expect(() =>
+			validateModuleManifest({
+				key: 'test',
+				kind: 'domain',
+				consumes: [42 as unknown as StableRepositoryId],
+				useCases: [],
+				repositories: []
+			})
+		).toThrow('Invalid consumed repository key "42" in module "test"')
+
+		expect(() =>
+			validateModuleManifest({
+				key: 'test',
+				kind: 'domain',
+				consumes: ['   '],
+				useCases: [],
+				repositories: []
+			})
+		).toThrow('Invalid consumed repository key "   " in module "test"')
+	})
+
+	it('rejects unknown consumed repository keys', () => {
+		const module = defineModule({
+			key: 'test',
+			kind: 'domain',
+			consumes: ['missing'],
+			useCases: [],
+			repositories: []
+		})
+
+		expect(() =>
+			defineApplication({
+				modules: [module],
+				platform: { repositoryAccess: [] }
+			})
+		).toThrow('Unknown consumed repository key "missing" in module "test"')
+	})
+
+	it('rejects unknown and duplicate platform repository keys', () => {
+		const module = defineModule({
+			key: 'test',
+			kind: 'domain',
+			consumes: [],
+			useCases: [],
+			repositories: [
+				{
+					key: 'test',
+					provider: 'postgres',
+					create: () => ({})
+				}
+			]
+		})
+
+		expect(() =>
+			defineApplication({
+				modules: [module],
+				platform: { repositoryAccess: ['missing'] }
+			})
+		).toThrow('Unknown platform repository key "missing"')
+
+		expect(() =>
+			defineApplication({
+				modules: [module],
+				platform: { repositoryAccess: ['test', 'test'] }
+			})
+		).toThrow('Duplicate platform repository key "test"')
+	})
+
+	it('rejects malformed platform repository access declarations', () => {
+		const module = defineModule({
+			key: 'test',
+			kind: 'domain',
+			consumes: [],
+			useCases: [],
+			repositories: []
+		})
+
+		expect(() =>
+			defineApplication({
+				modules: [module],
+				platform: undefined as unknown as {
+					repositoryAccess: readonly StableRepositoryId[]
+				}
+			})
+		).toThrow('Platform repositoryAccess must be declared as an array')
+
+		expect(() =>
+			defineApplication({
+				modules: [module],
+				platform: {
+					repositoryAccess: 'test' as unknown as readonly StableRepositoryId[]
+				}
+			})
+		).toThrow('Platform repositoryAccess must be declared as an array')
+
+		expect(() =>
+			defineApplication({
+				modules: [module],
+				platform: {
+					repositoryAccess: [42 as unknown as StableRepositoryId]
+				}
+			})
+		).toThrow('Invalid platform repository key "42"')
+
+		expect(() =>
+			defineApplication({
+				modules: [module],
+				platform: { repositoryAccess: [''] }
+			})
+		).toThrow('Invalid platform repository key ""')
 	})
 
 	it('rejects duplicate use-case IDs within a module', () => {
@@ -92,6 +256,7 @@ describe('module registry contracts', () => {
 			defineModule({
 				key: 'test',
 				kind: 'domain',
+				consumes: [],
 				useCases: [
 					{
 						id: 'test.create',
@@ -117,6 +282,7 @@ describe('module registry contracts', () => {
 		const first = defineModule({
 			key: 'first',
 			kind: 'domain',
+			consumes: [],
 			useCases: [
 				{ id: 'test.create', handler: TestUseCase, rules: { data: {} } }
 			],
@@ -125,21 +291,26 @@ describe('module registry contracts', () => {
 		const second = defineModule({
 			key: 'second',
 			kind: 'domain',
+			consumes: [],
 			useCases: [
 				{ id: 'test.create', handler: TestUseCase, rules: { data: {} } }
 			],
 			repositories: []
 		})
 
-		expect(() => defineApplication({ modules: [first, second] })).toThrow(
-			'Duplicate use-case ID "test.create" in application'
-		)
+		expect(() =>
+			defineApplication({
+				modules: [first, second],
+				platform: { repositoryAccess: [] }
+			})
+		).toThrow('Duplicate use-case ID "test.create" in application')
 	})
 
 	it('rejects duplicate repository IDs across modules', () => {
 		const first = defineModule({
 			key: 'first',
 			kind: 'domain',
+			consumes: [],
 			useCases: [],
 			repositories: [
 				{
@@ -152,6 +323,7 @@ describe('module registry contracts', () => {
 		const second = defineModule({
 			key: 'second',
 			kind: 'domain',
+			consumes: [],
 			useCases: [],
 			repositories: [
 				{
@@ -162,9 +334,12 @@ describe('module registry contracts', () => {
 			]
 		})
 
-		expect(() => defineApplication({ modules: [first, second] })).toThrow(
-			'Duplicate repository ID "test" in application'
-		)
+		expect(() =>
+			defineApplication({
+				modules: [first, second],
+				platform: { repositoryAccess: [] }
+			})
+		).toThrow('Duplicate repository ID "test" in application')
 	})
 
 	it('rejects unknown providers', () => {
@@ -179,6 +354,7 @@ describe('module registry contracts', () => {
 			validateModuleManifest({
 				key: 'test',
 				kind: 'domain',
+				consumes: [],
 				useCases: [],
 				repositories: [
 					{
@@ -195,6 +371,7 @@ describe('module registry contracts', () => {
 		const module = defineModule({
 			key: 'audit',
 			kind: 'domain',
+			consumes: [],
 			useCases: [],
 			repositories: [
 				{
@@ -218,6 +395,7 @@ describe('module registry contracts', () => {
 			validateModuleManifest({
 				key: 'test',
 				kind: 'domain',
+				consumes: [],
 				useCases: [],
 				repositories: [
 					{
@@ -238,6 +416,7 @@ describe('module registry contracts', () => {
 			defineModule({
 				key: 'test',
 				kind: 'domain',
+				consumes: [],
 				useCases: [
 					{
 						id: 'test.create',
@@ -274,6 +453,7 @@ describe('module registry contracts', () => {
 			validateModuleManifest({
 				key: 'test',
 				kind: 'domain',
+				consumes: [],
 				useCases: [
 					{
 						id: 'INVALID',
@@ -291,6 +471,7 @@ describe('module registry contracts', () => {
 			validateModuleManifest({
 				key: 'test',
 				kind: 'domain',
+				consumes: [],
 				useCases: [
 					{
 						id: 'test.create',
@@ -317,6 +498,7 @@ describe('module registry contracts', () => {
 			defineModule({
 				key: 'test',
 				kind: 'domain',
+				consumes: [],
 				useCases: [
 					{
 						id: 'test.create',
@@ -346,6 +528,7 @@ describe('module registry contracts', () => {
 		const module = defineModule({
 			key: 'test',
 			kind: 'domain',
+			consumes: [],
 			useCases: [
 				{
 					id: 'test.create',
@@ -372,6 +555,7 @@ describe('module registry contracts', () => {
 			defineModule({
 				key: 'test',
 				kind: 'domain',
+				consumes: [],
 				useCases: [
 					{
 						id: 'test.create',
@@ -391,6 +575,7 @@ describe('module registry contracts', () => {
 			validateModuleManifest({
 				key: 'test',
 				kind: 'domain',
+				consumes: [],
 				useCases: [],
 				repositories: [{ key: 'test' }]
 			})
@@ -402,6 +587,7 @@ describe('module registry contracts', () => {
 			validateModuleManifest({
 				key: 'test',
 				kind: 'domain',
+				consumes: [],
 				useCases: [],
 				repositories: [
 					{
@@ -419,6 +605,7 @@ describe('module registry contracts', () => {
 			validateModuleManifest({
 				key: 'test',
 				kind: 'domain',
+				consumes: [],
 				useCases: [],
 				repositories: [
 					{
@@ -443,6 +630,7 @@ describe('module registry contracts', () => {
 			validateModuleManifest({
 				key: 'test',
 				kind: 'domain',
+				consumes: [],
 				useCases: [],
 				repositories: [
 					{
@@ -455,12 +643,35 @@ describe('module registry contracts', () => {
 		).toThrow('Repository "test" in module "test" is missing a factory')
 	})
 
-	it('skips repository entries without a string key in defineApplication', () => {
+	it('rejects repository entries without a string key in defineApplication', () => {
+		const module = {
+			key: 'test',
+			kind: 'domain' as const,
+			consumes: [],
+			useCases: [],
+			repositories: [
+				{
+					key: 42,
+					provider: 'postgres',
+					create: () => ({})
+				}
+			]
+		}
+
+		expect(() =>
+			defineApplication({
+				modules: [module],
+				platform: { repositoryAccess: [] }
+			})
+		).toThrow('Invalid repository ID "42" in module "test"')
+	})
+
+	it('skips repository bindings whose key is not a string at registration time', () => {
 		let reads = 0
 		const sneaky = {
 			get key() {
 				reads += 1
-				return reads === 1 ? 'sneaky' : 42
+				return reads <= 3 ? 'sneaky' : 42
 			},
 			provider: 'postgres',
 			create: () => ({})
@@ -468,11 +679,15 @@ describe('module registry contracts', () => {
 		const module = {
 			key: 'test',
 			kind: 'domain' as const,
+			consumes: [],
 			useCases: [],
 			repositories: [sneaky]
 		}
 
-		const application = defineApplication({ modules: [module] })
+		const application = defineApplication({
+			modules: [module],
+			platform: { repositoryAccess: [] }
+		})
 
 		expect(application.modules[0].repositories).toHaveLength(1)
 	})

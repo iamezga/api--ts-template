@@ -20,6 +20,7 @@ import { PermissionRepository } from './repository/PermissionRepository'
 export const permissionManifest = defineModule({
 	key: 'permission',
 	kind: 'domain',
+	consumes: [],
 	useCases: [
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.permission.create,

@@ -59,14 +59,20 @@ export interface ModuleManifest<
 > {
 	readonly key: Key
 	readonly kind: ModuleKind
+	readonly consumes: readonly StableRepositoryId[]
 	readonly useCases: UseCases
 	readonly repositories: Repositories
+}
+
+export interface PlatformManifest {
+	readonly repositoryAccess: readonly StableRepositoryId[]
 }
 
 export interface ApplicationManifest<
 	Modules extends readonly ModuleManifest[] = readonly ModuleManifest[]
 > {
 	readonly modules: Modules
+	readonly platform: PlatformManifest
 }
 
 export class RegistryValidationError extends Error {
@@ -196,6 +202,7 @@ function validateRepositories(
 export function validateModuleManifest(module: {
 	readonly key: string
 	readonly kind: ModuleKind
+	readonly consumes: readonly StableRepositoryId[]
 	readonly useCases: readonly UseCaseDescriptor[]
 	readonly repositories: readonly unknown[]
 }): void {
@@ -206,6 +213,43 @@ export function validateModuleManifest(module: {
 		throw new RegistryValidationError(
 			`Invalid kind "${String(module.kind)}" in module "${module.key}"`
 		)
+	}
+	if (!Array.isArray(module.consumes)) {
+		throw new RegistryValidationError(
+			`Invalid consumes in module "${module.key}": expected an array`
+		)
+	}
+
+	const ownKeys = new Set<string>()
+	for (const candidate of module.repositories) {
+		if (
+			typeof candidate === 'object' &&
+			candidate !== null &&
+			'key' in candidate &&
+			typeof candidate.key === 'string'
+		) {
+			ownKeys.add(candidate.key)
+		}
+	}
+
+	const consumedKeys = new Set<string>()
+	for (const key of module.consumes) {
+		if (typeof key !== 'string' || key.trim().length === 0) {
+			throw new RegistryValidationError(
+				`Invalid consumed repository key "${String(key)}" in module "${module.key}"`
+			)
+		}
+		if (consumedKeys.has(key)) {
+			throw new RegistryValidationError(
+				`Duplicate consumed repository key "${key}" in module "${module.key}"`
+			)
+		}
+		if (ownKeys.has(key)) {
+			throw new RegistryValidationError(
+				`Module "${module.key}" cannot consume its own repository "${key}"`
+			)
+		}
+		consumedKeys.add(key)
 	}
 	validateUseCases(module.useCases, module.key)
 	validateRepositories(module.repositories, module.key)
@@ -234,6 +278,7 @@ export function defineModule<
 >(module: {
 	readonly key: Key
 	readonly kind: ModuleKind
+	readonly consumes: readonly StableRepositoryId[]
 	readonly useCases: UseCases
 	readonly repositories: Repositories
 }): ModuleManifest<Key, UseCases, Repositories> {
@@ -243,9 +288,13 @@ export function defineModule<
 
 export function defineApplication<
 	const Modules extends readonly ModuleManifest[]
->(application: { readonly modules: Modules }): ApplicationManifest<Modules> {
+>(application: {
+	readonly modules: Modules
+	readonly platform: PlatformManifest
+}): ApplicationManifest<Modules> {
 	const useCaseIds = new Set<string>()
 	const repositoryModules = new Map<string, string>()
+	const boundRepositoryKeys = new Set<string>()
 
 	for (const module of application.modules) {
 		validateModuleManifest(module)
@@ -275,6 +324,43 @@ export function defineApplication<
 				)
 			}
 			repositoryModules.set(binding.key, module.key)
+			boundRepositoryKeys.add(binding.key)
+		}
+	}
+
+	if (!Array.isArray(application.platform?.repositoryAccess)) {
+		throw new RegistryValidationError(
+			'Platform repositoryAccess must be declared as an array'
+		)
+	}
+
+	const platformKeys = new Set<string>()
+	for (const key of application.platform.repositoryAccess) {
+		if (typeof key !== 'string' || key.trim().length === 0) {
+			throw new RegistryValidationError(
+				`Invalid platform repository key "${String(key)}"`
+			)
+		}
+		if (platformKeys.has(key)) {
+			throw new RegistryValidationError(
+				`Duplicate platform repository key "${key}"`
+			)
+		}
+		if (!boundRepositoryKeys.has(key)) {
+			throw new RegistryValidationError(
+				`Unknown platform repository key "${key}"`
+			)
+		}
+		platformKeys.add(key)
+	}
+
+	for (const module of application.modules) {
+		for (const key of module.consumes) {
+			if (!boundRepositoryKeys.has(key)) {
+				throw new RegistryValidationError(
+					`Unknown consumed repository key "${key}" in module "${module.key}"`
+				)
+			}
 		}
 	}
 

@@ -22,6 +22,13 @@ import { MembershipRepository } from './repository/MembershipRepository'
 export const membershipManifest = defineModule({
 	key: 'membership',
 	kind: 'domain',
+	consumes: [
+		STABLE_REPOSITORY_IDS.module,
+		STABLE_REPOSITORY_IDS.organization,
+		STABLE_REPOSITORY_IDS.role,
+		STABLE_REPOSITORY_IDS.session,
+		STABLE_REPOSITORY_IDS.user
+	],
 	useCases: [
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.membership.create,

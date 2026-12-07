@@ -49,6 +49,7 @@ describe('RepositoryManager', () => {
 		const module = defineModule({
 			key: 'test',
 			kind: 'domain',
+			consumes: [],
 			useCases: [],
 			repositories: [
 				defineRepositoryBinding({
@@ -71,6 +72,7 @@ describe('RepositoryManager', () => {
 		const module = defineModule({
 			key: 'test',
 			kind: 'domain',
+			consumes: [],
 			useCases: [],
 			repositories: [
 				defineRepositoryBinding({
@@ -100,6 +102,7 @@ describe('RepositoryManager', () => {
 		const module = defineModule({
 			key: 'test',
 			kind: 'domain',
+			consumes: [],
 			useCases: [],
 			repositories: [
 				defineRepositoryBinding({
@@ -120,6 +123,7 @@ describe('RepositoryManager', () => {
 		const module = defineModule({
 			key: 'test',
 			kind: 'domain',
+			consumes: [],
 			useCases: [],
 			repositories: [
 				defineRepositoryBinding({
@@ -146,6 +150,7 @@ describe('RepositoryManager', () => {
 		const module = defineModule({
 			key: 'test',
 			kind: 'domain',
+			consumes: [],
 			useCases: [],
 			repositories: [
 				defineRepositoryBinding({
@@ -176,6 +181,7 @@ describe('RepositoryManager', () => {
 		const module = defineModule({
 			key: 'test',
 			kind: 'domain',
+			consumes: [],
 			useCases: [],
 			repositories: [
 				defineRepositoryBinding({
@@ -205,6 +211,7 @@ describe('RepositoryManager', () => {
 		const module = defineModule({
 			key: 'audit',
 			kind: 'domain',
+			consumes: [],
 			useCases: [],
 			repositories: [
 				defineRepositoryBinding({
@@ -245,6 +252,7 @@ describe('RepositoryManager', () => {
 		const module = defineModule({
 			key: 'audit',
 			kind: 'domain',
+			consumes: [],
 			useCases: [],
 			repositories: [
 				defineRepositoryBinding({
@@ -274,6 +282,7 @@ describe('RepositoryManager', () => {
 		const module = defineModule({
 			key: 'test',
 			kind: 'domain',
+			consumes: [],
 			useCases: [],
 			repositories: [
 				defineRepositoryBinding({
@@ -304,6 +313,7 @@ describe('RepositoryManager', () => {
 		const module: ModuleManifest = {
 			key: 'test',
 			kind: 'domain',
+			consumes: [],
 			useCases: [],
 			repositories: [
 				null,
@@ -332,6 +342,7 @@ describe('RepositoryManager', () => {
 		const module = defineModule({
 			key: 'test',
 			kind: 'domain',
+			consumes: [],
 			useCases: [],
 			repositories: [
 				defineRepositoryBinding({

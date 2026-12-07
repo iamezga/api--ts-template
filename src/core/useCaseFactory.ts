@@ -4,6 +4,8 @@ import { AppError, HttpStatusCode } from '@/errors'
 import { applicationRegistry } from '@/modules/applicationManifest'
 import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { UseCaseInterface } from '@/types/useCase/UseCaseInterface'
+import { createScopedRepositoryManager } from '@/core/scopedRepositoryManager'
+import type { RepositoryMap } from '@/core/repositoryManager'
 
 interface UseCaseFactoryOptions {
 	container?: DependencyContainer
@@ -37,5 +39,31 @@ export function useCaseFactory(
 		)
 	}
 
-	return new useCaseClass(container, options) as UseCaseInterface
+	const module = applicationRegistry.getUseCaseModule(useCaseId)
+	const ownKeys = module.repositories
+		.map(binding => {
+			if (
+				typeof binding === 'object' &&
+				binding !== null &&
+				'key' in binding &&
+				typeof binding.key === 'string'
+			) {
+				return binding.key
+			}
+			return null
+		})
+		.filter((key): key is keyof RepositoryMap => key !== null)
+	const allowedKeys = [
+		...new Set([...ownKeys, ...module.consumes])
+	] as (keyof RepositoryMap)[]
+	const scopedContainer: DependencyContainer = {
+		...container,
+		repositoryManager: createScopedRepositoryManager(
+			container.repositoryManager,
+			allowedKeys,
+			`Module "${module.key}"`
+		)
+	}
+
+	return new useCaseClass(scopedContainer, options) as UseCaseInterface
 }

@@ -8,6 +8,7 @@ describe('createApplicationRegistry', () => {
 			{
 				key: 'broken',
 				kind: 'domain',
+				consumes: [],
 				useCases: [],
 				repositories: [
 					null,
@@ -30,5 +31,32 @@ describe('createApplicationRegistry', () => {
 			provider: 'postgres',
 			create: expect.any(Function)
 		})
+	})
+
+	it('returns the owning module for a registered use case', () => {
+		const module = {
+			key: 'test',
+			kind: 'domain',
+			consumes: [],
+			useCases: [
+				{
+					id: 'test.create',
+					handler: class {},
+					rules: { data: {} }
+				}
+			],
+			repositories: []
+		} as unknown as ModuleManifest
+		const registry = createApplicationRegistry([module])
+
+		expect(registry.getUseCaseModule('test.create')).toBe(module)
+	})
+
+	it('throws when resolving the module of an unknown use case', () => {
+		const registry = createApplicationRegistry([])
+
+		expect(() => registry.getUseCaseModule('missing.id')).toThrow(
+			'Module for use case "missing.id" is not registered'
+		)
 	})
 })

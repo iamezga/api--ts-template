@@ -18,6 +18,7 @@ import { OrganizationRepository } from './repository/OrganizationRepository'
 export const organizationManifest = defineModule({
 	key: 'organization',
 	kind: 'domain',
+	consumes: [],
 	useCases: [
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.organization.create,

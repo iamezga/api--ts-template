@@ -18,6 +18,7 @@ import { taskUpdateUseCaseRules } from './useCases/update/taskUpdateUseCaseRules
 export const taskManifest = defineModule({
 	key: 'task',
 	kind: 'domain',
+	consumes: [],
 	useCases: [
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.task.create,

@@ -28,6 +28,11 @@ import { UserRepository } from './repository/UserRepository'
 export const userManifest = defineModule({
 	key: 'user',
 	kind: 'domain',
+	consumes: [
+		STABLE_REPOSITORY_IDS.inviteToken,
+		STABLE_REPOSITORY_IDS.saga,
+		STABLE_REPOSITORY_IDS.signUpVerificationToken
+	],
 	useCases: [
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.user.create,

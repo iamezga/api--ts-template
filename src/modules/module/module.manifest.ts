@@ -14,6 +14,7 @@ import { moduleListUseCaseRules } from './useCases/list/moduleListUseCaseRules'
 export const moduleManifest = defineModule({
 	key: 'module',
 	kind: 'domain',
+	consumes: [],
 	useCases: [
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.module.get,

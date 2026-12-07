@@ -18,6 +18,7 @@ import { RoleRepository } from './repository/RoleRepository'
 export const roleManifest = defineModule({
 	key: 'role',
 	kind: 'domain',
+	consumes: [STABLE_REPOSITORY_IDS.organization],
 	useCases: [
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.role.create,

@@ -32,6 +32,13 @@ import { SignUpVerificationTokenRepository } from './repository/SignUpVerificati
 export const authManifest = defineModule({
 	key: 'auth',
 	kind: 'domain',
+	consumes: [
+		STABLE_REPOSITORY_IDS.user,
+		STABLE_REPOSITORY_IDS.organization,
+		STABLE_REPOSITORY_IDS.session,
+		STABLE_REPOSITORY_IDS.membership,
+		STABLE_REPOSITORY_IDS.saga
+	],
 	useCases: [
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.auth.login,

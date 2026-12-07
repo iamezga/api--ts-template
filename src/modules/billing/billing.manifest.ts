@@ -18,6 +18,11 @@ import { billingWebhookUseCaseRules } from './useCases/webhook/billingWebhookUse
 export const billingManifest = defineModule({
 	key: 'billing',
 	kind: 'domain',
+	consumes: [
+		STABLE_REPOSITORY_IDS.membership,
+		STABLE_REPOSITORY_IDS.module,
+		STABLE_REPOSITORY_IDS.organization
+	],
 	useCases: [
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.billing.checkout,

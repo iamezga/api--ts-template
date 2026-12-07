@@ -26,7 +26,20 @@ export const applicationManifest = defineApplication({
 		sessionManifest,
 		taskManifest,
 		userManifest
-	]
+	],
+	platform: {
+		repositoryAccess: [
+			'audit',
+			'billing',
+			'inviteToken',
+			'organization',
+			'passwordRecoveryToken',
+			'saga',
+			'session',
+			'signUpVerificationToken',
+			'user'
+		]
+	}
 })
 
 export const applicationRegistry = createApplicationRegistry(
