@@ -2,7 +2,7 @@
 	"name": "api--ts-template",
 	"version": "1.0.0",
 	"description": "TypeScript API template designed for multi-tenant apps",
-	"main": "index.js",
+	"main": "dist/index.js",
 	"scripts": {
 		"setup": "node scripts/setup.mjs",
 		"test": "vitest run",
@@ -43,7 +43,6 @@
 		"express": "^5.3.0",
 		"fastest-validator": "^1.19.1",
 		"helmet": "^8.3.0",
-		"ioredis": "^5.11.1",
 		"jsonwebtoken": "^9.0.3",
 		"mongodb": "^7.10.0",
 		"ms": "^2.1.3",
