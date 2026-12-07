@@ -1,6 +1,4 @@
-import { vi } from 'vitest'
 import {
-	ensureUniqueSlug,
 	generateSlug,
 	isReservedSlug,
 	isValidSlug,
@@ -153,78 +151,6 @@ describe('slugHelper', () => {
 			expectedReserved.forEach(slug => {
 				expect(RESERVED_SLUGS).toContain(slug)
 			})
-		})
-	})
-
-	describe('ensureUniqueSlug', () => {
-		it('should return the base slug if it does not exist', async () => {
-			const checkExists = vi.fn().mockResolvedValue(false)
-			const result = await ensureUniqueSlug('acme-corp', checkExists)
-
-			expect(result).toBe('acme-corp')
-			expect(checkExists).toHaveBeenCalledTimes(1)
-			expect(checkExists).toHaveBeenCalledWith('acme-corp')
-		})
-
-		it('should append -2 if base slug exists', async () => {
-			const checkExists = vi
-				.fn()
-				.mockResolvedValueOnce(true) // acme-corp exists
-				.mockResolvedValueOnce(false) // acme-corp-2 does not exist
-
-			const result = await ensureUniqueSlug('acme-corp', checkExists)
-
-			expect(result).toBe('acme-corp-2')
-			expect(checkExists).toHaveBeenCalledTimes(2)
-			expect(checkExists).toHaveBeenNthCalledWith(1, 'acme-corp')
-			expect(checkExists).toHaveBeenNthCalledWith(2, 'acme-corp-2')
-		})
-
-		it('should keep incrementing until a unique slug is found', async () => {
-			const checkExists = vi
-				.fn()
-				.mockResolvedValueOnce(true) // acme-corp exists
-				.mockResolvedValueOnce(true) // acme-corp-2 exists
-				.mockResolvedValueOnce(true) // acme-corp-3 exists
-				.mockResolvedValueOnce(false) // acme-corp-4 does not exist
-
-			const result = await ensureUniqueSlug('acme-corp', checkExists)
-
-			expect(result).toBe('acme-corp-4')
-			expect(checkExists).toHaveBeenCalledTimes(4)
-		})
-
-		it('should throw error if max attempts reached', async () => {
-			const checkExists = vi.fn().mockResolvedValue(true) // Always exists
-
-			await expect(
-				ensureUniqueSlug('acme-corp', checkExists, 5)
-			).rejects.toThrow('Could not generate unique slug after 5 attempts')
-
-			expect(checkExists).toHaveBeenCalledTimes(5)
-		})
-
-		it('should use default max attempts of 100', async () => {
-			const checkExists = vi.fn().mockResolvedValue(true) // Always exists
-
-			await expect(ensureUniqueSlug('acme-corp', checkExists)).rejects.toThrow(
-				'Could not generate unique slug after 100 attempts'
-			)
-
-			expect(checkExists).toHaveBeenCalledTimes(100)
-		})
-
-		it('should work with async checkExists function', async () => {
-			const existingSlugs = new Set(['acme-corp', 'acme-corp-2'])
-			const checkExists = async (slug: string) => {
-				// Simulate async database call
-				await new Promise(resolve => setTimeout(resolve, 10))
-				return existingSlugs.has(slug)
-			}
-
-			const result = await ensureUniqueSlug('acme-corp', checkExists)
-
-			expect(result).toBe('acme-corp-3')
 		})
 	})
 })

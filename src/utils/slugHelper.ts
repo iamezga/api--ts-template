@@ -1,5 +1,3 @@
-import { AppError, HttpStatusCode } from '@/errors'
-
 /**
  * Generates a URL-friendly slug from a given string.
  *
@@ -114,45 +112,4 @@ export const RESERVED_SLUGS = [
  */
 export function isReservedSlug(slug: string): boolean {
 	return RESERVED_SLUGS.includes(slug.toLowerCase())
-}
-
-/**
- * Generates a unique slug by appending a number if the base slug already exists.
- *
- * @param baseSlug - The base slug to start with
- * @param checkExists - Async function that checks if a slug exists
- * @param maxAttempts - Maximum number of attempts (default: 100)
- * @returns A unique slug
- * @throws {AppError} If max attempts reached
- *
- * @example
- * const uniqueSlug = await ensureUniqueSlug(
- *   "acme-corp",
- *   async (slug) => {
- *     const org = await repository.findBySlug(slug)
- *     return org !== null
- *   }
- * )
- * // If "acme-corp" exists, returns "acme-corp-2"
- */
-export async function ensureUniqueSlug(
-	baseSlug: string,
-	checkExists: (slug: string) => Promise<boolean>,
-	maxAttempts: number = 100
-): Promise<string> {
-	let slug = baseSlug
-	let attempt = 1
-
-	while (await checkExists(slug)) {
-		attempt++
-		if (attempt > maxAttempts) {
-			throw new AppError(
-				`Could not generate unique slug after ${maxAttempts} attempts`,
-				HttpStatusCode.INTERNAL_SERVER_ERROR
-			)
-		}
-		slug = `${baseSlug}-${attempt}`
-	}
-
-	return slug
 }

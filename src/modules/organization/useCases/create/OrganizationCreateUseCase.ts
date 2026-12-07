@@ -4,6 +4,7 @@ import { DependencyContainer } from '@/types/core/dependencyContainer'
 import { JobInterface } from '@/types/job/JobInterface'
 import { UseCasePermissionValidationData } from '@/types/useCase/UseCasePermissionValidationData'
 import { UseCaseResponseInterface } from '@/types/useCase/UseCaseResponseInterface'
+import { generateSlug, isReservedSlug, isValidSlug } from '@/utils/slugHelper'
 import { Organization } from '../../entities/Organization'
 import { OrganizationCreateJobInterface } from './OrganizationCreateJobInterface'
 
@@ -57,7 +58,18 @@ export class OrganizationCreateUseCase extends UseCase<OrganizationCreateJobInte
 			organizationType
 		} = job.getData()
 
-		const slug = providedSlug || this.generateSlug(name)
+		const slug = providedSlug || generateSlug(name)
+
+		if (!isValidSlug(slug)) {
+			throw new BadRequestError(
+				providedSlug
+					? 'Invalid organization slug format'
+					: 'Could not generate a valid slug from the organization name'
+			)
+		}
+		if (isReservedSlug(slug)) {
+			throw new BadRequestError('Organization slug is reserved')
+		}
 
 		const existingOrg = await this.container.repositoryManager
 			.get('organization')
@@ -89,21 +101,5 @@ export class OrganizationCreateUseCase extends UseCase<OrganizationCreateJobInte
 				message: 'Organization created successfully.'
 			}
 		}
-	}
-
-	/**
-	 * Generates a URL-friendly slug from the organization name.
-	 * Converts to lowercase, replaces spaces with hyphens, and removes special characters.
-	 * @private
-	 * @param {string} name - The organization name to convert to slug.
-	 * @returns {string} A URL-friendly slug.
-	 */
-	private generateSlug(name: string): string {
-		return name
-			.toLowerCase()
-			.trim()
-			.replace(/[^\w\s-]/g, '') // Remove special characters
-			.replace(/[\s_-]+/g, '-') // Replace spaces and underscores with hyphens
-			.replace(/^-+|-+$/g, '') // Remove leading/trailing hyphens
 	}
 }

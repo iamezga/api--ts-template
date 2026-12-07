@@ -459,23 +459,63 @@ describe('OrganizationCreateUseCase', () => {
 			)
 		})
 
-		it('should handle empty slug after removing special characters', async () => {
+		it('should reject when the name produces an empty slug', async () => {
 			const container = makeContainer()
 			const useCase = new OrganizationCreateUseCase(container)
-
-			organizationRepo.findBySlug.mockResolvedValue(null)
-			organizationRepo.create.mockResolvedValue({
-				...mockOrganization,
-				slug: ''
-			})
 
 			const job = makeJob({
 				name: '!@#$%^&*()'
 			})
 
+			await expect(useCase.run(job)).rejects.toThrow(
+				'Could not generate a valid slug from the organization name'
+			)
+			expect(organizationRepo.findBySlug).not.toHaveBeenCalled()
+		})
+
+		it('should normalize accented characters without data loss', async () => {
+			const container = makeContainer()
+			const useCase = new OrganizationCreateUseCase(container)
+
+			organizationRepo.findBySlug.mockResolvedValue(null)
+			organizationRepo.create.mockResolvedValue(mockOrganization)
+
+			const job = makeJob({
+				name: 'José Ángel'
+			})
+
 			await useCase.run(job)
 
-			expect(organizationRepo.findBySlug).toHaveBeenCalledWith('')
+			expect(organizationRepo.findBySlug).toHaveBeenCalledWith('jose-angel')
+		})
+
+		it('should reject a reserved slug', async () => {
+			const container = makeContainer()
+			const useCase = new OrganizationCreateUseCase(container)
+
+			const job = makeJob({
+				name: 'Admin'
+			})
+
+			await expect(useCase.run(job)).rejects.toThrow(
+				'Organization slug is reserved'
+			)
+			expect(organizationRepo.findBySlug).not.toHaveBeenCalled()
+		})
+
+		it('should reject an invalid provided slug', async () => {
+			const container = makeContainer()
+			const useCase = new OrganizationCreateUseCase(container)
+
+			const job = makeJob({
+				name: 'Test Org',
+				slug: 'my--org'
+			})
+
+			await expect(useCase.run(job)).rejects.toThrow(
+				'Invalid organization slug format'
+			)
+			expect(organizationRepo.findBySlug).not.toHaveBeenCalled()
 		})
 	})
 
