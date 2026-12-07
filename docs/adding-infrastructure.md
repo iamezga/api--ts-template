@@ -17,6 +17,21 @@ atomicity depends on the provider implementation, and Redis plus PostgreSQL
 flows require provider-native operations or compensation. See
 [`docs/transactions.md`](./transactions.md).
 
+## Module manifest fields
+
+When adding or changing a module manifest, declare both boundary fields:
+
+- `kind`: `'domain'` for a business module or `'infrastructure'` for a
+  repo-only or operational module.
+- `consumes`: stable repository IDs owned by other modules that use cases in
+  this module may access. Own-module repository IDs are derived from
+  `repositories` bindings and must not be repeated in `consumes`.
+
+Module boundaries are enforced by scoped repository managers during use-case
+and job-script instantiation. Unknown, duplicate, or self-owned `consumes`
+entries fail startup validation. Provider `select(config)` bindings are
+orthogonal and must remain provider-specific, not module-boundary declarations.
+
 ## Add a repository provider variant
 
 Use this when an existing repository key needs another implementation.

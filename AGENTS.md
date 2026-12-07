@@ -213,6 +213,9 @@ Private routes: prefix router applies `authMiddleware â†’ authLoggerMiddleware â
 
 1. **Entities & DTOs:** Define interfaces in `src/modules/{domain}/entities/`.
 2. **Repository (if new):** Implement the domain interface and register an explicit `{ key, provider, create }` binding in the domain manifest.
+   - New modules must declare `kind: 'domain' | 'infrastructure'` and `consumes: []` (or the cross-module repository keys they legitimately need) in `defineModule`.
+   - New cross-module repository access must be added to the module manifest's `consumes` list; use-case and job-script factories enforce it at runtime.
+   - For `jobScript` repository access, extend `applicationManifest.platform.repositoryAccess`; do not create a second repository registry.
 3. **Use Case folder (`src/modules/{domain}/useCases/{action}/`):**
    - `{Domain}{Action}JobInterface.ts`
    - `{domain}{Action}UseCaseRules.ts`

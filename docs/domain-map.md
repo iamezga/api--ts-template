@@ -7,6 +7,58 @@
 
 ---
 
+## Module taxonomy and repository boundaries
+
+Every module manifest declares `kind: 'domain' | 'infrastructure'` and
+`consumes`, a module-level list of repository keys owned by other modules.
+Own-module repositories are allowed automatically. Use-case factories and
+worker job scripts receive a scoped repository manager: undeclared
+cross-module access throws an internal `AppError` at runtime, while startup
+validation rejects unknown, duplicate, or self-owned consumed repository keys.
+Provider bindings remain orthogonal to these boundaries.
+
+| Module         | Kind             | Owns                                                              | Cross-module consumes                                   |
+| -------------- | ---------------- | ----------------------------------------------------------------- | ------------------------------------------------------- |
+| `audit`        | `domain`         | `audit`                                                           | —                                                       |
+| `auth`         | `domain`         | `signUpVerificationToken`, `passwordRecoveryToken`, `inviteToken` | `user`, `organization`, `membership`, `session`, `saga` |
+| `billing`      | `domain`         | `billing`                                                         | `membership`, `module`, `organization`                  |
+| `membership`   | `domain`         | `membership`                                                      | `module`, `organization`, `role`, `session`, `user`     |
+| `module`       | `domain`         | `module`                                                          | —                                                       |
+| `organization` | `domain`         | `organization`                                                    | —                                                       |
+| `permission`   | `domain`         | `permission`                                                      | —                                                       |
+| `role`         | `domain`         | `role`                                                            | `organization`                                          |
+| `saga`         | `infrastructure` | `saga`                                                            | —                                                       |
+| `session`      | `infrastructure` | `session`                                                         | —                                                       |
+| `task`         | `domain`         | `task`                                                            | —                                                       |
+| `user`         | `domain`         | `user`                                                            | `inviteToken`, `saga`, `signUpVerificationToken`        |
+
+The module-level declarations are intentionally coarse: all use cases in a
+module may consume its allowed repository keys. Add a new cross-module
+repository access to the manifest's `consumes` list rather than weakening the
+runtime guard. Job scripts declare platform-wide repository access in
+`applicationManifest.platform.repositoryAccess`; no parallel per-script
+repository registry should be added.
+
+`kind` describes module taxonomy, not HTTP or agent exposure. A domain module
+can be internal-only, and an infrastructure module may expose agent tools
+later. Exposure remains governed by use-case permissions and
+`permissionMiddleware`, not by `kind`.
+
+`kind` is intentionally single-valued per module: no module today mixes
+user-facing use cases with system-only ones (system work lives in
+`saga`/`session` or job scripts). **Revisit trigger:** if a domain module ever
+gains use cases that must never be HTTP- or worker-exposed, reevaluate
+per-descriptor exposure flags instead of overloading `kind`.
+
+Enforcement covers use-case and job-script instantiation only. Repositories
+receive the unscoped container at creation, so repository-internal
+`repositoryManager.get()` calls bypass module boundaries by design — treat
+them as trusted infrastructure, not as a loophole to copy. Known accepted
+coupling of this kind: `RoleRepository` resolves `permission` keys through the
+repository manager (`src/modules/role/repository/RoleRepository.ts`).
+
+---
+
 ## Auth
 
 **Repositories:** `user` · `session` · `signUpVerificationToken` · `passwordRecoveryToken` · `inviteToken` · `saga`
