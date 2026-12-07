@@ -700,6 +700,7 @@ async function main(): Promise<void> {
 		'auth.login',
 		'dashboard.read',
 		'user.create',
+		'user.invite',
 		'user.read',
 		'user.get',
 		'user.list',

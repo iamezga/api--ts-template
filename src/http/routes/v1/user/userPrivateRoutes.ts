@@ -20,6 +20,12 @@ const userList = applicationRegistry.getUseCase(STABLE_USE_CASE_IDS.user.list)
 const userInvite = applicationRegistry.getUseCase(
 	STABLE_USE_CASE_IDS.user.invite
 )
+const userInviteResend = applicationRegistry.getUseCase(
+	STABLE_USE_CASE_IDS.user.inviteResend
+)
+const userInviteRevoke = applicationRegistry.getUseCase(
+	STABLE_USE_CASE_IDS.user.inviteRevoke
+)
 const userUpdate = applicationRegistry.getUseCase(
 	STABLE_USE_CASE_IDS.user.update
 )
@@ -49,6 +55,24 @@ router.post(
 	moduleGuard('users'),
 	permissionMiddleware(userInvite),
 	useCaseMiddleware(userInvite)
+)
+
+router.post(
+	'/:id/invite/resend',
+	requestPayloadMiddleware({ body: false, query: false }),
+	validationMiddleware(userInviteResend),
+	moduleGuard('users'),
+	permissionMiddleware(userInviteResend),
+	useCaseMiddleware(userInviteResend)
+)
+
+router.post(
+	'/:id/invite/revoke',
+	requestPayloadMiddleware({ body: false, query: false }),
+	validationMiddleware(userInviteRevoke),
+	moduleGuard('users'),
+	permissionMiddleware(userInviteRevoke),
+	useCaseMiddleware(userInviteRevoke)
 )
 
 router.get(

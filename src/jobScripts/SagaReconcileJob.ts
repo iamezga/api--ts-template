@@ -1,5 +1,6 @@
 import { STABLE_USE_CASE_IDS } from '@/core/registry'
 import { Job } from '@/lib/Job'
+import { INVITE_TOKEN_TTL_SECONDS } from '@/modules/auth/entities/InviteTokenRepositoryInterface'
 import { SagaInstance, SagaStep } from '@/modules/saga/entities/Saga'
 import {
 	COMPENSATION_TYPES,
@@ -282,7 +283,10 @@ export class SagaReconcileJob implements JobScriptInterface {
 				) {
 					inviteToken = storedToken
 				} else {
-					inviteToken = await tokenRepo.createToken(userId, 604_800)
+					inviteToken = await tokenRepo.createToken(
+						userId,
+						INVITE_TOKEN_TTL_SECONDS
+					)
 				}
 				await sagaRepo.updateStepStatus(
 					saga.id,

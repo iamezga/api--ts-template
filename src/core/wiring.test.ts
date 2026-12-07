@@ -52,7 +52,7 @@ describe('Use case wiring (R-DISC-01)', () => {
 		const ids = descriptors.map(descriptor => descriptor.id).sort()
 
 		expect(new Set(ids).size).toBe(ids.length)
-		expect(ids).toHaveLength(50)
+		expect(ids).toHaveLength(52)
 
 		for (const descriptor of descriptors) {
 			expect(applicationRegistry.getUseCase(descriptor.id).handler).toBe(
@@ -64,7 +64,7 @@ describe('Use case wiring (R-DISC-01)', () => {
 	it('reports deterministic startup wiring counts', () => {
 		expect(applicationRegistry.getWiringReport()).toEqual({
 			moduleCount: 12,
-			useCaseCount: 50,
+			useCaseCount: 52,
 			repositoryBindingCount: 15,
 			repositoryCount: 14
 		})

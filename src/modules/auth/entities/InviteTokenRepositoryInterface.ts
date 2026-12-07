@@ -9,6 +9,14 @@
  * - Are deleted after use (one-time only)
  * - Store only userId (minimal metadata)
  */
+
+/**
+ * Invite token lifetime: 7 days. Single source of truth shared by the
+ * invite producers (UserInviteUseCase, UserInviteResendUseCase) and the
+ * saga reconciler — never duplicate this value.
+ */
+export const INVITE_TOKEN_TTL_SECONDS = 604_800
+
 export interface InviteTokenRepositoryInterface {
 	/**
 	 * Create an invite token for a user.

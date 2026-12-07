@@ -70,6 +70,8 @@ export const STABLE_USE_CASE_IDS = {
 		list: 'user.list',
 		update: 'user.update',
 		invite: 'user.invite',
+		inviteResend: 'user.invite.resend',
+		inviteRevoke: 'user.invite.revoke',
 		sendInviteEmail: 'user.email.invite',
 		sendWelcomeEmail: 'user.email.welcome'
 	}

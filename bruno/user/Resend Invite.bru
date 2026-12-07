@@ -1,0 +1,15 @@
+meta {
+  name: Resend Invite
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/v1/private/user/{{userId}}/invite/resend
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}

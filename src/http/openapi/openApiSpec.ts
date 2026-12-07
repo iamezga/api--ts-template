@@ -149,6 +149,27 @@ const OPERATIONS: ApiOperation[] = [
 		authenticated: true
 	},
 	{
+		method: 'post',
+		path: '/private/user/:id/invite/resend',
+		summary: 'Resend user invite',
+		description: 'Rotates the invite token and resends the invitation email.',
+		tags: ['Users'],
+		useCaseId: 'user.invite.resend',
+		authenticated: true,
+		requestBody: 'none'
+	},
+	{
+		method: 'post',
+		path: '/private/user/:id/invite/revoke',
+		summary: 'Revoke user invite',
+		description:
+			'Soft-deletes an invited user and invalidates their invite tokens.',
+		tags: ['Users'],
+		useCaseId: 'user.invite.revoke',
+		authenticated: true,
+		requestBody: 'none'
+	},
+	{
 		method: 'get',
 		path: '/private/user/:id',
 		summary: 'Get user',

@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { STABLE_USE_CASE_IDS } from '@/core/registry'
+import { INVITE_TOKEN_TTL_SECONDS } from '@/modules/auth/entities/InviteTokenRepositoryInterface'
 import { BadRequestError } from '@/errors'
 import { Job } from '@/lib/Job'
 import { UseCase } from '@/lib/UseCase'
@@ -15,7 +16,7 @@ import { UseCaseResponseInterface } from '@/types/useCase/UseCaseResponseInterfa
 import { User } from '../../entities/User'
 import { UserInviteJobInterface } from './UserInviteJobInterface'
 
-export const INVITE_TOKEN_TTL_SECONDS = 604_800
+export { INVITE_TOKEN_TTL_SECONDS }
 
 export class UserInviteUseCase extends UseCase<UserInviteJobInterface> {
 	static readonly permission: string = 'user.invite'
