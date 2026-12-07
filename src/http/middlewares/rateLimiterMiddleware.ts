@@ -16,43 +16,59 @@ export interface RateLimiterConfig {
 }
 
 /**
- * Centralized rate limiter configurations for different endpoints.
+ * Centralized rate limiter configurations for different endpoint categories.
  *
  * @description
- * Defines standard rate limiting policies used across the API:
- * - `strict`: For sensitive operations (login, password reset) - 3 requests/min, 5min block
- * - `moderate`: For user operations - 10 requests/min, 1min block
- * - `permissive`: For read operations - 30 requests/min, no block
+ * Defines the standard rate limiting policies used across the API. Values were
+ * calibrated per endpoint sensitivity — do not collapse them into fewer tiers
+ * without revisiting the auth brute-force and UX trade-offs:
+ * - `authStrict`: credential-creation endpoints (signup, invite, password
+ *   recovery request/reset) — 3 requests/min, 5min block
+ * - `authLogin`: login endpoint — 5 requests/min, 5min block (slightly looser
+ *   to tolerate legitimate retries)
+ * - `authVerify`: token-verification endpoints (email verify, recovery
+ *   verify) — 10 requests/min, 5min block
+ * - `public`: public read endpoints — 100 requests per 15 minutes
+ * - `private`: authenticated endpoints — 200 requests per 15 minutes
  *
  * @example
  * ```typescript
- * // Apply strict rate limiting to login endpoint
  * router.post('/login',
- *   rateLimiterMiddleware(RATE_LIMITS.strict.points, RATE_LIMITS.strict.duration, RATE_LIMITS.strict.blockDuration),
+ *   rateLimiterMiddleware(RATE_LIMITS.authLogin),
  *   loginHandler
  * )
  * ```
  */
-export const RATE_LIMITS: Record<string, RateLimiterConfig> = {
-	/** Strict limits for authentication endpoints (login, password reset) */
-	strict: {
+export const RATE_LIMITS = {
+	/** Credential-creation endpoints: signup, invite acceptance, password recovery */
+	authStrict: {
 		points: 3,
 		duration: 60,
 		blockDuration: 300
 	},
-	/** Moderate limits for user operations (create, update) */
-	moderate: {
+	/** Login endpoint — slightly looser to tolerate legitimate retries */
+	authLogin: {
+		points: 5,
+		duration: 60,
+		blockDuration: 300
+	},
+	/** Token-verification endpoints: email verification, password recovery verify */
+	authVerify: {
 		points: 10,
 		duration: 60,
-		blockDuration: 60
+		blockDuration: 300
 	},
-	/** Permissive limits for read operations */
-	permissive: {
-		points: 30,
-		duration: 60,
-		blockDuration: 0
+	/** Public read endpoints */
+	public: {
+		points: 100,
+		duration: 900
+	},
+	/** Authenticated endpoints */
+	private: {
+		points: 200,
+		duration: 900
 	}
-}
+} satisfies Record<string, RateLimiterConfig>
 
 /**
  * Creates a rate limiter middleware using Redis as the backing store.
@@ -71,28 +87,18 @@ export const RATE_LIMITS: Record<string, RateLimiterConfig> = {
  * 2. Logs the rate limit violation with client identifier
  * 3. Returns a 429 Too Many Requests error
  *
- * @param {number} points - Number of requests allowed per duration window
- * @param {number} duration - Duration of the rate limit window in seconds
- * @param {number} [blockDuration=0] - Duration in seconds to block the client if limit is exceeded (0 = no block)
+ * @param {RateLimiterConfig} config - Rate limit policy: points per duration
+ * window, with an optional block duration when the limit is exceeded
+ * (0 = no block). Use the `RATE_LIMITS` presets for standard policies.
  *
  * @returns {Function} Express middleware function
  *
  * @example
  * ```typescript
- * // Strict rate limiting: 3 requests per minute with 5-minute block
- * router.post('/login',
- *   rateLimiterMiddleware(3, 60, 300),
- *   loginHandler
- * )
- *
  * // Using centralized config
- * router.post('/reset-password',
- *   rateLimiterMiddleware(
- *     RATE_LIMITS.strict.points,
- *     RATE_LIMITS.strict.duration,
- *     RATE_LIMITS.strict.blockDuration
- *   ),
- *   resetPasswordHandler
+ * router.post('/login',
+ *   rateLimiterMiddleware(RATE_LIMITS.authLogin),
+ *   loginHandler
  * )
  * ```
  *
@@ -101,11 +107,9 @@ export const RATE_LIMITS: Record<string, RateLimiterConfig> = {
  *
  * @see {@link https://github.com/animir/node-rate-limiter-flexible rate-limiter-flexible documentation}
  */
-export const rateLimiterMiddleware = (
-	points: number,
-	duration: number,
-	blockDuration: number = 0
-) => {
+export const rateLimiterMiddleware = (config: RateLimiterConfig) => {
+	const { points, duration, blockDuration = 0 } = config
+
 	return async (_req: Request, res: Response, next: NextFunction) => {
 		const { job } = res.locals
 

@@ -65,27 +65,32 @@ const makeReqResNext = (withJob = true, withUser = true) => {
 }
 
 describe('RATE_LIMITS configuration', () => {
-	it('should export strict rate limit config', () => {
-		expect(RATE_LIMITS.strict).toEqual({
+	it('should export auth rate limit configs', () => {
+		expect(RATE_LIMITS.authStrict).toEqual({
 			points: 3,
+			duration: 60,
+			blockDuration: 300
+		})
+		expect(RATE_LIMITS.authLogin).toEqual({
+			points: 5,
+			duration: 60,
+			blockDuration: 300
+		})
+		expect(RATE_LIMITS.authVerify).toEqual({
+			points: 10,
 			duration: 60,
 			blockDuration: 300
 		})
 	})
 
-	it('should export moderate rate limit config', () => {
-		expect(RATE_LIMITS.moderate).toEqual({
-			points: 10,
-			duration: 60,
-			blockDuration: 60
+	it('should export public and private rate limit configs', () => {
+		expect(RATE_LIMITS.public).toEqual({
+			points: 100,
+			duration: 900
 		})
-	})
-
-	it('should export permissive rate limit config', () => {
-		expect(RATE_LIMITS.permissive).toEqual({
-			points: 30,
-			duration: 60,
-			blockDuration: 0
+		expect(RATE_LIMITS.private).toEqual({
+			points: 200,
+			duration: 900
 		})
 	})
 })
@@ -98,7 +103,7 @@ describe('rateLimiterMiddleware', () => {
 	})
 
 	it('should allow request when under rate limit (with user)', async () => {
-		const middleware = rateLimiterMiddleware(5, 10)
+		const middleware = rateLimiterMiddleware({ points: 5, duration: 10 })
 		const { req, res, next } = makeReqResNext(true, true)
 
 		consumeMock.mockResolvedValueOnce(true)
@@ -110,7 +115,7 @@ describe('rateLimiterMiddleware', () => {
 	})
 
 	it('should allow request when under rate limit (with IP)', async () => {
-		const middleware = rateLimiterMiddleware(5, 10)
+		const middleware = rateLimiterMiddleware({ points: 5, duration: 10 })
 		const { req, res, next, job } = makeReqResNext(true, false)
 
 		job.getPublicUser = vi.fn(() => undefined)
@@ -123,7 +128,7 @@ describe('rateLimiterMiddleware', () => {
 	})
 
 	it('should set Retry-After and throw TooManyRequestsError when rate limit exceeded (with user)', async () => {
-		const middleware = rateLimiterMiddleware(5, 10)
+		const middleware = rateLimiterMiddleware({ points: 5, duration: 10 })
 		const { req, res, next } = makeReqResNext(true, true)
 
 		consumeMock.mockRejectedValueOnce({ msBeforeNext: 5000 })
@@ -135,7 +140,7 @@ describe('rateLimiterMiddleware', () => {
 	})
 
 	it('should set Retry-After and throw TooManyRequestsError when rate limit exceeded (with IP)', async () => {
-		const middleware = rateLimiterMiddleware(3, 60)
+		const middleware = rateLimiterMiddleware({ points: 3, duration: 60 })
 		const { req, res, next, job } = makeReqResNext(true, false)
 
 		job.getPublicUser = vi.fn(() => undefined)
@@ -148,7 +153,7 @@ describe('rateLimiterMiddleware', () => {
 	})
 
 	it('should use "unknown" as identifier when rate limit exceeded without user and without IP', async () => {
-		const middleware = rateLimiterMiddleware(3, 60)
+		const middleware = rateLimiterMiddleware({ points: 3, duration: 60 })
 		const { req, res, next, job } = makeReqResNext(true, false)
 
 		job.getPublicUser = vi.fn(() => undefined)
@@ -167,7 +172,7 @@ describe('rateLimiterMiddleware', () => {
 	})
 
 	it('should throw TooManyRequestsError without Retry-After if error has no msBeforeNext', async () => {
-		const middleware = rateLimiterMiddleware(5, 10)
+		const middleware = rateLimiterMiddleware({ points: 5, duration: 10 })
 		const { req, res, next } = makeReqResNext(true, true)
 
 		consumeMock.mockRejectedValueOnce(new Error('Other error'))
@@ -179,7 +184,7 @@ describe('rateLimiterMiddleware', () => {
 	})
 
 	it('should throw error if job is missing', async () => {
-		const middleware = rateLimiterMiddleware(5, 10)
+		const middleware = rateLimiterMiddleware({ points: 5, duration: 10 })
 		const { req, res, next } = makeReqResNext(false)
 
 		await expect(middleware(req, res, next)).rejects.toThrow(
@@ -188,7 +193,7 @@ describe('rateLimiterMiddleware', () => {
 	})
 
 	it('should use default blockDuration of 0 when not provided', async () => {
-		const middleware = rateLimiterMiddleware(5, 10)
+		const middleware = rateLimiterMiddleware({ points: 5, duration: 10 })
 		const { req, res, next } = makeReqResNext(true, true)
 
 		consumeMock.mockResolvedValueOnce(true)

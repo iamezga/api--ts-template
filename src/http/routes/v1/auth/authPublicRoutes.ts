@@ -1,4 +1,7 @@
-import { rateLimiterMiddleware } from '@/http/middlewares/rateLimiterMiddleware'
+import {
+	RATE_LIMITS,
+	rateLimiterMiddleware
+} from '@/http/middlewares/rateLimiterMiddleware'
 import { requestPayloadMiddleware } from '@/http/middlewares/requestPayloadMiddleware'
 import { useCaseMiddleware } from '@/http/middlewares/useCaseMiddleware'
 import { validationMiddleware } from '@/http/middlewares/validationMiddleware'
@@ -31,49 +34,49 @@ const authVerifyEmail = applicationRegistry.getUseCase(
 router.post(
 	'/login',
 	requestPayloadMiddleware(),
-	rateLimiterMiddleware(5, 60, 300), // max 5 requests per 60 seconds with a block of 5mins if exceeded
+	rateLimiterMiddleware(RATE_LIMITS.authLogin),
 	validationMiddleware(authLogin),
 	useCaseMiddleware(authLogin)
 )
 router.post(
 	'/signup',
 	requestPayloadMiddleware(),
-	rateLimiterMiddleware(3, 60, 300), // max 3 requests per 60 seconds with a block of 5mins if exceeded
+	rateLimiterMiddleware(RATE_LIMITS.authStrict),
 	validationMiddleware(authSignup),
 	useCaseMiddleware(authSignup)
 )
 router.post(
 	'/accept-invite',
 	requestPayloadMiddleware(),
-	rateLimiterMiddleware(3, 60, 300),
+	rateLimiterMiddleware(RATE_LIMITS.authStrict),
 	validationMiddleware(authAcceptInvite),
 	useCaseMiddleware(authAcceptInvite)
 )
 router.post(
 	'/verify-email',
 	requestPayloadMiddleware(),
-	rateLimiterMiddleware(10, 60, 300), // max 10 requests per 60 seconds with a block of 5mins if exceeded
+	rateLimiterMiddleware(RATE_LIMITS.authVerify),
 	validationMiddleware(authVerifyEmail),
 	useCaseMiddleware(authVerifyEmail)
 )
 router.post(
 	'/password-recovery/request',
 	requestPayloadMiddleware(),
-	rateLimiterMiddleware(3, 60, 300), // max 3 requests per 60 seconds with a block of 5mins if exceeded
+	rateLimiterMiddleware(RATE_LIMITS.authStrict),
 	validationMiddleware(authPasswordRecoveryRequest),
 	useCaseMiddleware(authPasswordRecoveryRequest)
 )
 router.post(
 	'/password-recovery/verify',
 	requestPayloadMiddleware(),
-	rateLimiterMiddleware(10, 60, 300), // max 10 requests per 60 seconds with a block of 5mins if exceeded
+	rateLimiterMiddleware(RATE_LIMITS.authVerify),
 	validationMiddleware(authPasswordRecoveryVerify),
 	useCaseMiddleware(authPasswordRecoveryVerify)
 )
 router.post(
 	'/password-recovery/reset',
 	requestPayloadMiddleware(),
-	rateLimiterMiddleware(3, 60, 300), // max 3 requests per 60 seconds with a block of 5mins if exceeded
+	rateLimiterMiddleware(RATE_LIMITS.authStrict),
 	validationMiddleware(authPasswordReset),
 	useCaseMiddleware(authPasswordReset)
 )

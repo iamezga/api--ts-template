@@ -1,6 +1,9 @@
 import { authLoggerMiddleware } from '@/http/middlewares/authLoggerMiddleware'
 import { authMiddleware } from '@/http/middlewares/authMiddleware'
-import { rateLimiterMiddleware } from '@/http/middlewares/rateLimiterMiddleware'
+import {
+	RATE_LIMITS,
+	rateLimiterMiddleware
+} from '@/http/middlewares/rateLimiterMiddleware'
 import { Router } from 'express'
 import { auditPrivateRoutes } from './audit'
 import { billingPrivateRoutes } from './billing'
@@ -18,7 +21,7 @@ const router = Router()
 router.use(
 	authMiddleware,
 	authLoggerMiddleware,
-	rateLimiterMiddleware(200, 900) // 200 requests per 15 minutes
+	rateLimiterMiddleware(RATE_LIMITS.private)
 )
 
 router.use('/auth', authPrivateRoutes)
