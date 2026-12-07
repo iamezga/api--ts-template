@@ -19,46 +19,37 @@ import { PermissionRepository } from './repository/PermissionRepository'
 
 export const permissionManifest = defineModule({
 	key: 'permission',
+	kind: 'domain',
 	useCases: [
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.permission.create,
 			handler: PermissionCreateUseCase,
 			rules: permissionCreateUseCaseRules,
-			permission: 'permission.create',
-			moduleKey: 'permission',
-			tenantScoped: true
+			permission: 'permission.create'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.permission.delete,
 			handler: PermissionDeleteUseCase,
 			rules: permissionDeleteUseCaseRules,
-			permission: 'permission.delete',
-			moduleKey: 'permission',
-			tenantScoped: true
+			permission: 'permission.delete'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.permission.get,
 			handler: PermissionGetUseCase,
 			rules: permissionGetUseCaseRules,
-			permission: 'permission.get',
-			moduleKey: 'permission',
-			tenantScoped: true
+			permission: 'permission.get'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.permission.list,
 			handler: PermissionListUseCase,
 			rules: permissionListUseCaseRules,
-			permission: 'permission.list',
-			moduleKey: 'permission',
-			tenantScoped: true
+			permission: 'permission.list'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.permission.update,
 			handler: PermissionUpdateUseCase,
 			rules: permissionUpdateUseCaseRules,
-			permission: 'permission.update',
-			moduleKey: 'permission',
-			tenantScoped: true
+			permission: 'permission.update'
 		})
 	],
 	repositories: [

@@ -27,84 +27,65 @@ import { UserRepository } from './repository/UserRepository'
 
 export const userManifest = defineModule({
 	key: 'user',
+	kind: 'domain',
 	useCases: [
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.user.create,
 			handler: UserCreateUseCase,
 			rules: userCreateUseCaseRules,
-			permission: 'user.create',
-			moduleKey: 'user',
-			tenantScoped: true
+			permission: 'user.create'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.user.delete,
 			handler: UserDeleteUseCase,
 			rules: userDeleteUseCaseRules,
-			permission: 'user.delete',
-			moduleKey: 'user',
-			tenantScoped: true
+			permission: 'user.delete'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.user.get,
 			handler: UserGetUseCase,
 			rules: userGetUseCaseRules,
-			permission: 'user.get',
-			moduleKey: 'user',
-			tenantScoped: true
+			permission: 'user.get'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.user.list,
 			handler: UserListUseCase,
 			rules: userListUseCaseRules,
-			permission: 'user.list',
-			moduleKey: 'user',
-			tenantScoped: true
+			permission: 'user.list'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.user.invite,
 			handler: UserInviteUseCase,
 			rules: userInviteUseCaseRules,
-			permission: 'user.invite',
-			moduleKey: 'user',
-			tenantScoped: true
+			permission: 'user.invite'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.user.inviteResend,
 			handler: UserInviteResendUseCase,
 			rules: userInviteResendUseCaseRules,
-			permission: 'user.invite',
-			moduleKey: 'user',
-			tenantScoped: true
+			permission: 'user.invite'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.user.inviteRevoke,
 			handler: UserInviteRevokeUseCase,
 			rules: userInviteRevokeUseCaseRules,
-			permission: 'user.invite',
-			moduleKey: 'user',
-			tenantScoped: true
+			permission: 'user.invite'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.user.sendInviteEmail,
 			handler: UserSendInviteEmailUseCase,
-			rules: { data: {} },
-			moduleKey: 'user',
-			tenantScoped: true
+			rules: { data: {} }
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.user.sendWelcomeEmail,
 			handler: UserSendWelcomeEmailUseCase,
-			rules: { data: {} },
-			moduleKey: 'user',
-			tenantScoped: true
+			rules: { data: {} }
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.user.update,
 			handler: UserUpdateUseCase,
 			rules: userUpdateUseCaseRules,
-			permission: 'user.update',
-			moduleKey: 'user',
-			tenantScoped: true
+			permission: 'user.update'
 		})
 	],
 	repositories: [

@@ -17,36 +17,29 @@ import { billingWebhookUseCaseRules } from './useCases/webhook/billingWebhookUse
 
 export const billingManifest = defineModule({
 	key: 'billing',
+	kind: 'domain',
 	useCases: [
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.billing.checkout,
 			handler: BillingCheckoutUseCase,
 			rules: billingCheckoutUseCaseRules,
-			permission: 'billing.checkout',
-			moduleKey: 'billing',
-			tenantScoped: true
+			permission: 'billing.checkout'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.billing.portal,
 			handler: BillingPortalUseCase,
 			rules: billingPortalUseCaseRules,
-			permission: 'billing.portal',
-			moduleKey: 'billing',
-			tenantScoped: true
+			permission: 'billing.portal'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.billing.plans,
 			handler: BillingPlanListUseCase,
-			rules: billingPlanListUseCaseRules,
-			moduleKey: 'billing',
-			tenantScoped: false
+			rules: billingPlanListUseCaseRules
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.billing.webhook,
 			handler: BillingWebhookUseCase,
-			rules: billingWebhookUseCaseRules,
-			moduleKey: 'billing',
-			tenantScoped: false
+			rules: billingWebhookUseCaseRules
 		})
 	],
 	repositories: [

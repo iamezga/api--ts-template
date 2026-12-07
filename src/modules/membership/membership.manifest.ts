@@ -21,54 +21,43 @@ import { MembershipRepository } from './repository/MembershipRepository'
 
 export const membershipManifest = defineModule({
 	key: 'membership',
+	kind: 'domain',
 	useCases: [
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.membership.create,
 			handler: MembershipCreateUseCase,
 			rules: membershipCreateUseCaseRules,
-			permission: 'membership.create',
-			moduleKey: 'membership',
-			tenantScoped: true
+			permission: 'membership.create'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.membership.get,
 			handler: MembershipGetUseCase,
 			rules: membershipGetUseCaseRules,
-			permission: 'membership.get',
-			moduleKey: 'membership',
-			tenantScoped: true
+			permission: 'membership.get'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.membership.list,
 			handler: MembershipListUseCase,
 			rules: membershipListUseCaseRules,
-			permission: 'membership.list',
-			moduleKey: 'membership',
-			tenantScoped: true
+			permission: 'membership.list'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.membership.select,
 			handler: MembershipSelectUseCase,
 			rules: membershipSelectUseCaseRules,
-			permission: 'membership.select',
-			moduleKey: 'membership',
-			tenantScoped: true
+			permission: 'membership.select'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.membership.activateModule,
 			handler: MembershipModuleActivateUseCase,
 			rules: membershipModuleActivateUseCaseRules,
-			permission: 'membership.update',
-			moduleKey: 'membership',
-			tenantScoped: true
+			permission: 'membership.update'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.membership.deactivateModule,
 			handler: MembershipModuleDeactivateUseCase,
 			rules: membershipModuleDeactivateUseCaseRules,
-			permission: 'membership.update',
-			moduleKey: 'membership',
-			tenantScoped: true
+			permission: 'membership.update'
 		})
 	],
 	repositories: [

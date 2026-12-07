@@ -17,38 +17,31 @@ import { RoleRepository } from './repository/RoleRepository'
 
 export const roleManifest = defineModule({
 	key: 'role',
+	kind: 'domain',
 	useCases: [
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.role.create,
 			handler: RoleCreateUseCase,
 			rules: roleCreateUseCaseRules,
-			permission: 'role.create',
-			moduleKey: 'role',
-			tenantScoped: true
+			permission: 'role.create'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.role.get,
 			handler: RoleGetUseCase,
 			rules: roleGetUseCaseRules,
-			permission: 'role.get',
-			moduleKey: 'role',
-			tenantScoped: true
+			permission: 'role.get'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.role.list,
 			handler: RoleListUseCase,
 			rules: roleListUseCaseRules,
-			permission: 'role.list',
-			moduleKey: 'role',
-			tenantScoped: true
+			permission: 'role.list'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.role.update,
 			handler: RoleUpdateUseCase,
 			rules: roleUpdateUseCaseRules,
-			permission: 'role.update',
-			moduleKey: 'role',
-			tenantScoped: true
+			permission: 'role.update'
 		})
 	],
 	repositories: [

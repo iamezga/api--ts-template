@@ -32,9 +32,9 @@ export interface UseCaseDescriptor<
 	readonly handler: UseCaseConstructor
 	readonly rules: UseCaseRules
 	readonly permission?: string
-	readonly moduleKey?: string
-	readonly tenantScoped?: boolean
 }
+
+export type ModuleKind = 'domain' | 'infrastructure'
 
 export type RepositoryFactory<P extends Provider, Interface> = (
 	client: DatabaseClientsMap[P],
@@ -58,6 +58,7 @@ export interface ModuleManifest<
 	Repositories extends readonly unknown[] = readonly unknown[]
 > {
 	readonly key: Key
+	readonly kind: ModuleKind
 	readonly useCases: UseCases
 	readonly repositories: Repositories
 }
@@ -194,9 +195,18 @@ function validateRepositories(
 
 export function validateModuleManifest(module: {
 	readonly key: string
+	readonly kind: ModuleKind
 	readonly useCases: readonly UseCaseDescriptor[]
 	readonly repositories: readonly unknown[]
 }): void {
+	if (
+		typeof module.kind !== 'string' ||
+		(module.kind !== 'domain' && module.kind !== 'infrastructure')
+	) {
+		throw new RegistryValidationError(
+			`Invalid kind "${String(module.kind)}" in module "${module.key}"`
+		)
+	}
 	validateUseCases(module.useCases, module.key)
 	validateRepositories(module.repositories, module.key)
 }
@@ -223,6 +233,7 @@ export function defineModule<
 	const Repositories extends readonly unknown[]
 >(module: {
 	readonly key: Key
+	readonly kind: ModuleKind
 	readonly useCases: UseCases
 	readonly repositories: Repositories
 }): ModuleManifest<Key, UseCases, Repositories> {

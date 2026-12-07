@@ -17,38 +17,31 @@ import { OrganizationRepository } from './repository/OrganizationRepository'
 
 export const organizationManifest = defineModule({
 	key: 'organization',
+	kind: 'domain',
 	useCases: [
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.organization.create,
 			handler: OrganizationCreateUseCase,
 			rules: organizationCreateUseCaseRules,
-			permission: 'organization.create',
-			moduleKey: 'organization',
-			tenantScoped: true
+			permission: 'organization.create'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.organization.get,
 			handler: OrganizationGetUseCase,
 			rules: organizationGetUseCaseRules,
-			permission: 'organization.get',
-			moduleKey: 'organization',
-			tenantScoped: true
+			permission: 'organization.get'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.organization.list,
 			handler: OrganizationListUseCase,
 			rules: organizationListUseCaseRules,
-			permission: 'organization.list',
-			moduleKey: 'organization',
-			tenantScoped: true
+			permission: 'organization.list'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.organization.update,
 			handler: OrganizationUpdateUseCase,
 			rules: organizationUpdateUseCaseRules,
-			permission: 'organization.update',
-			moduleKey: 'organization',
-			tenantScoped: true
+			permission: 'organization.update'
 		})
 	],
 	repositories: [

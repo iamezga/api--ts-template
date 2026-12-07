@@ -14,22 +14,19 @@ import { PostgresAuditRepository } from './repository/PostgresAuditRepository'
 
 export const auditManifest = defineModule({
 	key: 'audit',
+	kind: 'domain',
 	useCases: [
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.audit.get,
 			handler: AuditGetUseCase,
 			rules: auditGetUseCaseRules,
-			permission: 'audit.get',
-			moduleKey: 'audit',
-			tenantScoped: true
+			permission: 'audit.get'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.audit.list,
 			handler: AuditListUseCase,
 			rules: auditListUseCaseRules,
-			permission: 'audit.list',
-			moduleKey: 'audit',
-			tenantScoped: true
+			permission: 'audit.list'
 		})
 	],
 	repositories: [

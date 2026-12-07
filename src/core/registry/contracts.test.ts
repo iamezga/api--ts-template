@@ -8,6 +8,7 @@ import {
 	isStableUseCaseId,
 	RegistryValidationError,
 	validateModuleManifest,
+	type ModuleKind,
 	type UseCaseDescriptor
 } from '.'
 
@@ -31,6 +32,7 @@ describe('module registry contracts', () => {
 		})
 		const module = defineModule({
 			key: 'test',
+			kind: 'domain',
 			useCases: [descriptor],
 			repositories: [repository]
 		})
@@ -46,10 +48,50 @@ describe('module registry contracts', () => {
 		expect(isStableUseCaseId('user-create')).toBe(false)
 	})
 
+	it('accepts valid module kinds', () => {
+		expect(
+			defineModule({
+				key: 'test',
+				kind: 'domain',
+				useCases: [],
+				repositories: []
+			}).kind
+		).toBe('domain')
+		expect(
+			defineModule({
+				key: 'test',
+				kind: 'infrastructure',
+				useCases: [],
+				repositories: []
+			}).kind
+		).toBe('infrastructure')
+	})
+
+	it('rejects missing and invalid module kinds', () => {
+		expect(() =>
+			validateModuleManifest({
+				key: 'test',
+				kind: undefined as unknown as ModuleKind,
+				useCases: [],
+				repositories: []
+			})
+		).toThrow('Invalid kind "undefined" in module "test"')
+
+		expect(() =>
+			validateModuleManifest({
+				key: 'test',
+				kind: 'hybrid' as unknown as ModuleKind,
+				useCases: [],
+				repositories: []
+			})
+		).toThrow('Invalid kind "hybrid" in module "test"')
+	})
+
 	it('rejects duplicate use-case IDs within a module', () => {
 		expect(() =>
 			defineModule({
 				key: 'test',
+				kind: 'domain',
 				useCases: [
 					{
 						id: 'test.create',
@@ -74,6 +116,7 @@ describe('module registry contracts', () => {
 	it('rejects duplicate use-case IDs across modules', () => {
 		const first = defineModule({
 			key: 'first',
+			kind: 'domain',
 			useCases: [
 				{ id: 'test.create', handler: TestUseCase, rules: { data: {} } }
 			],
@@ -81,6 +124,7 @@ describe('module registry contracts', () => {
 		})
 		const second = defineModule({
 			key: 'second',
+			kind: 'domain',
 			useCases: [
 				{ id: 'test.create', handler: TestUseCase, rules: { data: {} } }
 			],
@@ -95,6 +139,7 @@ describe('module registry contracts', () => {
 	it('rejects duplicate repository IDs across modules', () => {
 		const first = defineModule({
 			key: 'first',
+			kind: 'domain',
 			useCases: [],
 			repositories: [
 				{
@@ -106,6 +151,7 @@ describe('module registry contracts', () => {
 		})
 		const second = defineModule({
 			key: 'second',
+			kind: 'domain',
 			useCases: [],
 			repositories: [
 				{
@@ -132,6 +178,7 @@ describe('module registry contracts', () => {
 		expect(() =>
 			validateModuleManifest({
 				key: 'test',
+				kind: 'domain',
 				useCases: [],
 				repositories: [
 					{
@@ -147,6 +194,7 @@ describe('module registry contracts', () => {
 	it('allows alternative implementations for one repository key in a module', () => {
 		const module = defineModule({
 			key: 'audit',
+			kind: 'domain',
 			useCases: [],
 			repositories: [
 				{
@@ -169,6 +217,7 @@ describe('module registry contracts', () => {
 		expect(() =>
 			validateModuleManifest({
 				key: 'test',
+				kind: 'domain',
 				useCases: [],
 				repositories: [
 					{
@@ -188,6 +237,7 @@ describe('module registry contracts', () => {
 		expect(() =>
 			defineModule({
 				key: 'test',
+				kind: 'domain',
 				useCases: [
 					{
 						id: 'test.create',
@@ -223,6 +273,7 @@ describe('module registry contracts', () => {
 		expect(() =>
 			validateModuleManifest({
 				key: 'test',
+				kind: 'domain',
 				useCases: [
 					{
 						id: 'INVALID',
@@ -239,6 +290,7 @@ describe('module registry contracts', () => {
 		expect(() =>
 			validateModuleManifest({
 				key: 'test',
+				kind: 'domain',
 				useCases: [
 					{
 						id: 'test.create',
@@ -264,6 +316,7 @@ describe('module registry contracts', () => {
 		expect(() =>
 			defineModule({
 				key: 'test',
+				kind: 'domain',
 				useCases: [
 					{
 						id: 'test.create',
@@ -292,6 +345,7 @@ describe('module registry contracts', () => {
 
 		const module = defineModule({
 			key: 'test',
+			kind: 'domain',
 			useCases: [
 				{
 					id: 'test.create',
@@ -317,6 +371,7 @@ describe('module registry contracts', () => {
 		expect(() =>
 			defineModule({
 				key: 'test',
+				kind: 'domain',
 				useCases: [
 					{
 						id: 'test.create',
@@ -335,6 +390,7 @@ describe('module registry contracts', () => {
 		expect(() =>
 			validateModuleManifest({
 				key: 'test',
+				kind: 'domain',
 				useCases: [],
 				repositories: [{ key: 'test' }]
 			})
@@ -345,6 +401,7 @@ describe('module registry contracts', () => {
 		expect(() =>
 			validateModuleManifest({
 				key: 'test',
+				kind: 'domain',
 				useCases: [],
 				repositories: [
 					{
@@ -361,6 +418,7 @@ describe('module registry contracts', () => {
 		expect(() =>
 			validateModuleManifest({
 				key: 'test',
+				kind: 'domain',
 				useCases: [],
 				repositories: [
 					{
@@ -384,6 +442,7 @@ describe('module registry contracts', () => {
 		expect(() =>
 			validateModuleManifest({
 				key: 'test',
+				kind: 'domain',
 				useCases: [],
 				repositories: [
 					{
@@ -408,6 +467,7 @@ describe('module registry contracts', () => {
 		}
 		const module = {
 			key: 'test',
+			kind: 'domain' as const,
 			useCases: [],
 			repositories: [sneaky]
 		}

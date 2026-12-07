@@ -48,6 +48,7 @@ describe('RepositoryManager', () => {
 	it('creates a repository from an explicit manifest binding', () => {
 		const module = defineModule({
 			key: 'test',
+			kind: 'domain',
 			useCases: [],
 			repositories: [
 				defineRepositoryBinding({
@@ -69,6 +70,7 @@ describe('RepositoryManager', () => {
 		const postgresRepository = { provider: 'postgres' }
 		const module = defineModule({
 			key: 'test',
+			kind: 'domain',
 			useCases: [],
 			repositories: [
 				defineRepositoryBinding({
@@ -97,6 +99,7 @@ describe('RepositoryManager', () => {
 	it('throws when no binding selector matches', () => {
 		const module = defineModule({
 			key: 'test',
+			kind: 'domain',
 			useCases: [],
 			repositories: [
 				defineRepositoryBinding({
@@ -116,6 +119,7 @@ describe('RepositoryManager', () => {
 	it('throws when multiple bindings are eligible', () => {
 		const module = defineModule({
 			key: 'test',
+			kind: 'domain',
 			useCases: [],
 			repositories: [
 				defineRepositoryBinding({
@@ -141,6 +145,7 @@ describe('RepositoryManager', () => {
 	it('throws when multiple bindings are eligible even if a client is missing', () => {
 		const module = defineModule({
 			key: 'test',
+			kind: 'domain',
 			useCases: [],
 			repositories: [
 				defineRepositoryBinding({
@@ -170,6 +175,7 @@ describe('RepositoryManager', () => {
 	it('throws when the provider client is missing', () => {
 		const module = defineModule({
 			key: 'test',
+			kind: 'domain',
 			useCases: [],
 			repositories: [
 				defineRepositoryBinding({
@@ -198,6 +204,7 @@ describe('RepositoryManager', () => {
 		const mongoAudit = { provider: 'mongo' }
 		const module = defineModule({
 			key: 'audit',
+			kind: 'domain',
 			useCases: [],
 			repositories: [
 				defineRepositoryBinding({
@@ -237,6 +244,7 @@ describe('RepositoryManager', () => {
 		config.set('audit.provider', 'redis')
 		const module = defineModule({
 			key: 'audit',
+			kind: 'domain',
 			useCases: [],
 			repositories: [
 				defineRepositoryBinding({
@@ -265,6 +273,7 @@ describe('RepositoryManager', () => {
 		const moduleRepository = { name: 'module' }
 		const module = defineModule({
 			key: 'test',
+			kind: 'domain',
 			useCases: [],
 			repositories: [
 				defineRepositoryBinding({
@@ -294,6 +303,7 @@ describe('RepositoryManager', () => {
 	it('skips malformed repository bindings', () => {
 		const module: ModuleManifest = {
 			key: 'test',
+			kind: 'domain',
 			useCases: [],
 			repositories: [
 				null,
@@ -321,6 +331,7 @@ describe('RepositoryManager', () => {
 		const userRepository = { name: 'user' }
 		const module = defineModule({
 			key: 'test',
+			kind: 'domain',
 			useCases: [],
 			repositories: [
 				defineRepositoryBinding({

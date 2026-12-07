@@ -13,22 +13,19 @@ import { moduleListUseCaseRules } from './useCases/list/moduleListUseCaseRules'
 
 export const moduleManifest = defineModule({
 	key: 'module',
+	kind: 'domain',
 	useCases: [
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.module.get,
 			handler: ModuleGetUseCase,
 			rules: moduleGetUseCaseRules,
-			permission: 'module.get',
-			moduleKey: 'module',
-			tenantScoped: false
+			permission: 'module.get'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.module.list,
 			handler: ModuleListUseCase,
 			rules: moduleListUseCaseRules,
-			permission: 'module.list',
-			moduleKey: 'module',
-			tenantScoped: false
+			permission: 'module.list'
 		})
 	],
 	repositories: [

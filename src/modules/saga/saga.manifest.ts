@@ -7,6 +7,7 @@ import { PostgresSagaRepository } from './repository/PostgresSagaRepository'
 
 export const sagaManifest = defineModule({
 	key: 'saga',
+	kind: 'infrastructure',
 	useCases: [],
 	repositories: [
 		defineRepositoryBinding({

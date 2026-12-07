@@ -7,6 +7,7 @@ describe('createApplicationRegistry', () => {
 		const registry = createApplicationRegistry([
 			{
 				key: 'broken',
+				kind: 'domain',
 				useCases: [],
 				repositories: [
 					null,

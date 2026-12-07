@@ -5,7 +5,8 @@ import { TaskRepository } from './repository/TaskRepository'
 import { STABLE_REPOSITORY_IDS, STABLE_USE_CASE_IDS } from '@/core/registry'
 
 describe('task manifest', () => {
-	it('registers all task use cases with permissions and module metadata', () => {
+	it('registers all task use cases with permissions and domain kind', () => {
+		expect(taskManifest.kind).toBe('domain')
 		expect(taskManifest.useCases.map(useCase => useCase.id)).toEqual([
 			STABLE_USE_CASE_IDS.task.create,
 			STABLE_USE_CASE_IDS.task.list,
@@ -15,8 +16,6 @@ describe('task manifest', () => {
 
 		for (const useCase of taskManifest.useCases) {
 			expect(useCase.permission).toBe(useCase.id)
-			expect(useCase.moduleKey).toBe('tasks')
-			expect(useCase.tenantScoped).toBe(true)
 		}
 	})
 

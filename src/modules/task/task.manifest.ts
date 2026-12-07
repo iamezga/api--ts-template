@@ -17,38 +17,31 @@ import { taskUpdateUseCaseRules } from './useCases/update/taskUpdateUseCaseRules
 
 export const taskManifest = defineModule({
 	key: 'task',
+	kind: 'domain',
 	useCases: [
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.task.create,
 			handler: TaskCreateUseCase,
 			rules: taskCreateUseCaseRules,
-			permission: 'task.create',
-			moduleKey: 'tasks',
-			tenantScoped: true
+			permission: 'task.create'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.task.list,
 			handler: TaskListUseCase,
 			rules: taskListUseCaseRules,
-			permission: 'task.list',
-			moduleKey: 'tasks',
-			tenantScoped: true
+			permission: 'task.list'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.task.update,
 			handler: TaskUpdateUseCase,
 			rules: taskUpdateUseCaseRules,
-			permission: 'task.update',
-			moduleKey: 'tasks',
-			tenantScoped: true
+			permission: 'task.update'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.task.delete,
 			handler: TaskDeleteUseCase,
 			rules: taskDeleteUseCaseRules,
-			permission: 'task.delete',
-			moduleKey: 'tasks',
-			tenantScoped: true
+			permission: 'task.delete'
 		})
 	],
 	repositories: [

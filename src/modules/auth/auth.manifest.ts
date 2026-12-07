@@ -31,74 +31,64 @@ import { SignUpVerificationTokenRepository } from './repository/SignUpVerificati
 
 export const authManifest = defineModule({
 	key: 'auth',
+	kind: 'domain',
 	useCases: [
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.auth.login,
 			handler: AuthLoginUseCase,
 			rules: authLoginUseCaseRules,
-			permission: 'auth.login',
-			moduleKey: 'auth'
+			permission: 'auth.login'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.auth.logout,
 			handler: AuthLogoutUseCase,
 			rules: authLogoutUseCaseRules,
-			permission: 'auth.logout',
-			moduleKey: 'auth'
+			permission: 'auth.logout'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.auth.me,
 			handler: AuthMeUseCase,
-			rules: authMeUseCaseRules,
-			moduleKey: 'auth'
+			rules: authMeUseCaseRules
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.auth.passwordRecoveryRequest,
 			handler: AuthPasswordRecoveryRequestUseCase,
-			rules: authPasswordRecoveryRequestUseCaseRules,
-			moduleKey: 'auth'
+			rules: authPasswordRecoveryRequestUseCaseRules
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.auth.passwordRecoveryVerify,
 			handler: AuthPasswordRecoveryVerifyUseCase,
-			rules: authPasswordRecoveryVerifyUseCaseRules,
-			moduleKey: 'auth'
+			rules: authPasswordRecoveryVerifyUseCaseRules
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.auth.passwordReset,
 			handler: AuthPasswordResetUseCase,
-			rules: authPasswordResetUseCaseRules,
-			moduleKey: 'auth'
+			rules: authPasswordResetUseCaseRules
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.auth.acceptInvite,
 			handler: AuthAcceptInviteUseCase,
-			rules: authAcceptInviteUseCaseRules,
-			moduleKey: 'auth'
+			rules: authAcceptInviteUseCaseRules
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.auth.sendPasswordResetEmail,
 			handler: AuthSendPasswordResetEmailUseCase,
-			rules: { data: {} },
-			moduleKey: 'auth'
+			rules: { data: {} }
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.auth.sendPasswordResetConfirmationEmail,
 			handler: AuthSendPasswordResetConfirmationEmailUseCase,
-			rules: { data: {} },
-			moduleKey: 'auth'
+			rules: { data: {} }
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.auth.signup,
 			handler: AuthSignupUseCase,
-			rules: authSignupUseCaseRules,
-			moduleKey: 'auth'
+			rules: authSignupUseCaseRules
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.auth.verifyEmail,
 			handler: AuthVerifyEmailUseCase,
-			rules: authVerifyEmailUseCaseRules,
-			moduleKey: 'auth'
+			rules: authVerifyEmailUseCaseRules
 		})
 	],
 	repositories: [
