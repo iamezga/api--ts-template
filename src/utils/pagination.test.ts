@@ -1,8 +1,7 @@
 import {
 	buildPaginationMeta,
 	normalizePagination,
-	PAGINATION_DEFAULTS,
-	validatePaginationInput
+	PAGINATION_DEFAULTS
 } from './pagination'
 
 describe('pagination utils', () => {
@@ -156,60 +155,6 @@ describe('pagination utils', () => {
 			const meta = buildPaginationMeta(95, 1, 20)
 
 			expect(meta.totalPages).toBe(5) // 95 / 20 = 4.75 -> 5
-		})
-	})
-
-	describe('validatePaginationInput', () => {
-		it('should not throw for valid input', () => {
-			expect(() =>
-				validatePaginationInput({
-					page: 1,
-					limit: 20,
-					sortBy: 'name',
-					sortOrder: 'asc'
-				})
-			).not.toThrow()
-
-			expect(() => validatePaginationInput({})).not.toThrow()
-		})
-
-		it('should throw for invalid page', () => {
-			expect(() => validatePaginationInput({ page: 0 })).toThrow(
-				'Page must be >= 1'
-			)
-			expect(() => validatePaginationInput({ page: -1 })).toThrow(
-				'Page must be >= 1'
-			)
-		})
-
-		it('should throw for limit below minimum', () => {
-			expect(() => validatePaginationInput({ limit: 0 })).toThrow(
-				`Limit must be >= ${PAGINATION_DEFAULTS.MIN_LIMIT}`
-			)
-		})
-
-		it('should throw for limit above maximum', () => {
-			expect(() => validatePaginationInput({ limit: 500 })).toThrow(
-				`Limit must be <= ${PAGINATION_DEFAULTS.MAX_LIMIT}`
-			)
-		})
-
-		it('should throw for invalid sort order', () => {
-			expect(() =>
-				validatePaginationInput({
-					sortOrder: 'invalid' as unknown as 'asc' | 'desc'
-				})
-			).toThrow('Sort order must be "asc" or "desc"')
-		})
-
-		it('should accept valid limit values', () => {
-			expect(() =>
-				validatePaginationInput({ limit: PAGINATION_DEFAULTS.MIN_LIMIT })
-			).not.toThrow()
-			expect(() =>
-				validatePaginationInput({ limit: PAGINATION_DEFAULTS.MAX_LIMIT })
-			).not.toThrow()
-			expect(() => validatePaginationInput({ limit: 50 })).not.toThrow()
 		})
 	})
 })

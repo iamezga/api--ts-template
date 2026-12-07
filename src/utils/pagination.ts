@@ -1,4 +1,3 @@
-import { BadRequestError } from '@/errors'
 import {
 	NormalizedPaginationInput,
 	PaginationInput,
@@ -103,49 +102,5 @@ export function buildPaginationMeta(
 		itemsPerPage,
 		hasNextPage: currentPage < totalPages,
 		hasPreviousPage: currentPage > 1
-	}
-}
-
-/**
- * @function validatePaginationInput
- * @description Validates pagination input and throws descriptive errors.
- * Useful for API input validation before processing.
- *
- * @param {PaginationInput} input - Pagination input to validate
- * @throws {BadRequestError} If validation fails
- *
- * @example
- * ```typescript
- * try {
- *   validatePaginationInput({ page: -1, limit: 1000 })
- * } catch (error) {
- *   console.error(error.message) // "Page must be >= 1"
- * }
- * ```
- */
-export function validatePaginationInput(input: PaginationInput): void {
-	if (input.page !== undefined && input.page < 1) {
-		throw new BadRequestError('Page must be >= 1')
-	}
-
-	if (input.limit !== undefined) {
-		if (input.limit < PAGINATION_DEFAULTS.MIN_LIMIT) {
-			throw new BadRequestError(
-				`Limit must be >= ${PAGINATION_DEFAULTS.MIN_LIMIT}`
-			)
-		}
-		if (input.limit > PAGINATION_DEFAULTS.MAX_LIMIT) {
-			throw new BadRequestError(
-				`Limit must be <= ${PAGINATION_DEFAULTS.MAX_LIMIT}`
-			)
-		}
-	}
-
-	if (
-		input.sortOrder !== undefined &&
-		input.sortOrder !== 'asc' &&
-		input.sortOrder !== 'desc'
-	) {
-		throw new BadRequestError('Sort order must be "asc" or "desc"')
 	}
 }

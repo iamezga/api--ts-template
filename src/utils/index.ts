@@ -3,8 +3,7 @@ import { getTimeInSeconds } from './getTimeInSeconds'
 import {
 	buildPaginationMeta,
 	normalizePagination,
-	PAGINATION_DEFAULTS,
-	validatePaginationInput
+	PAGINATION_DEFAULTS
 } from './pagination'
 
 export const utils = {
@@ -13,7 +12,6 @@ export const utils = {
 	pagination: {
 		normalize: normalizePagination,
 		buildMeta: buildPaginationMeta,
-		validate: validatePaginationInput,
 		defaults: PAGINATION_DEFAULTS
 	}
 }
