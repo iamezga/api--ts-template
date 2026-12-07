@@ -9,7 +9,7 @@
 
 ## Auth
 
-**Repositories:** `user` · `session` · `signUpVerificationToken` · `passwordRecoveryToken` · `saga`
+**Repositories:** `user` · `session` · `signUpVerificationToken` · `passwordRecoveryToken` · `inviteToken` · `saga`
 
 | Use Case                                        | Route                                     | Repos accessed                                     | Dispatches (worker)                             |
 | ----------------------------------------------- | ----------------------------------------- | -------------------------------------------------- | ----------------------------------------------- |
@@ -31,14 +31,18 @@
 
 **Repository:** `user` (manifest binding, provider: `postgres`)
 
-| Use Case                      | Route                                                 | Repos accessed | Dispatches (worker)           |
-| ----------------------------- | ----------------------------------------------------- | -------------- | ----------------------------- |
-| `UserCreateUseCase`           | 🔒✅ `POST /private/user/` · perm: `user.create`      | `user`         | `UserSendWelcomeEmailUseCase` |
-| `UserListUseCase`             | 🔒✅ `GET /private/user/` · perm: `user.list`         | `user` 🛡️      | —                             |
-| `UserGetUseCase`              | 🔒✅ `GET /private/user/:id` · perm: `user.get`       | `user` 🛡️      | —                             |
-| `UserUpdateUseCase`           | 🔒✅ `PATCH /private/user/:id` · perm: `user.update`  | `user` 🛡️      | —                             |
-| `UserDeleteUseCase`           | 🔒✅ `DELETE /private/user/:id` · perm: `user.delete` | `user` 🛡️      | —                             |
-| `UserSendWelcomeEmailUseCase` | ⚙️ queue: `emails`                                    | —              | `emailService.send()`         |
+| Use Case                      | Route                                                             | Repos accessed                | Dispatches (worker)           |
+| ----------------------------- | ----------------------------------------------------------------- | ----------------------------- | ----------------------------- |
+| `UserCreateUseCase`           | 🔒✅ `POST /private/user/` · perm: `user.create`                  | `user`                        | `UserSendWelcomeEmailUseCase` |
+| `UserInviteUseCase`           | 🔒✅ `POST /private/user/invite` · perm: `user.invite`            | `user`, `inviteToken`, `saga` | `UserSendInviteEmailUseCase`  |
+| `UserInviteResendUseCase`     | 🔒✅ `POST /private/user/:id/invite/resend` · perm: `user.invite` | `user`, `inviteToken`         | `UserSendInviteEmailUseCase`  |
+| `UserInviteRevokeUseCase`     | 🔒✅ `POST /private/user/:id/invite/revoke` · perm: `user.invite` | `user`, `inviteToken`         | —                             |
+| `UserListUseCase`             | 🔒✅ `GET /private/user/` · perm: `user.list`                     | `user` 🛡️                     | —                             |
+| `UserGetUseCase`              | 🔒✅ `GET /private/user/:id` · perm: `user.get`                   | `user` 🛡️                     | —                             |
+| `UserUpdateUseCase`           | 🔒✅ `PATCH /private/user/:id` · perm: `user.update`              | `user` 🛡️                     | —                             |
+| `UserDeleteUseCase`           | 🔒✅ `DELETE /private/user/:id` · perm: `user.delete`             | `user` 🛡️                     | —                             |
+| `UserSendInviteEmailUseCase`  | ⚙️ queue: `emails`                                                | —                             | `emailService.send()`         |
+| `UserSendWelcomeEmailUseCase` | ⚙️ queue: `emails`                                                | —                             | `emailService.send()`         |
 
 ---
 
@@ -128,9 +132,10 @@ No standalone use cases. Consumed directly by `Auth` and `Membership` use cases.
 **Repository:** `saga` (manifest binding, provider: `postgres`)
 
 No HTTP routes or standalone use cases. Consumed directly by saga-producing
-use cases (`AuthSignupUseCase`, `AuthPasswordResetUseCase`) and the worker-only
+use cases (`AuthSignupUseCase`, `AuthPasswordResetUseCase`, `UserInviteUseCase`,
+`AuthAcceptInviteUseCase`) and the worker-only
 `SagaReconcileJob` on the `maintenance` queue. The reconciler resumes
-forward-recovery steps and signup compensations, and dead-letters exhausted
+forward-recovery steps and user-related compensations, and dead-letters exhausted
 instances through the existing audit service.
 
 ---

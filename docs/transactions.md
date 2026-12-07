@@ -31,6 +31,22 @@ swap does not create a distributed transaction.
   there is no compensation that restores the previous password or compensates
   password reset. Post-commit cleanup failures are recorded durably and never
   fail the successful HTTP reset response.
+- **Invite creation:** an invited user and a `user.invite.v1` saga instance
+  commit atomically in PostgreSQL. The Redis invite token and invite-email
+  dispatch run after the commit. Token creation failure enters compensation
+  and can hard-delete the invited user; email-dispatch failure remains forward-
+  recoverable. Reconciler retries remain deterministic and idempotent.
+- **Invite acceptance:** password activation and a
+  `user.invite.accept.v1` saga instance commit atomically in PostgreSQL.
+  Redis token consumption and welcome-email dispatch run post-commit and are
+  resumed by the reconciler. These steps are forward-recovery only; they never
+  reverse or restore the activated password, and post-commit failures do not
+  fail the successful HTTP activation response.
+- **Resend and revoke:** resend rotates Redis tokens and dispatches a new
+  invite email without a saga because PostgreSQL is not mutated. Revoke
+  soft-deletes the invited user in PostgreSQL and removes all Redis tokens
+  best-effort; it has no saga because the soft-delete is the single durable
+  operation and orphaned tokens are harmless to accept-invite validation.
 - **Billing webhook:** organization, membership, module, and processed-event
   updates span multiple PostgreSQL repositories and can use same-store
   transactions in the future, but currently do not. The webhook provider
@@ -50,7 +66,8 @@ It scans stale instances after a grace period and dispatches by saga type:
 
 - `pending` and `in-progress` instances resume unfinished forward steps.
 - `compensating` signup instances run compensation in reverse step order;
-  a `compensating` password-reset instance is unexpected and dead-letters.
+  `compensating` password-reset or invite-accept instances are unexpected and
+  dead-letter. Invite creation compensation hard-deletes the user.
 - `compensated` and `completed` instances are terminal success states.
 - `dead` instances have exhausted recovery attempts.
 
