@@ -7,6 +7,7 @@ import express, { Request } from 'express'
 import helmetBase from 'helmet'
 import { errorMiddleware } from './middlewares/errorMiddleware'
 import { requestDataMiddleware } from './middlewares/requestDataMiddleware'
+import { healthHandler } from './routes/health'
 import { initRoutes } from './routes'
 
 const app = express()
@@ -17,7 +18,6 @@ app.use(
 		crossOriginResourcePolicy: false
 	})
 )
-app.set('trust proxy', true)
 app.use(cors({ origin: config.get('express.corsOrigin') }))
 app.use(
 	express.json({
@@ -34,6 +34,8 @@ app.use(
 	})
 )
 app.use(requestDataMiddleware())
+
+app.get('/health', healthHandler)
 
 initRoutes(app)
 
