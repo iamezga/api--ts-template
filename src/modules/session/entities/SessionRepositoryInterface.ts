@@ -40,6 +40,11 @@ export interface SessionRepositoryInterface {
 
 	deleteAllUserSessions(userId: string): Promise<void>
 
+	deleteOtherUserSessions(
+		userId: string,
+		exceptSessionId: string
+	): Promise<void>
+
 	updateLastActivity(
 		sessionId: string,
 		expiresInSeconds: number

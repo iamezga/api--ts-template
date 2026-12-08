@@ -229,6 +229,23 @@ describe('SessionRepository', () => {
 		await repository.deleteAllUserSessions('u2')
 	})
 
+	it('should delete other user sessions and keep the current session', async () => {
+		dbMock.sMembers.mockResolvedValue(['s1', 's2', 's3'])
+		multiMock.exec.mockResolvedValue([])
+
+		await repository.deleteOtherUserSessions('u1', 's2')
+
+		expect(multiMock.sRem).toHaveBeenCalledWith('user:sessions:u1', 's1')
+		expect(multiMock.sRem).toHaveBeenCalledWith('user:sessions:u1', 's3')
+		expect(multiMock.sRem).not.toHaveBeenCalledWith('user:sessions:u1', 's2')
+		expect(multiMock.del).toHaveBeenCalledWith('session:metadata:s1')
+		expect(multiMock.del).toHaveBeenCalledWith('session:context:s1')
+		expect(multiMock.del).toHaveBeenCalledWith('session:metadata:s3')
+		expect(multiMock.del).toHaveBeenCalledWith('session:context:s3')
+		expect(multiMock.del).not.toHaveBeenCalledWith('session:metadata:s2')
+		expect(multiMock.del).not.toHaveBeenCalledWith('session:context:s2')
+	})
+
 	it('should update last activity successfully and return false if session not found', async () => {
 		const sessionMetadata = {
 			...baseSessionMetadata,

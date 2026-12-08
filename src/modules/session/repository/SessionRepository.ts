@@ -246,6 +246,33 @@ export class SessionRepository implements SessionRepositoryInterface {
 	}
 
 	/**
+	 * Deletes every session for a user except the current session.
+	 * @param userId The user ID
+	 * @param exceptSessionId The session that must remain active
+	 */
+	async deleteOtherUserSessions(
+		userId: string,
+		exceptSessionId: string
+	): Promise<void> {
+		const userSessionsKey = this.getUserSessionsKey(userId)
+		const sessionIds = await this.db.sMembers(userSessionsKey)
+		const otherSessionIds = sessionIds.filter(
+			sessionId => sessionId !== exceptSessionId
+		)
+
+		if (otherSessionIds.length === 0) return
+
+		const pipeline = this.db.multi()
+		for (const sessionId of otherSessionIds) {
+			pipeline.sRem(userSessionsKey, sessionId)
+			pipeline.del(this.getSessionMetadataKey(sessionId))
+			pipeline.del(this.getSessionContextKey(sessionId))
+		}
+
+		await pipeline.exec()
+	}
+
+	/**
 	 * Updates the last activity timestamp for a specific session.
 	 * @param sessionId The session ID
 	 * @param expiresInSeconds The session expiration time in seconds
