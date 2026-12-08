@@ -17,6 +17,8 @@ import { AuthPasswordRecoveryVerifyUseCase } from './useCases/passwordRecoveryVe
 import { authPasswordRecoveryVerifyUseCaseRules } from './useCases/passwordRecoveryVerify/authPasswordRecoveryVerifyUseCaseRules'
 import { AuthPasswordResetUseCase } from './useCases/passwordReset/AuthPasswordResetUseCase'
 import { authPasswordResetUseCaseRules } from './useCases/passwordReset/authPasswordResetUseCaseRules'
+import { AuthPasswordChangeUseCase } from './useCases/passwordChange/AuthPasswordChangeUseCase'
+import { authPasswordChangeUseCaseRules } from './useCases/passwordChange/authPasswordChangeUseCaseRules'
 import { AuthAcceptInviteUseCase } from './useCases/acceptInvite/AuthAcceptInviteUseCase'
 import { authAcceptInviteUseCaseRules } from './useCases/acceptInvite/authAcceptInviteUseCaseRules'
 import { AuthSendPasswordResetConfirmationEmailUseCase } from './useCases/sendPasswordResetConfirmationEmail/AuthSendPasswordResetConfirmationEmailUseCase'
@@ -40,6 +42,11 @@ export const authManifest = defineModule({
 		STABLE_REPOSITORY_IDS.saga
 	],
 	useCases: [
+		defineUseCaseDescriptor({
+			id: STABLE_USE_CASE_IDS.auth.passwordChange,
+			handler: AuthPasswordChangeUseCase,
+			rules: authPasswordChangeUseCaseRules
+		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.auth.login,
 			handler: AuthLoginUseCase,

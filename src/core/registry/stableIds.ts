@@ -8,6 +8,7 @@ export const STABLE_USE_CASE_IDS = {
 		logout: 'auth.logout',
 		me: 'auth.me',
 		acceptInvite: 'auth.accept.invite',
+		passwordChange: 'auth.password.change',
 		passwordRecoveryRequest: 'auth.password.recovery.request',
 		passwordRecoveryVerify: 'auth.password.recovery.verify',
 		passwordReset: 'auth.password.reset',

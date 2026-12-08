@@ -119,6 +119,16 @@ const OPERATIONS: ApiOperation[] = [
 		authenticated: true,
 		requestBody: 'none'
 	},
+	{
+		method: 'post',
+		path: '/private/auth/password/change',
+		summary: 'Change password',
+		description:
+			'Changes the authenticated user password and revokes all user sessions.',
+		tags: ['Auth'],
+		useCaseId: 'auth.password.change',
+		authenticated: true
+	},
 
 	// Users
 	{
