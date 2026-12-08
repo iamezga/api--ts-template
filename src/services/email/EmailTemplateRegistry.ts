@@ -5,6 +5,15 @@ import {
 	RenderedEmailTemplate
 } from '@/types/services'
 
+/** Escapes HTML-significant characters in an interpolated template value. */
+const escapeHtml = (value: string): string =>
+	value
+		.replace(/&/g, '&amp;')
+		.replace(/</g, '&lt;')
+		.replace(/>/g, '&gt;')
+		.replace(/"/g, '&quot;')
+		.replace(/'/g, '&#39;')
+
 export class InMemoryEmailTemplateRegistry implements EmailTemplateRegistry {
 	private readonly templates = new Map<string, EmailTemplate>()
 
@@ -53,7 +62,9 @@ export class InMemoryEmailTemplateRegistry implements EmailTemplateRegistry {
 		this.validateData(templateId, data)
 
 		const subject = this.renderString(template.subject, data)
-		const html = this.renderString(template.html, data)
+		// HTML output escapes interpolated values — template data is untrusted
+		// user content and must never inject markup into the email body.
+		const html = this.renderString(template.html, data, true)
 		const textBase = template.text
 			? template.text
 			: this.stripHtml(template.html)
@@ -70,11 +81,14 @@ export class InMemoryEmailTemplateRegistry implements EmailTemplateRegistry {
 
 	private renderString(
 		template: string,
-		data: Record<string, unknown>
+		data: Record<string, unknown>,
+		escapeValues = false
 	): string {
 		return template.replace(/{{\s*([\w.]+)\s*}}/g, (_match, key) => {
 			const value = this.resolvePath(data, key)
-			return value === undefined || value === null ? '' : String(value)
+			if (value === undefined || value === null) return ''
+			const stringValue = String(value)
+			return escapeValues ? escapeHtml(stringValue) : stringValue
 		})
 	}
 

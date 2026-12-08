@@ -70,6 +70,21 @@ describe('InMemoryEmailTemplateRegistry', () => {
 		expect(rendered.renderedAt).toBeInstanceOf(Date)
 	})
 
+	it('escapes HTML in interpolated values for the html output only', () => {
+		const rendered = registry.render(baseTemplate.id, {
+			firstName: '<script>alert(1)</script>',
+			resetLink: 'https://example.com/reset?a=1&b=2'
+		})
+
+		expect(rendered.html).toContain('&lt;script&gt;')
+		expect(rendered.html).not.toContain('<script>')
+		// Ampersands in URLs are escaped inside HTML attributes
+		expect(rendered.html).toContain('a=1&amp;b=2')
+		// Subject and text parts stay unescaped (plain-text contexts)
+		expect(rendered.subject).toContain('<script>')
+		expect(rendered.text).toContain('<script>')
+	})
+
 	it('renders templates with nested data paths', () => {
 		const nestedTemplate: EmailTemplate = {
 			id: 'nested',

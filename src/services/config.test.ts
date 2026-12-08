@@ -90,6 +90,24 @@ describe('Application Configuration', () => {
 		])
 	})
 
+	it('should default log level to debug outside production when LOG_LEVEL is unset', async () => {
+		delete process.env.LOG_LEVEL
+		process.env.NODE_ENV = 'development'
+
+		const { config: reloadedConfig } = await import('./config')
+
+		expect(reloadedConfig.get('log.level')).toBe('debug')
+	})
+
+	it('should keep the configured log level in production when LOG_LEVEL is unset', async () => {
+		delete process.env.LOG_LEVEL
+		process.env.NODE_ENV = 'production'
+
+		const { config: reloadedConfig } = await import('./config')
+
+		expect(reloadedConfig.get('log.level')).toBe('info')
+	})
+
 	it('should reject a non-array database.providers value', () => {
 		config.set('database.providers', {} as never)
 
