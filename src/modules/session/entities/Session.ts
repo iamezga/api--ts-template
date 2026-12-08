@@ -45,6 +45,8 @@ export interface SessionMetadataInput {
 	maxInactiveTime: number
 	ip?: string
 	userAgent?: string
+	/** SHA-256 hash of the current refresh token. Rotated on every refresh. */
+	refreshTokenHash?: string
 }
 
 export interface SessionMetadata extends SessionMetadataInput {

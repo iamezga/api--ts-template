@@ -1,6 +1,8 @@
 import { NextFunction, Request, RequestHandler, Response } from 'express'
 import { randomUUID } from 'node:crypto'
 
+import { parseCookieHeader } from '@/utils/cookies'
+
 /**
  * Middleware factory that creates a handler to consolidate request data.
  * It extracts metadata like IP, URL, headers, and client timezone (X-Timezone), etc.
@@ -24,7 +26,8 @@ export const requestDataMiddleware = (): RequestHandler => {
 				origin: req.headers['origin'],
 				method: req.method,
 				url: req.originalUrl,
-				timezone: req.headers['x-timezone'] as string | undefined
+				timezone: req.headers['x-timezone'] as string | undefined,
+				cookies: parseCookieHeader(req.headers.cookie)
 			}
 		}
 		return next()

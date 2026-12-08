@@ -74,6 +74,7 @@ repository manager (`src/modules/role/repository/RoleRepository.ts`).
 | `AuthAcceptInviteUseCase`                       | 🌐 `POST /auth/accept-invite`                                               | `inviteToken`, `user`, `saga`                      | `UserSendWelcomeEmailUseCase`                   |
 | `AuthMeUseCase`                                 | 🔒 `GET /private/auth/me`                                                   | — (uses `job.getUser()`)                           | —                                               |
 | `AuthLogoutUseCase`                             | 🔒 `POST /private/auth/logout`                                              | `session`                                          | —                                               |
+| `AuthRefreshUseCase`                            | 🌐 `POST /auth/refresh` (httpOnly refresh cookie → new access JWT)          | `session`                                          | —                                               |
 | `AuthPasswordChangeUseCase`                     | 🔒 `POST /private/auth/password/change` (self-service, no RBAC perm)        | `user`, `session`                                  | —                                               |
 | `AuthSessionListUseCase`                        | 🔒 `GET /private/auth/sessions` (self-service, no RBAC perm)                | `session`                                          | —                                               |
 | `AuthSessionRevokeUseCase`                      | 🔒 `POST /private/auth/sessions/revoke` (self-service, no RBAC perm)        | `session`                                          | —                                               |
@@ -235,7 +236,10 @@ The `audit` manifest declares both bindings with `select` predicates on `audit.p
 | `TaskUpdateUseCase` | 🔒✅ `PATCH /private/task/:id` · perm: `task.update`  | `task` 🛡️      | `tasks`      |
 | `TaskDeleteUseCase` | 🔒✅ `DELETE /private/task/:id` · perm: `task.delete` | `task` 🛡️      | `tasks`      |
 
-The task module is the canonical tenant-scoped CRUD example. It derives
+The task module is the template's **reference module** — a canonical
+tenant-scoped CRUD example, not a product feature. It exists to demonstrate
+the full module lifecycle (entity → repository → use cases → manifest → routes
+→ OpenAPI → seeds) for real implementations to copy or delete. It derives
 `organizationId` from the active membership, enforces it through the repository
 layer, uses shared pagination, and composes `moduleGuard('tasks')` with
 `permissionMiddleware`.

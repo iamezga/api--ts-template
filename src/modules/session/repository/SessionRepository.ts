@@ -308,4 +308,43 @@ export class SessionRepository implements SessionRepositoryInterface {
 
 		return setMetadataResult === 'OK'
 	}
+
+	/**
+	 * Rotates the refresh-token hash stored in a session's metadata.
+	 * Re-sets both keys with the same TTL so the session lifetime is preserved.
+	 * @param sessionId The session ID
+	 * @param refreshTokenHash SHA-256 hex digest of the new refresh token
+	 * @param expiresInSeconds The session expiration time in seconds
+	 * @returns True if the update is successful, otherwise false
+	 */
+	async updateRefreshTokenHash(
+		sessionId: string,
+		refreshTokenHash: string,
+		expiresInSeconds: number
+	): Promise<boolean> {
+		const sessionMetadataKey = this.getSessionMetadataKey(sessionId)
+		const sessionContextKey = this.getSessionContextKey(sessionId)
+		const dataString = await this.db.get(sessionMetadataKey)
+		if (!dataString) return false
+
+		const sessionMetadata = this.deserialize<SessionMetadata>(dataString)
+		if (!sessionMetadata) return false
+
+		sessionMetadata.refreshTokenHash = refreshTokenHash
+		const serializedMetadata = this.serialize(sessionMetadata)
+
+		const result = await this.db
+			.multi()
+			.set(sessionMetadataKey, serializedMetadata, { EX: expiresInSeconds })
+			.expire(sessionContextKey, expiresInSeconds)
+			.exec()
+
+		// eslint-disable-next-line @typescript-eslint/no-unused-vars
+		const [setMetadataResult, _expireContextResult] = result as unknown as [
+			string,
+			number
+		]
+
+		return setMetadataResult === 'OK'
+	}
 }

@@ -27,6 +27,9 @@ const authSignup = applicationRegistry.getUseCase(
 const authAcceptInvite = applicationRegistry.getUseCase(
 	STABLE_USE_CASE_IDS.auth.acceptInvite
 )
+const authRefresh = applicationRegistry.getUseCase(
+	STABLE_USE_CASE_IDS.auth.refresh
+)
 const authVerifyEmail = applicationRegistry.getUseCase(
 	STABLE_USE_CASE_IDS.auth.verifyEmail
 )
@@ -72,6 +75,13 @@ router.post(
 	rateLimiterMiddleware(RATE_LIMITS.authVerify),
 	validationMiddleware(authPasswordRecoveryVerify),
 	useCaseMiddleware(authPasswordRecoveryVerify)
+)
+router.post(
+	'/refresh',
+	requestPayloadMiddleware(),
+	rateLimiterMiddleware(RATE_LIMITS.authVerify),
+	validationMiddleware(authRefresh),
+	useCaseMiddleware(authRefresh)
 )
 router.post(
 	'/password-recovery/reset',

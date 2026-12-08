@@ -289,4 +289,55 @@ describe('SessionRepository', () => {
 		const invalidData = await repository.updateLastActivity('s3', 3600)
 		expect(invalidData).toBe(false)
 	})
+
+	it('should rotate the refresh-token hash and return false if session not found', async () => {
+		const sessionMetadata = {
+			...baseSessionMetadata,
+			sessionId: 's1',
+			refreshTokenHash: 'old-hash'
+		}
+		const spyDeserialize = vi.spyOn(
+			repository as unknown as {
+				deserialize: (input: string | null) => SessionMetadata | null
+			},
+			'deserialize'
+		)
+		spyDeserialize.mockReturnValue(sessionMetadata)
+
+		dbMock.get.mockResolvedValue(JSON.stringify(sessionMetadata))
+		multiMock.exec.mockResolvedValue(['OK', 1])
+
+		const result = await repository.updateRefreshTokenHash(
+			's1',
+			'new-hash',
+			3600
+		)
+		expect(result).toBe(true)
+
+		const writtenMetadata = JSON.parse(multiMock.set.mock.calls[0][1])
+		expect(writtenMetadata.refreshTokenHash).toBe('new-hash')
+		expect(multiMock.set).toHaveBeenCalledWith(
+			'session:metadata:s1',
+			expect.any(String),
+			{ EX: 3600 }
+		)
+		expect(multiMock.expire).toHaveBeenCalledWith('session:context:s1', 3600)
+
+		dbMock.get.mockResolvedValue(null)
+		const notFound = await repository.updateRefreshTokenHash(
+			's2',
+			'new-hash',
+			3600
+		)
+		expect(notFound).toBe(false)
+
+		spyDeserialize.mockReturnValue(null)
+		dbMock.get.mockResolvedValue(JSON.stringify(sessionMetadata))
+		const invalidData = await repository.updateRefreshTokenHash(
+			's3',
+			'new-hash',
+			3600
+		)
+		expect(invalidData).toBe(false)
+	})
 })

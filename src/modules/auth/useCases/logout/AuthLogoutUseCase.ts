@@ -5,6 +5,7 @@ import { JobInterface } from '@/types/job/JobInterface'
 import { UseCasePermissionValidationData } from '@/types/useCase/UseCasePermissionValidationData'
 import { UseCaseResponseInterface } from '@/types/useCase/UseCaseResponseInterface'
 import { AuthLogoutJobInterface } from './AuthLogoutJobInterface'
+import { buildClearedRefreshCookie } from '@/utils/refreshToken'
 
 /**
  * @class AuthLogoutUseCase
@@ -74,6 +75,7 @@ export class AuthLogoutUseCase extends UseCase<AuthLogoutJobInterface> {
 			data: {
 				message: 'Logout successful'
 			},
+			cookies: [buildClearedRefreshCookie()],
 			metadata: {
 				loggedOutAt: new Date().toISOString(),
 				sessionId

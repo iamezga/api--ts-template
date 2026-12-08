@@ -49,4 +49,10 @@ export interface SessionRepositoryInterface {
 		sessionId: string,
 		expiresInSeconds: number
 	): Promise<boolean>
+
+	updateRefreshTokenHash(
+		sessionId: string,
+		refreshTokenHash: string,
+		expiresInSeconds: number
+	): Promise<boolean>
 }

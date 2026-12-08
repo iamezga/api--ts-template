@@ -45,9 +45,19 @@ const OPERATIONS: ApiOperation[] = [
 		path: '/auth/login',
 		summary: 'Login',
 		description:
-			'Authenticates a user by email and password, creates a session and returns a JWT token.',
+			'Authenticates a user by email and password, creates a session, returns a short-lived JWT access token and sets an httpOnly refresh-token cookie.',
 		tags: ['Auth'],
 		useCaseId: 'auth.login'
+	},
+	{
+		method: 'post',
+		path: '/auth/refresh',
+		summary: 'Refresh access token',
+		description:
+			'Exchanges the httpOnly `refresh_token` cookie for a new access JWT and rotates the refresh token. Reuse of a stale token revokes the session.',
+		tags: ['Auth'],
+		useCaseId: 'auth.refresh',
+		requestBody: 'none'
 	},
 	{
 		method: 'post',

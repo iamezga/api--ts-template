@@ -6,6 +6,7 @@ export const STABLE_USE_CASE_IDS = {
 	auth: {
 		login: 'auth.login',
 		logout: 'auth.logout',
+		refresh: 'auth.refresh',
 		me: 'auth.me',
 		acceptInvite: 'auth.accept.invite',
 		passwordChange: 'auth.password.change',

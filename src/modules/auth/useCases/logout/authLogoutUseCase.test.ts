@@ -68,6 +68,12 @@ describe('AuthLogoutUseCase', () => {
 		expect(result.data.message).toBe('Logout successful')
 		expect(result.metadata).toHaveProperty('loggedOutAt')
 		expect(result.metadata?.sessionId).toBe('session-abc')
+
+		// Refresh cookie is cleared on logout
+		expect(result.cookies).toHaveLength(1)
+		expect(result.cookies![0].name).toBe('refresh_token')
+		expect(result.cookies![0].value).toBe('')
+		expect(result.cookies![0].options?.expires).toEqual(new Date(0))
 	})
 
 	it('should handle already expired or non-existent session gracefully', async () => {

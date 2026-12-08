@@ -19,6 +19,8 @@ import { AuthPasswordResetUseCase } from './useCases/passwordReset/AuthPasswordR
 import { authPasswordResetUseCaseRules } from './useCases/passwordReset/authPasswordResetUseCaseRules'
 import { AuthPasswordChangeUseCase } from './useCases/passwordChange/AuthPasswordChangeUseCase'
 import { authPasswordChangeUseCaseRules } from './useCases/passwordChange/authPasswordChangeUseCaseRules'
+import { AuthRefreshUseCase } from './useCases/refresh/AuthRefreshUseCase'
+import { authRefreshUseCaseRules } from './useCases/refresh/authRefreshUseCaseRules'
 import { AuthSessionListUseCase } from './useCases/sessionList/AuthSessionListUseCase'
 import { authSessionListUseCaseRules } from './useCases/sessionList/authSessionListUseCaseRules'
 import { AuthSessionRevokeUseCase } from './useCases/sessionRevoke/AuthSessionRevokeUseCase'
@@ -79,6 +81,11 @@ export const authManifest = defineModule({
 			handler: AuthLogoutUseCase,
 			rules: authLogoutUseCaseRules,
 			permission: 'auth.logout'
+		}),
+		defineUseCaseDescriptor({
+			id: STABLE_USE_CASE_IDS.auth.refresh,
+			handler: AuthRefreshUseCase,
+			rules: authRefreshUseCaseRules
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.auth.me,

@@ -18,7 +18,17 @@ app.use(
 		crossOriginResourcePolicy: false
 	})
 )
-app.use(cors({ origin: config.get('express.corsOrigin') }))
+// Refresh-token cookies require credentialed CORS. `origin: true` reflects the
+// request origin (wildcard `*` is incompatible with credentials); the refresh
+// cookie is SameSite=Lax + httpOnly, which limits cross-site abuse. Set an
+// explicit EXPRESS_CORS_ORIGIN in production.
+const corsOrigin = config.get('express.corsOrigin')
+app.use(
+	cors({
+		origin: corsOrigin === '*' ? true : corsOrigin,
+		credentials: true
+	})
+)
 app.use(
 	express.json({
 		limit: config.get('express.requestBodySize'),

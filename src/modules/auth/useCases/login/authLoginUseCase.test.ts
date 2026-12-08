@@ -28,6 +28,7 @@ describe('AuthLoginUseCase', () => {
 			config: {
 				get: (key: string) => {
 					if (key === 'jwt.expiresIn') return '24h'
+					if (key === 'jwt.accessExpiresIn') return '15m'
 					if (key === 'jwt.secret') return 'secret'
 					return undefined
 				}
@@ -406,6 +407,52 @@ describe('AuthLoginUseCase', () => {
 		await expect(
 			useCase.run(makeJob({ email: 'user@mail.com', password: '123' }))
 		).rejects.toBeInstanceOf(AppError)
+	})
+
+	it('should store a refresh-token hash in the session and issue a refresh cookie', async () => {
+		userRepo.findUserAuthDetailsByEmail.mockResolvedValueOnce({
+			id: 'u1',
+			email: 'user@mail.com',
+			passwordHash: 'hash',
+			deletedAt: null,
+			name: 'John',
+			surname: 'Doe',
+			status: 'active',
+			config: {},
+			memberships: [],
+			lastLogin: null,
+			createdAt: new Date(),
+			updatedAt: new Date()
+		})
+		argon2.verify.mockResolvedValueOnce(true)
+		const useCase = new AuthLoginUseCase(makeContainer())
+		const result = await useCase.run(
+			makeJob({ email: 'user@mail.com', password: '123' })
+		)
+
+		// Session metadata carries the SHA-256 hash of the refresh token
+		const sessionMetadata = sessionRepo.createSession.mock.calls[0][1]
+		expect(sessionMetadata.refreshTokenHash).toMatch(/^[0-9a-f]{64}$/)
+		expect(sessionMetadata.maxSessionTime).toBe(86400)
+		expect(sessionMetadata.maxInactiveTime).toBe(86400)
+
+		// Access JWT uses the short-lived access TTL, not the session TTL
+		expect(jwt.sign).toHaveBeenCalledWith(
+			{ userId: 'u1', sessionId: 'session-id-123' },
+			'secret',
+			{ expiresIn: 900 }
+		)
+		expect(result.data.expiresIn).toBe(900)
+
+		// Refresh cookie: httpOnly, sessionId.token format
+		expect(result.cookies).toHaveLength(1)
+		const cookie = result.cookies![0]
+		expect(cookie.name).toBe('refresh_token')
+		expect(cookie.value.startsWith('session-id-123.')).toBe(true)
+		expect(cookie.options).toMatchObject({
+			httpOnly: true,
+			path: '/api/v1/auth'
+		})
 	})
 
 	it('should default config and memberships when user data omits them', async () => {

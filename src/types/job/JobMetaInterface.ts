@@ -11,6 +11,8 @@ export interface JobMetaInterface {
 	timezone?: string
 	/** Active session ID, populated by authMiddleware from the session store. */
 	sessionId?: string
+	/** Parsed Cookie header as name/value pairs (untrusted client input). */
+	cookies?: Record<string, string>
 	/** Origin of the job execution. */
 	executionSource?: 'http' | 'worker' | 'scheduler' | 'system'
 	/** Actor type that triggered the job. */

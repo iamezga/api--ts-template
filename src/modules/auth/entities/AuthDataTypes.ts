@@ -20,6 +20,8 @@ export interface UserLoginDetails {
  */
 export interface LoginOutput {
 	token: string
+	/** Access-token lifetime in seconds (refresh happens via httpOnly cookie). */
+	expiresIn: number
 	user: UserLoginDetails
 }
 

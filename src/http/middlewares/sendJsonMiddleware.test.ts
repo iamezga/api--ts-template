@@ -47,6 +47,48 @@ describe('sendJsonMiddleware', () => {
 		})
 	})
 
+	it('should set response cookies declared by the use case', () => {
+		const cookie = vi.fn()
+		mockRes.cookie = cookie
+		mockRes.locals = {
+			job: mockJob,
+			useCaseResponse: {
+				data: { ok: true },
+				cookies: [
+					{
+						name: 'refresh_token',
+						value: 'sess.tok',
+						options: { httpOnly: true, path: '/api/v1/auth' }
+					}
+				]
+			}
+		}
+
+		sendJsonMiddleware(mockReq as Request, mockRes as Response, mockNext)
+
+		expect(cookie).toHaveBeenCalledWith('refresh_token', 'sess.tok', {
+			httpOnly: true,
+			path: '/api/v1/auth'
+		})
+		expect(mockRes.json).toHaveBeenCalled()
+	})
+
+	it('should set cookies without options using an empty options object', () => {
+		const cookie = vi.fn()
+		mockRes.cookie = cookie
+		mockRes.locals = {
+			job: mockJob,
+			useCaseResponse: {
+				data: { ok: true },
+				cookies: [{ name: 'plain', value: 'v' }]
+			}
+		}
+
+		sendJsonMiddleware(mockReq as Request, mockRes as Response, mockNext)
+
+		expect(cookie).toHaveBeenCalledWith('plain', 'v', {})
+	})
+
 	it('should call next when there is no useCaseResponse', () => {
 		mockRes.locals = { job: mockJob }
 

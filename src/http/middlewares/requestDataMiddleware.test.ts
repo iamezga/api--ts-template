@@ -58,6 +58,22 @@ describe('requestDataMiddleware', () => {
 		expect(mockNext).toHaveBeenCalledTimes(1)
 	})
 
+	it('should parse the Cookie header into meta.cookies', () => {
+		const req = mockRequest()
+		req.headers = {
+			...req.headers,
+			cookie: 'refresh_token=sess.tok; theme=dark'
+		}
+		const res = mockResponse()
+
+		requestDataMiddleware()(req, res, mockNext)
+
+		expect(req.requestData?.meta.cookies).toEqual({
+			refresh_token: 'sess.tok',
+			theme: 'dark'
+		})
+	})
+
 	it('should call next() and not attach requestData for non-API calls', () => {
 		const req = mockRequest()
 		req.originalUrl = '/favicon.ico' // Simulate a call that is not an endpoint of the API

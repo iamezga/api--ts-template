@@ -13,6 +13,12 @@ import {
 	LoginOutput,
 	UserLoginDetails
 } from '../../entities/AuthDataTypes'
+import {
+	buildRefreshCookie,
+	generateRefreshToken,
+	hashRefreshToken
+} from '@/utils/refreshToken'
+import { getTimeInSeconds } from '@/utils/getTimeInSeconds'
 import { AuthLoginJobInterface } from './AuthLoginJobInterface'
 
 /**
@@ -131,12 +137,17 @@ export class AuthLoginUseCase extends UseCase<AuthLoginJobInterface> {
 			ip: job.getMeta().ip,
 			userAgent: job.getMeta().userAgent
 		}
-		const jwtExpiresInSeconds = this.container.utils.getTimeInSeconds(
+		const jwtExpiresInSeconds = getTimeInSeconds(
 			this.container.config.get('jwt.expiresIn') as string
 		)
 		const sessionTTL = jwtExpiresInSeconds
 		sessionMetadata.maxSessionTime = sessionTTL
 		sessionMetadata.maxInactiveTime = sessionTTL
+
+		// Refresh token: opaque value delivered via httpOnly cookie; only its
+		// SHA-256 hash is persisted inside the session record.
+		const refreshToken = generateRefreshToken()
+		sessionMetadata.refreshTokenHash = hashRefreshToken(refreshToken)
 
 		const sessionId = await sessionRepository.createSession(
 			rawUserAuthDetails.id,
@@ -154,10 +165,13 @@ export class AuthLoginUseCase extends UseCase<AuthLoginJobInterface> {
 			userId: rawUserAuthDetails.id,
 			sessionId
 		}
+		const accessExpiresIn = getTimeInSeconds(
+			this.container.config.get('jwt.accessExpiresIn') as string
+		)
 		const token = this.container.libs.jwt.sign(
 			jwtPayload,
 			this.container.config.get('jwt.secret'),
-			{ expiresIn: sessionTTL }
+			{ expiresIn: accessExpiresIn }
 		)
 
 		// Hydrate Job context as authenticated flow so downstream middleware audits
@@ -211,8 +225,10 @@ export class AuthLoginUseCase extends UseCase<AuthLoginJobInterface> {
 		return {
 			data: {
 				token,
+				expiresIn: accessExpiresIn,
 				user: userForOutput
 			},
+			cookies: [buildRefreshCookie(sessionId, refreshToken, sessionTTL)],
 			metadata: {
 				attempts: job.getAttempts(),
 				message: 'Login successful.'

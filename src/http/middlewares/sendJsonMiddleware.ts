@@ -11,6 +11,9 @@ export const sendJsonMiddleware = (
 	const { job, useCaseResponse } = res.locals
 
 	if (useCaseResponse) {
+		useCaseResponse.cookies?.forEach(cookie => {
+			res.cookie(cookie.name, cookie.value, cookie.options ?? {})
+		})
 		return res.status(200).json({
 			jobId: job.getId(),
 			data: useCaseResponse!.data,

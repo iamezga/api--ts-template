@@ -241,15 +241,15 @@ export const config = convict({
 			env: 'JWT_SECRET',
 			default: ''
 		},
-		maxAge: {
+		accessExpiresIn: {
 			format: String,
-			env: 'JWT_MAX_AGE',
-			default: '1 day'
+			env: 'JWT_ACCESS_EXPIRES_IN',
+			default: '15m'
 		},
 		expiresIn: {
 			format: String,
 			env: 'JWT_EXPIRES_IN',
-			default: '1 day'
+			default: '7 days'
 		},
 		passwordRecoverExpiresIn: {
 			format: String,
