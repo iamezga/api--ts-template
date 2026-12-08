@@ -75,7 +75,6 @@ describe('dependencyContainer', () => {
 				Config: {}
 			}
 		})
-		vi.doMock('@/services/dayjs', () => ({ dayjs: {}, Dayjs: {} }))
 		vi.doMock('@/services/logger', () => ({
 			__esModule: true,
 			default: createMockLogger()
@@ -205,7 +204,6 @@ describe('dependencyContainer', () => {
 			}
 		}))
 
-		vi.doMock('@/services/dayjs', () => ({ dayjs: {} }))
 		vi.doMock('@/services/logger', () => {
 			type TestLogger = {
 				info: ReturnType<typeof vi.fn>

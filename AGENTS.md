@@ -157,8 +157,8 @@ container = {
 	databaseManager, // postgres, redis, mongo clients
 	repositoryManager, // .get('user'), .get('audit'), etc.
 	utils,
-	services: { auditService, jobService, emailService, dayjs },
-	libs: { argon2, jwt, ms, dayjs, crypto }
+	services: { auditService, jobService, emailService, transactionRunner },
+	libs: { argon2, jwt, ms, crypto }
 }
 ```
 

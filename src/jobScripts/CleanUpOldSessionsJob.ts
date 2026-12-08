@@ -9,7 +9,7 @@ export class CleanUpOldSessionsJob implements JobScriptInterface {
 		payload: JobScriptPayload,
 		context: JobScriptContext
 	): Promise<unknown> {
-		const { logger, container } = context
+		const { logger } = context
 		const { olderThanDays = 30 } = payload
 
 		logger.info(
@@ -21,6 +21,10 @@ export class CleanUpOldSessionsJob implements JobScriptInterface {
 		await new Promise(resolve => setTimeout(resolve, 2000)) // Simulate DB work
 
 		logger.info('Session cleanup finished successfully.')
-		return { success: true, cleaned: 123, date: container.libs.dayjs() } // Example result
+		return {
+			success: true,
+			cleaned: 123,
+			date: new Date().toISOString()
+		} // Example result
 	}
 }

@@ -25,7 +25,7 @@ describe('CleanUpOldSessionsJob', () => {
 		mockContainer = {
 			repositoryManager: createRepositoryManagerMock(),
 			libs: {
-				dayjs: vi.fn().mockReturnValue('2026-01-04T12:00:00Z'),
+				crypto: {} as unknown as DependencyContainer['libs']['crypto'],
 				argon2: {} as unknown as DependencyContainer['libs']['argon2'],
 				jwt: {} as unknown as DependencyContainer['libs']['jwt'],
 				ms: {} as unknown as DependencyContainer['libs']['ms']
@@ -63,7 +63,7 @@ describe('CleanUpOldSessionsJob', () => {
 			expect(result).toEqual({
 				success: true,
 				cleaned: 123,
-				date: '2026-01-04T12:00:00Z'
+				date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/)
 			})
 		})
 
@@ -137,15 +137,14 @@ describe('CleanUpOldSessionsJob', () => {
 			)
 		})
 
-		it('should use container libs dayjs', async () => {
+		it('should return an ISO timestamp in the result', async () => {
 			const payload: JobScriptPayload = {}
 
 			const promise = jobScript.run(payload, context)
 			vi.advanceTimersByTime(2000)
 			const result = (await promise) as { date: string }
 
-			expect(mockContainer.libs.dayjs).toHaveBeenCalled()
-			expect(result.date).toBe('2026-01-04T12:00:00Z')
+			expect(result.date).toMatch(/^\d{4}-\d{2}-\d{2}T/)
 		})
 
 		it('should handle olderThanDays = 0', async () => {

@@ -7,7 +7,6 @@ import {
 } from '@/core/repositoryManager'
 import { databaseManager } from '@/infrastructure/databaseManager'
 import { config } from '@/services/config'
-import { dayjs } from '@/services/dayjs'
 import { JobService } from '@/services/jobService'
 import logger from '@/services/logger'
 import { validator } from '@/services/validationService'
@@ -38,7 +37,7 @@ export const getContainer = (): DependencyContainer => {
 		logger,
 		databaseManager: databaseManager,
 		utils,
-		libs: { argon2, jwt, ms, dayjs, crypto }
+		libs: { argon2, jwt, ms, crypto }
 	}
 
 	setDependencyContainerForRepositoryManager(
@@ -51,7 +50,6 @@ export const getContainer = (): DependencyContainer => {
 	const emailService = buildEmailService(config, logger)
 
 	const services = {
-		dayjs,
 		auditService: auditServiceInstance,
 		jobService: new JobService(queueManager),
 		emailService,
@@ -66,7 +64,7 @@ export const getContainer = (): DependencyContainer => {
 		repositoryManager,
 		utils,
 		services,
-		libs: { argon2, jwt, ms, dayjs, crypto }
+		libs: { argon2, jwt, ms, crypto }
 	}
 
 	return dependencyContainer

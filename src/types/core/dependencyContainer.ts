@@ -2,7 +2,6 @@ import { RepositoryManager } from '@/core/repositoryManager'
 import { DatabaseManager } from '@/infrastructure/databaseManager'
 import { AuditService } from '@/services/auditService'
 import { Config } from '@/services/config'
-import { Dayjs } from '@/services/dayjs'
 import { JobService } from '@/services/jobService'
 import { ValidationService } from '@/services/validationService'
 import { EmailServiceInterface } from '@/types/services'
@@ -19,7 +18,6 @@ export interface Services {
 }
 export interface Libs {
 	crypto: typeof import('crypto')
-	dayjs: Dayjs
 	argon2: Argon2
 	jwt: JWT
 	ms: MS
