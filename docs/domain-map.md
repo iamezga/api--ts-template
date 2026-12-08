@@ -63,20 +63,23 @@ repository manager (`src/modules/role/repository/RoleRepository.ts`).
 
 **Repositories:** `user` · `session` · `signUpVerificationToken` · `passwordRecoveryToken` · `inviteToken` · `saga`
 
-| Use Case                                        | Route                                                                | Repos accessed                                     | Dispatches (worker)                             |
-| ----------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------- |
-| `AuthLoginUseCase`                              | 🌐 `POST /auth/login`                                                | `user`, `session`                                  | —                                               |
-| `AuthSignupUseCase`                             | 🌐 `POST /auth/signup`                                               | `user`, `signUpVerificationToken`, `saga`          | `UserSendWelcomeEmailUseCase`                   |
-| `AuthVerifyEmailUseCase`                        | 🌐 `POST /auth/verify-email`                                         | `signUpVerificationToken`, `user`                  | —                                               |
-| `AuthPasswordRecoveryRequestUseCase`            | 🌐 `POST /auth/password-recovery/request`                            | `user`, `organization`, `passwordRecoveryToken`    | `AuthSendPasswordResetEmailUseCase`             |
-| `AuthPasswordRecoveryVerifyUseCase`             | 🌐 `POST /auth/password-recovery/verify`                             | `passwordRecoveryToken`, `user`                    | —                                               |
-| `AuthPasswordResetUseCase`                      | 🌐 `POST /auth/password-recovery/reset`                              | `passwordRecoveryToken`, `user`, `session`, `saga` | `AuthSendPasswordResetConfirmationEmailUseCase` |
-| `AuthAcceptInviteUseCase`                       | 🌐 `POST /auth/accept-invite`                                        | `inviteToken`, `user`, `saga`                      | `UserSendWelcomeEmailUseCase`                   |
-| `AuthMeUseCase`                                 | 🔒 `GET /private/auth/me`                                            | — (uses `job.getUser()`)                           | —                                               |
-| `AuthLogoutUseCase`                             | 🔒 `POST /private/auth/logout`                                       | `session`                                          | —                                               |
-| `AuthPasswordChangeUseCase`                     | 🔒 `POST /private/auth/password/change` (self-service, no RBAC perm) | `user`, `session`                                  | —                                               |
-| `AuthSendPasswordResetEmailUseCase`             | ⚙️ queue: `emails`                                                   | —                                                  | `emailService.send()`                           |
-| `AuthSendPasswordResetConfirmationEmailUseCase` | ⚙️ queue: `emails`                                                   | —                                                  | `emailService.send()`                           |
+| Use Case                                        | Route                                                                       | Repos accessed                                     | Dispatches (worker)                             |
+| ----------------------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------- |
+| `AuthLoginUseCase`                              | 🌐 `POST /auth/login`                                                       | `user`, `session`                                  | —                                               |
+| `AuthSignupUseCase`                             | 🌐 `POST /auth/signup`                                                      | `user`, `signUpVerificationToken`, `saga`          | `UserSendWelcomeEmailUseCase`                   |
+| `AuthVerifyEmailUseCase`                        | 🌐 `POST /auth/verify-email`                                                | `signUpVerificationToken`, `user`                  | —                                               |
+| `AuthPasswordRecoveryRequestUseCase`            | 🌐 `POST /auth/password-recovery/request`                                   | `user`, `organization`, `passwordRecoveryToken`    | `AuthSendPasswordResetEmailUseCase`             |
+| `AuthPasswordRecoveryVerifyUseCase`             | 🌐 `POST /auth/password-recovery/verify`                                    | `passwordRecoveryToken`, `user`                    | —                                               |
+| `AuthPasswordResetUseCase`                      | 🌐 `POST /auth/password-recovery/reset`                                     | `passwordRecoveryToken`, `user`, `session`, `saga` | `AuthSendPasswordResetConfirmationEmailUseCase` |
+| `AuthAcceptInviteUseCase`                       | 🌐 `POST /auth/accept-invite`                                               | `inviteToken`, `user`, `saga`                      | `UserSendWelcomeEmailUseCase`                   |
+| `AuthMeUseCase`                                 | 🔒 `GET /private/auth/me`                                                   | — (uses `job.getUser()`)                           | —                                               |
+| `AuthLogoutUseCase`                             | 🔒 `POST /private/auth/logout`                                              | `session`                                          | —                                               |
+| `AuthPasswordChangeUseCase`                     | 🔒 `POST /private/auth/password/change` (self-service, no RBAC perm)        | `user`, `session`                                  | —                                               |
+| `AuthSessionListUseCase`                        | 🔒 `GET /private/auth/sessions` (self-service, no RBAC perm)                | `session`                                          | —                                               |
+| `AuthSessionRevokeUseCase`                      | 🔒 `POST /private/auth/sessions/revoke` (self-service, no RBAC perm)        | `session`                                          | —                                               |
+| `AuthSessionRevokeOthersUseCase`                | 🔒 `POST /private/auth/sessions/revoke-others` (self-service, no RBAC perm) | `session`                                          | —                                               |
+| `AuthSendPasswordResetEmailUseCase`             | ⚙️ queue: `emails`                                                          | —                                                  | `emailService.send()`                           |
+| `AuthSendPasswordResetConfirmationEmailUseCase` | ⚙️ queue: `emails`                                                          | —                                                  | `emailService.send()`                           |
 
 ---
 

@@ -127,7 +127,9 @@ export class AuthLoginUseCase extends UseCase<AuthLoginJobInterface> {
 			sessionStartTime: currentTime.getTime(),
 			lastActivity: currentTime.getTime(),
 			maxSessionTime: 0,
-			maxInactiveTime: 0
+			maxInactiveTime: 0,
+			ip: job.getMeta().ip,
+			userAgent: job.getMeta().userAgent
 		}
 		const jwtExpiresInSeconds = this.container.utils.getTimeInSeconds(
 			this.container.config.get('jwt.expiresIn') as string

@@ -246,6 +246,14 @@ describe('SessionRepository', () => {
 		expect(multiMock.del).not.toHaveBeenCalledWith('session:context:s2')
 	})
 
+	it('should no-op when the user has no other sessions', async () => {
+		dbMock.sMembers.mockResolvedValue(['s2'])
+
+		await repository.deleteOtherUserSessions('u1', 's2')
+
+		expect(dbMock.multi).not.toHaveBeenCalled()
+	})
+
 	it('should update last activity successfully and return false if session not found', async () => {
 		const sessionMetadata = {
 			...baseSessionMetadata,

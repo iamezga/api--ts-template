@@ -43,6 +43,8 @@ export interface SessionMetadataInput {
 	lastActivity: number
 	maxSessionTime: number
 	maxInactiveTime: number
+	ip?: string
+	userAgent?: string
 }
 
 export interface SessionMetadata extends SessionMetadataInput {

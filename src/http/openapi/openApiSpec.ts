@@ -129,6 +129,36 @@ const OPERATIONS: ApiOperation[] = [
 		useCaseId: 'auth.password.change',
 		authenticated: true
 	},
+	{
+		method: 'get',
+		path: '/private/auth/sessions',
+		summary: 'List sessions',
+		description: 'Lists the authenticated user sessions.',
+		tags: ['Auth'],
+		useCaseId: 'auth.session.list',
+		authenticated: true,
+		requestBody: 'none'
+	},
+	{
+		method: 'post',
+		path: '/private/auth/sessions/revoke',
+		summary: 'Revoke session',
+		description: 'Revokes one session owned by the authenticated user.',
+		tags: ['Auth'],
+		useCaseId: 'auth.session.revoke',
+		authenticated: true
+	},
+	{
+		method: 'post',
+		path: '/private/auth/sessions/revoke-others',
+		summary: 'Revoke other sessions',
+		description:
+			'Revokes all sessions owned by the authenticated user except the current session.',
+		tags: ['Auth'],
+		useCaseId: 'auth.session.revoke.others',
+		authenticated: true,
+		requestBody: 'none'
+	},
 
 	// Users
 	{

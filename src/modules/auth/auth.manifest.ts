@@ -19,6 +19,12 @@ import { AuthPasswordResetUseCase } from './useCases/passwordReset/AuthPasswordR
 import { authPasswordResetUseCaseRules } from './useCases/passwordReset/authPasswordResetUseCaseRules'
 import { AuthPasswordChangeUseCase } from './useCases/passwordChange/AuthPasswordChangeUseCase'
 import { authPasswordChangeUseCaseRules } from './useCases/passwordChange/authPasswordChangeUseCaseRules'
+import { AuthSessionListUseCase } from './useCases/sessionList/AuthSessionListUseCase'
+import { authSessionListUseCaseRules } from './useCases/sessionList/authSessionListUseCaseRules'
+import { AuthSessionRevokeUseCase } from './useCases/sessionRevoke/AuthSessionRevokeUseCase'
+import { authSessionRevokeUseCaseRules } from './useCases/sessionRevoke/authSessionRevokeUseCaseRules'
+import { AuthSessionRevokeOthersUseCase } from './useCases/sessionRevokeOthers/AuthSessionRevokeOthersUseCase'
+import { authSessionRevokeOthersUseCaseRules } from './useCases/sessionRevokeOthers/authSessionRevokeOthersUseCaseRules'
 import { AuthAcceptInviteUseCase } from './useCases/acceptInvite/AuthAcceptInviteUseCase'
 import { authAcceptInviteUseCaseRules } from './useCases/acceptInvite/authAcceptInviteUseCaseRules'
 import { AuthSendPasswordResetConfirmationEmailUseCase } from './useCases/sendPasswordResetConfirmationEmail/AuthSendPasswordResetConfirmationEmailUseCase'
@@ -46,6 +52,21 @@ export const authManifest = defineModule({
 			id: STABLE_USE_CASE_IDS.auth.passwordChange,
 			handler: AuthPasswordChangeUseCase,
 			rules: authPasswordChangeUseCaseRules
+		}),
+		defineUseCaseDescriptor({
+			id: STABLE_USE_CASE_IDS.auth.sessionList,
+			handler: AuthSessionListUseCase,
+			rules: authSessionListUseCaseRules
+		}),
+		defineUseCaseDescriptor({
+			id: STABLE_USE_CASE_IDS.auth.sessionRevoke,
+			handler: AuthSessionRevokeUseCase,
+			rules: authSessionRevokeUseCaseRules
+		}),
+		defineUseCaseDescriptor({
+			id: STABLE_USE_CASE_IDS.auth.sessionRevokeOthers,
+			handler: AuthSessionRevokeOthersUseCase,
+			rules: authSessionRevokeOthersUseCaseRules
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.auth.login,
