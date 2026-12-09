@@ -38,7 +38,7 @@ export interface ApiOperation {
 	versions?: string[]
 }
 
-const OPERATIONS: ApiOperation[] = [
+export const OPERATIONS: ApiOperation[] = [
 	// Auth (public)
 	{
 		method: 'post',
