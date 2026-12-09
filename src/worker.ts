@@ -10,6 +10,7 @@ import { Job as AppJob } from '@/lib/Job'
 import { applicationRegistry } from '@/modules/applicationManifest'
 import logger from '@/services/logger'
 import { AppError } from './errors'
+import { createShutdownHandler } from './lib/gracefulShutdown'
 import { config } from './services/config'
 import { JobMetaInterface } from './types/job/JobMetaInterface'
 import { AnyJobPayload } from './types/jobScript/JobPayload'
@@ -162,18 +163,13 @@ async function main() {
 		workers.push(worker)
 	}
 
-	let isShuttingDown = false
-	/** Closes all workers and infrastructure, then exits the process. */
-	const shutdown = async (signal: string) => {
-		// SIGINT and SIGTERM can both arrive (e.g. tsx forwards SIGTERM after
-		// SIGINT); run the teardown only once.
-		if (isShuttingDown) return
-		isShuttingDown = true
-		logger.info(`${signal} signal received. Shutting down gracefully.`)
-		await Promise.all(workers.map(w => w.close())) // Close all worker connections
-		await infrastructureManager.shutdown() // Disconnect infrastructure
-		process.exit(0)
-	}
+	const shutdown = createShutdownHandler({
+		logger,
+		stopAccepting: async () => {
+			await Promise.all(workers.map(w => w.close()))
+		},
+		teardown: () => infrastructureManager.shutdown()
+	})
 
 	process.on('SIGTERM', () => shutdown('SIGTERM'))
 	process.on('SIGINT', () => shutdown('SIGINT'))
