@@ -1,4 +1,5 @@
 import { getContainer } from '@/core/dependencyContainer'
+import { validateConfig } from '@/core/configValidator'
 import { jobScriptFactory } from '@/core/jobScriptFactory'
 import { useCaseFactory } from '@/core/useCaseFactory'
 import { infrastructureManager } from '@/infrastructure'
@@ -43,6 +44,7 @@ async function main() {
 		}
 	}
 
+	validateConfig()
 	await infrastructureManager.initialize()
 	logger.info('Worker providers initialized.')
 

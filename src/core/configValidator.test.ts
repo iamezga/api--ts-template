@@ -106,5 +106,66 @@ describe('configValidator', () => {
 
 			expect(() => validateConfig()).not.toThrow()
 		})
+
+		describe('production hardening', () => {
+			const mockProdConfig = (
+				jwtSecret: string,
+				corsOrigin = 'https://app.example.com'
+			) => {
+				mockGet.mockImplementation((key: string) => {
+					if (key === 'audit.provider') return 'postgres'
+					if (key === 'database.providers') return ['postgres']
+					if (key === 'jwt.secret') return jwtSecret
+					if (key === 'jwt.expiresIn') return '1h'
+					if (key === 'env') return 'production'
+					if (key === 'express.corsOrigin') return corsOrigin
+					return undefined
+				})
+			}
+
+			it('should pass in production with a real secret and explicit CORS origin', () => {
+				mockProdConfig('a'.repeat(64))
+
+				expect(() => validateConfig()).not.toThrow()
+			})
+
+			it('should throw in production when jwt.secret is the .env.example placeholder', () => {
+				mockProdConfig('my_super_secret')
+
+				expect(() => validateConfig()).toThrow(
+					'jwt.secret must be a real secret in production'
+				)
+			})
+
+			it('should throw in production when jwt.secret is shorter than 32 chars', () => {
+				mockProdConfig('short-but-not-placeholder-123')
+
+				expect(() => validateConfig()).toThrow(
+					'jwt.secret must be a real secret in production'
+				)
+			})
+
+			it('should throw in production when express.corsOrigin is "*"', () => {
+				mockProdConfig('a'.repeat(64), '*')
+
+				expect(() => validateConfig()).toThrow(
+					"express.corsOrigin='*' is not allowed in production"
+				)
+			})
+
+			it('should not apply production checks outside production', () => {
+				mockGet.mockImplementation((key: string) => {
+					if (key === 'audit.provider') return 'postgres'
+					if (key === 'database.providers') return ['postgres']
+					if (key === 'jwt.secret') return 'my_super_secret'
+					if (key === 'jwt.expiresIn') return '1h'
+					if (key === 'env') return 'development'
+					if (key === 'express.corsOrigin') return '*'
+					return undefined
+				})
+
+				expect(() => validateConfig()).not.toThrow()
+			})
+		})
 	})
 })

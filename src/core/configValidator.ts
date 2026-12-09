@@ -35,4 +35,32 @@ export function validateConfig() {
 			HttpStatusCode.INTERNAL_SERVER_ERROR
 		)
 	}
+
+	//| PRODUCTION HARDENING
+	// Fail fast when running in production with credentials that are only
+	// acceptable for local development. These values are committed to the
+	// repo via .env.example, so a deploy that copies them verbatim would
+	// sign tokens with a public secret and reflect any CORS origin.
+	if (config.get('env') === 'production') {
+		const PLACEHOLDER_SECRETS = new Set([
+			'my_super_secret',
+			'secret',
+			'changeme',
+			'password',
+			'jwt_secret'
+		])
+		if (PLACEHOLDER_SECRETS.has(jwtSecret) || jwtSecret.length < 32) {
+			throw new AppError(
+				'jwt.secret must be a real secret in production (>= 32 chars, not a placeholder). Generate one with `openssl rand -hex 32`.',
+				HttpStatusCode.INTERNAL_SERVER_ERROR
+			)
+		}
+
+		if (config.get('express.corsOrigin') === '*') {
+			throw new AppError(
+				"express.corsOrigin='*' is not allowed in production: with credentials enabled it reflects any origin. Set EXPRESS_CORS_ORIGIN to your frontend origin.",
+				HttpStatusCode.INTERNAL_SERVER_ERROR
+			)
+		}
+	}
 }

@@ -114,10 +114,14 @@ The container image contains both process entry points: the API starts with
 `node dist/worker.js emails maintenance`. The compose file is for local
 development and keeps those processes separate.
 
-Create `.env` first, then start the backing stores and deploy migrations:
+Create `.env` first, then start the backing stores and deploy migrations.
+Compose runs the API and worker with `NODE_ENV=production`, which rejects the
+`.env.example` placeholders — generate a real `JWT_SECRET` and set an explicit
+`EXPRESS_CORS_ORIGIN` before starting:
 
 ```sh
 cp .env.example .env
+node -e "const fs=require('fs'),c=require('crypto');let s=fs.readFileSync('.env','utf8');s=s.replace(/^JWT_SECRET=.*$/m,'JWT_SECRET='+c.randomBytes(48).toString('hex')).replace(/^EXPRESS_CORS_ORIGIN=.*$/m,'EXPRESS_CORS_ORIGIN=http://localhost:3000');fs.writeFileSync('.env',s)"
 docker compose up -d postgres mongo redis
 docker compose run --rm migrate
 docker compose --profile api --profile worker up -d
