@@ -130,6 +130,13 @@ compose-exposed localhost ports, generates a real `JWT_SECRET`, sets a
 local `EXPRESS_CORS_ORIGIN`, then runs migrations, seed and a boot check.
 Existing non-empty values are never overwritten.
 
+Compose publishes the databases on non-standard host ports
+(`5433`/`27018`/`6380`) to avoid colliding with locally installed
+services. To use different host ports, set `POSTGRES_HOST_PORT`,
+`MONGO_HOST_PORT` and/or `REDIS_HOST_PORT` **before** `docker compose up`
+and `npm run setup` — both read the same variables, so `.env` and the
+published ports stay in sync.
+
 Then start the app as usual:
 
 ```sh

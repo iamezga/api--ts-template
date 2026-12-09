@@ -56,7 +56,7 @@ export class Redis implements ProviderInterface {
 
 		try {
 			this.client = createClient({
-				url: `redis://${this.config.host}:${this.config.port}/${this.config.db}`,
+				url: `redis://${this.config.host}:${this.config.port}/${this.config.db || 0}`,
 				password: this.config.password || undefined,
 				socket: {
 					reconnectStrategy: (retries: number) => {

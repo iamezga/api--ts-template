@@ -51,13 +51,17 @@ if (!currentJwtSecret || currentJwtSecret === PLACEHOLDER_JWT_SECRET) {
 
 // --docker: point .env at the services exposed by docker-compose.yml
 // (localhost ports). Only empty values are filled — existing configuration
-// is never overwritten.
+// is never overwritten. Host ports match the compose defaults and can be
+// overridden with the same env vars used by docker-compose.yml.
+const pgPort = process.env.POSTGRES_HOST_PORT || '5433'
+const mongoPort = process.env.MONGO_HOST_PORT || '27018'
+const redisPort = process.env.REDIS_HOST_PORT || '6380'
 const DOCKER_ENV_DEFAULTS = {
-	POSTGRES_URL: 'postgresql://api:api@localhost:5432/api?schema=public',
-	MONGO_URL: 'mongodb://localhost:27017',
+	POSTGRES_URL: `postgresql://api:api@localhost:${pgPort}/api?schema=public`,
+	MONGO_URL: `mongodb://localhost:${mongoPort}`,
 	MONGO_DB_NAME: 'api',
 	REDIS_HOST: 'localhost',
-	REDIS_PORT: '6379',
+	REDIS_PORT: redisPort,
 	// Compose runs the API with NODE_ENV=production, which rejects '*'.
 	EXPRESS_CORS_ORIGIN: 'http://localhost:3000'
 }
