@@ -107,6 +107,32 @@ npm run dev
 npm run worker emails
 ```
 
+## Docker
+
+The container image contains both process entry points: the API starts with
+`node dist/index.js` and the worker starts with
+`node dist/worker.js emails maintenance`. The compose file is for local
+development and keeps those processes separate.
+
+Create `.env` first, then start the backing stores and deploy migrations:
+
+```sh
+cp .env.example .env
+docker compose up -d postgres mongo redis
+docker compose run --rm migrate
+docker compose --profile api --profile worker up -d
+```
+
+The API and worker reuse the same runtime image. Scale the worker when needed;
+BullMQ distributes queue jobs across replicas:
+
+```sh
+docker compose --profile worker up -d --scale worker=3
+```
+
+Migrations are deliberately a separate one-shot step (`prisma migrate deploy`);
+neither the API nor the worker performs migrations at startup.
+
 The API is available under `/api/v1`; interactive Scalar documentation is at
 `/docs` and the OpenAPI document is at `/api/v1/openapi.json`.
 
