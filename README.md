@@ -109,33 +109,82 @@ npm run worker emails
 
 ## Docker
 
-The container image contains both process entry points: the API starts with
-`node dist/index.js` and the worker starts with
-`node dist/worker.js emails maintenance`. The compose file is for local
-development and keeps those processes separate.
+`docker-compose.yml` provides the backing services (PostgreSQL, MongoDB,
+Redis) plus optional `api` and `worker` profiles. The container image
+contains both process entry points: the API runs `node dist/index.js` and
+the worker runs `node dist/worker.js emails maintenance`.
 
-Create `.env` first, then start the backing stores and deploy migrations.
-Compose runs the API and worker with `NODE_ENV=production`, which rejects the
-`.env.example` placeholders — generate a real `JWT_SECRET` and set an explicit
-`EXPRESS_CORS_ORIGIN` before starting:
+### Option A — Docker for services, local processes for the app
+
+Recommended for day-to-day development: databases in containers, API and
+worker running locally with hot reload.
 
 ```sh
-cp .env.example .env
-node -e "const fs=require('fs'),c=require('crypto');let s=fs.readFileSync('.env','utf8');s=s.replace(/^JWT_SECRET=.*$/m,'JWT_SECRET='+c.randomBytes(48).toString('hex')).replace(/^EXPRESS_CORS_ORIGIN=.*$/m,'EXPRESS_CORS_ORIGIN=http://localhost:3000');fs.writeFileSync('.env',s)"
 docker compose up -d postgres mongo redis
-docker compose run --rm migrate
+cp .env.example .env
+npm run setup -- --docker
+```
+
+`setup -- --docker` fills the empty database URLs in `.env` with the
+compose-exposed localhost ports, generates a real `JWT_SECRET`, sets a
+local `EXPRESS_CORS_ORIGIN`, then runs migrations, seed and a boot check.
+Existing non-empty values are never overwritten.
+
+Then start the app as usual:
+
+```sh
+npm run dev
+npm run worker emails
+```
+
+### Option B — Fully containerized API and worker
+
+```sh
+docker compose up -d postgres mongo redis
+cp .env.example .env
+npm run setup -- --docker        # same .env preparation as Option A
+docker compose run --rm migrate  # prisma migrate deploy (one-shot)
 docker compose --profile api --profile worker up -d
 ```
 
-The API and worker reuse the same runtime image. Scale the worker when needed;
-BullMQ distributes queue jobs across replicas:
+Compose runs the API and worker with `NODE_ENV=production`, which rejects
+the `.env.example` placeholders — `setup -- --docker` already takes care of
+`JWT_SECRET` and `EXPRESS_CORS_ORIGIN`. If you skip setup, set both manually
+(`openssl rand -hex 32` for the secret).
+
+The API and worker reuse the same runtime image. Scale the worker when
+needed; BullMQ distributes queue jobs across replicas:
 
 ```sh
 docker compose --profile worker up -d --scale worker=3
 ```
 
-Migrations are deliberately a separate one-shot step (`prisma migrate deploy`);
-neither the API nor the worker performs migrations at startup.
+Migrations are deliberately a separate one-shot step (`prisma migrate
+deploy`); neither the API nor the worker performs migrations at startup.
+
+### Health endpoints
+
+| Endpoint      | Purpose                                                                                                                                      |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /health` | Liveness probe — process is up. No dependency checks; safe for frequent polling.                                                             |
+| `GET /ready`  | Readiness probe — pings every configured database provider and queue backend; returns `200`/`503` with per-dependency status. Cached for 5s. |
+
+Point orchestrator liveness probes at `/health` and readiness/gating probes
+at `/ready`.
+
+### Production deploy checklist
+
+- Run `npx prisma migrate deploy` before rolling out new code (never
+  `migrate dev` against production data).
+- Provide `JWT_SECRET` (>= 32 chars, `openssl rand -hex 32`) and an explicit
+  `EXPRESS_CORS_ORIGIN` as environment variables — startup fails fast on
+  placeholders in `NODE_ENV=production`.
+- Run **two processes** from the same image: `node dist/index.js` (API) and
+  `node dist/worker.js emails maintenance` (worker). Scale workers
+  independently; BullMQ handles distribution.
+- SIGTERM/SIGINT trigger graceful shutdown (in-flight requests drain, workers
+  finish current jobs) with a 10s force-exit timeout — keep your platform's
+  termination grace period above that.
 
 The API is available under `/api/v1`; interactive Scalar documentation is at
 `/docs` and the OpenAPI document is at `/api/v1/openapi.json`.

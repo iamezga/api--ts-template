@@ -37,20 +37,54 @@ if (!existsSync(envFile)) {
 // src/core/configValidator.ts), so generate one on first setup and when
 // upgrading an existing .env that still has the placeholder.
 const PLACEHOLDER_JWT_SECRET = 'my_super_secret'
-const envContent = readFileSync(envFile, 'utf8')
-const jwtMatch = envContent.match(/^JWT_SECRET=(.*)$/m)
+const envBeforeJwt = readFileSync(envFile, 'utf8')
+const jwtMatch = envBeforeJwt.match(/^JWT_SECRET=(.*)$/m)
 const currentJwtSecret = jwtMatch ? jwtMatch[1].replace(/^"|"$/g, '') : ''
 if (!currentJwtSecret || currentJwtSecret === PLACEHOLDER_JWT_SECRET) {
 	const generated = randomBytes(48).toString('hex')
-	const updated = envContent.includes('JWT_SECRET=')
-		? envContent.replace(/^JWT_SECRET=.*$/m, `JWT_SECRET=${generated}`)
-		: `${envContent.trimEnd()}\nJWT_SECRET=${generated}\n`
+	const updated = envBeforeJwt.includes('JWT_SECRET=')
+		? envBeforeJwt.replace(/^JWT_SECRET=.*$/m, `JWT_SECRET=${generated}`)
+		: `${envBeforeJwt.trimEnd()}\nJWT_SECRET=${generated}\n`
 	writeFileSync(envFile, updated)
 	console.log('Generated a random JWT_SECRET in .env')
 }
 
+// --docker: point .env at the services exposed by docker-compose.yml
+// (localhost ports). Only empty values are filled — existing configuration
+// is never overwritten.
+const DOCKER_ENV_DEFAULTS = {
+	POSTGRES_URL: 'postgresql://api:api@localhost:5432/api?schema=public',
+	MONGO_URL: 'mongodb://localhost:27017',
+	MONGO_DB_NAME: 'api',
+	REDIS_HOST: 'localhost',
+	REDIS_PORT: '6379',
+	// Compose runs the API with NODE_ENV=production, which rejects '*'.
+	EXPRESS_CORS_ORIGIN: 'http://localhost:3000'
+}
+
+let envContent = readFileSync(envFile, 'utf8')
+if (process.argv.includes('--docker')) {
+	let patched = envContent
+	for (const [key, value] of Object.entries(DOCKER_ENV_DEFAULTS)) {
+		const match = patched.match(new RegExp(`^${key}=(.*)$`, 'm'))
+		const current = match ? match[1].replace(/^"|"$/g, '') : ''
+		const needsValue =
+			!current || (key === 'EXPRESS_CORS_ORIGIN' && current === '*')
+		if (needsValue) {
+			patched = match
+				? patched.replace(new RegExp(`^${key}=.*$`, 'm'), `${key}=${value}`)
+				: `${patched.trimEnd()}\n${key}=${value}`
+			console.log(`Set ${key} for docker-compose services`)
+		}
+	}
+	if (patched !== envContent) {
+		writeFileSync(envFile, patched.endsWith('\n') ? patched : `${patched}\n`)
+		envContent = patched
+	}
+}
+
 const env = Object.create(null)
-for (const line of readFileSync(envFile, 'utf8').split(/\r?\n/)) {
+for (const line of envContent.split(/\r?\n/)) {
 	const match = line.match(/^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/)
 	if (match) env[match[1]] = match[2].replace(/^"|"$/g, '')
 }

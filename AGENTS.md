@@ -18,6 +18,12 @@ npm run build                  # Type-check src/ and compile to dist/
 npm run lint                   # ESLint (pre-push hook only runs lint, not tests or build)
 npm run format                 # Prettier (tabs, no semicolons, single quotes, no trailing commas)
 npx tsx prisma/seed.ts          # Seed database (loads .env itself; no npm script)
+
+# Docker (dev backing services: postgres, mongo, redis)
+docker compose up -d postgres mongo redis   # Start backing services
+npm run setup -- --docker                   # .env with compose URLs + JWT_SECRET + migrate/seed
+npm run dev                                 # API against dockerized DBs (hot reload)
+docker compose --profile api --profile worker up -d   # Fully containerized api+worker
 ```
 
 **Important quirks:**
