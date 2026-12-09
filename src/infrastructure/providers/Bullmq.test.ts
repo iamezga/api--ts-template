@@ -45,7 +45,8 @@ describe('Bullmq', () => {
 			mockQueues[name] = {
 				name,
 				add: vi.fn().mockResolvedValue(undefined),
-				close: vi.fn().mockResolvedValue(undefined)
+				close: vi.fn().mockResolvedValue(undefined),
+				waitUntilReady: vi.fn().mockResolvedValue(undefined)
 			}
 			return mockQueues[name]
 		})
@@ -112,6 +113,17 @@ describe('Bullmq', () => {
 				backoff: { type: 'exponential', delay: 2000 }
 			}
 		)
+	})
+
+	it('should ping a queue through waitUntilReady', async () => {
+		await service.connect()
+		const emailQueue = service.getQueue('emails')
+
+		await emailQueue.ping()
+
+		expect(
+			(mockQueues.emails as { waitUntilReady: Mock }).waitUntilReady
+		).toHaveBeenCalled()
 	})
 
 	it('should translate provider-neutral dispatch options to BullMQ options', () => {

@@ -150,6 +150,9 @@ export class Bullmq implements ProviderInterface, JobQueueProvider {
 		return {
 			add: async (jobName, payload, options) => {
 				await queue.add(jobName, payload, toBullmqJobOptions(options))
+			},
+			ping: async () => {
+				await queue.waitUntilReady()
 			}
 		}
 	}

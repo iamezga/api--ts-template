@@ -14,6 +14,12 @@ export interface DispatchOptions {
 
 export interface QueuePort {
 	add(name: string, payload: object, options?: DispatchOptions): Promise<void>
+	/**
+	 * Verifies the queue backend is reachable. Used by the readiness probe;
+	 * implementations should resolve quickly when healthy and reject/timeout
+	 * when the backing store is unavailable.
+	 */
+	ping(): Promise<void>
 }
 
 export interface WorkerJob<TPayload = object> {

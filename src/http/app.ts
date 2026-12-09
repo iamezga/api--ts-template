@@ -1,13 +1,13 @@
 // Initializes the Sentry SDK; must run before any other module import.
 require('@/services/sentry')
 import { config } from '@/services/config'
-import * as Sentry from '@sentry/node'
 import cors from 'cors'
 import express, { Request } from 'express'
 import helmetBase from 'helmet'
 import { errorMiddleware } from './middlewares/errorMiddleware'
 import { requestDataMiddleware } from './middlewares/requestDataMiddleware'
 import { healthHandler } from './routes/health'
+import { readyHandler } from './routes/ready'
 import { initRoutes } from './routes'
 
 const app = express()
@@ -46,12 +46,10 @@ app.use(
 app.use(requestDataMiddleware())
 
 app.get('/health', healthHandler)
+app.get('/ready', readyHandler)
 
 initRoutes(app)
 
 app.use(errorMiddleware)
-if (config.get('sentry.dsn')) {
-	Sentry.setupExpressErrorHandler(app)
-}
 
 export { app }
