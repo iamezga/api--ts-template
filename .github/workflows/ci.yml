@@ -30,6 +30,10 @@ jobs:
         run: npm ci
 
       - name: Generate Prisma client
+        # prisma.config.ts requires POSTGRES_URL at load time; generate does
+        # not connect, so a placeholder URL is enough on CI (no .env file).
+        env:
+          POSTGRES_URL: postgresql://user:pass@localhost:5432/db
         run: npx prisma generate
 
       - name: Typecheck
