@@ -233,6 +233,7 @@ The `audit` manifest declares both bindings with `select` predicates on `audit.p
 | ------------------- | ----------------------------------------------------- | -------------- | ------------ |
 | `TaskCreateUseCase` | 🔒✅ `POST /private/task/` · perm: `task.create`      | `task` 🛡️      | `tasks`      |
 | `TaskListUseCase`   | 🔒✅ `GET /private/task/` · perm: `task.list`         | `task` 🛡️      | `tasks`      |
+| `TaskGetUseCase`    | 🔒✅ `GET /private/task/:id` · perm: `task.get`       | `task` 🛡️      | `tasks`      |
 | `TaskUpdateUseCase` | 🔒✅ `PATCH /private/task/:id` · perm: `task.update`  | `task` 🛡️      | `tasks`      |
 | `TaskDeleteUseCase` | 🔒✅ `DELETE /private/task/:id` · perm: `task.delete` | `task` 🛡️      | `tasks`      |
 

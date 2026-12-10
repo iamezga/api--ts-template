@@ -537,6 +537,14 @@ async function main(): Promise<void> {
 			active: true
 		},
 		{
+			key: 'task.get',
+			label: 'Get Tasks',
+			description: 'Allows retrieving tasks within an organization.',
+			scope: PermissionScope.MODULE,
+			moduleId: tasksModule?.id,
+			active: true
+		},
+		{
 			key: 'billing.checkout',
 			label: 'Create Billing Checkout',
 			description: 'Allows creating a Stripe Checkout session.',
@@ -730,6 +738,7 @@ async function main(): Promise<void> {
 		'audit.list',
 		'task.create',
 		'task.list',
+		'task.get',
 		'task.update',
 		'task.delete'
 	]
@@ -742,6 +751,7 @@ async function main(): Promise<void> {
 		'membership.select',
 		'task.list',
 		'task.create',
+		'task.get',
 		'task.update'
 	]
 	const viewerPermissions = [
@@ -753,7 +763,8 @@ async function main(): Promise<void> {
 		'role.get',
 		'role.list',
 		'membership.select',
-		'task.list'
+		'task.list',
+		'task.get'
 	]
 
 	for (const org of [tenantOrg1, tenantOrg2]) {

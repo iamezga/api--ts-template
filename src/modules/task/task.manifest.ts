@@ -10,6 +10,8 @@ import { TaskCreateUseCase } from './useCases/create/TaskCreateUseCase'
 import { taskCreateUseCaseRules } from './useCases/create/taskCreateUseCaseRules'
 import { TaskDeleteUseCase } from './useCases/delete/TaskDeleteUseCase'
 import { taskDeleteUseCaseRules } from './useCases/delete/taskDeleteUseCaseRules'
+import { TaskGetUseCase } from './useCases/get/TaskGetUseCase'
+import { taskGetUseCaseRules } from './useCases/get/taskGetUseCaseRules'
 import { TaskListUseCase } from './useCases/list/TaskListUseCase'
 import { taskListUseCaseRules } from './useCases/list/taskListUseCaseRules'
 import { TaskUpdateUseCase } from './useCases/update/TaskUpdateUseCase'
@@ -31,6 +33,12 @@ export const taskManifest = defineModule({
 			handler: TaskListUseCase,
 			rules: taskListUseCaseRules,
 			permission: 'task.list'
+		}),
+		defineUseCaseDescriptor({
+			id: STABLE_USE_CASE_IDS.task.get,
+			handler: TaskGetUseCase,
+			rules: taskGetUseCaseRules,
+			permission: 'task.get'
 		}),
 		defineUseCaseDescriptor({
 			id: STABLE_USE_CASE_IDS.task.update,

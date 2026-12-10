@@ -10,6 +10,7 @@ describe('task manifest', () => {
 		expect(taskManifest.useCases.map(useCase => useCase.id)).toEqual([
 			STABLE_USE_CASE_IDS.task.create,
 			STABLE_USE_CASE_IDS.task.list,
+			STABLE_USE_CASE_IDS.task.get,
 			STABLE_USE_CASE_IDS.task.update,
 			STABLE_USE_CASE_IDS.task.delete
 		])

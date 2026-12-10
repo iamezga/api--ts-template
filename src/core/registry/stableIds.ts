@@ -65,6 +65,7 @@ export const STABLE_USE_CASE_IDS = {
 	task: {
 		create: 'task.create',
 		delete: 'task.delete',
+		get: 'task.get',
 		list: 'task.list',
 		update: 'task.update'
 	},

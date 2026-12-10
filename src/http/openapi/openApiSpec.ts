@@ -382,6 +382,16 @@ export const OPERATIONS: ApiOperation[] = [
 		authenticated: true
 	},
 	{
+		method: 'get',
+		path: '/private/task/:id',
+		summary: 'Get task',
+		description: 'Returns a task by ID for the active organization.',
+		tags: ['Tasks'],
+		useCaseId: 'task.get',
+		authenticated: true,
+		requestBody: 'none'
+	},
+	{
 		method: 'patch',
 		path: '/private/task/:id',
 		summary: 'Update task',

@@ -14,6 +14,7 @@ const taskCreate = applicationRegistry.getUseCase(
 const taskDelete = applicationRegistry.getUseCase(
 	STABLE_USE_CASE_IDS.task.delete
 )
+const taskGet = applicationRegistry.getUseCase(STABLE_USE_CASE_IDS.task.get)
 const taskList = applicationRegistry.getUseCase(STABLE_USE_CASE_IDS.task.list)
 const taskUpdate = applicationRegistry.getUseCase(
 	STABLE_USE_CASE_IDS.task.update
@@ -35,6 +36,15 @@ router.post(
 	permissionMiddleware(taskCreate),
 	validationMiddleware(taskCreate),
 	useCaseMiddleware(taskCreate)
+)
+
+router.get(
+	'/:id',
+	requestPayloadMiddleware({ body: false, query: false }),
+	moduleGuard('tasks'),
+	permissionMiddleware(taskGet),
+	validationMiddleware(taskGet),
+	useCaseMiddleware(taskGet)
 )
 
 router.patch(
